@@ -3,7 +3,7 @@ import {useMemo} from 'react';
 import type {Archive} from '../lib/model';
 import {analyzeTagAssociations} from '../lib/statistics/association';
 const reasons:Record<string,string>={
- no_records:'記録がありません',no_tag_records:'このタグの記録がありません',
+ calendar_span_too_large:'記録期間が長すぎます。日付を確認してください',no_records:'記録がありません',no_tag_records:'このタグの記録がありません',
  state_responsive_requires_pre_event_and_confirmed_comparator:'状態を受けて使うタグは、使用前の状態と比較条件を確認できるまで評価しません',
  no_comparable_unrecorded:'タグ未記録の比較日がありません',inseparable_cotags:'同時に記録された別タグと区別できません',outcome_missing:'評価が記録されていません',baseline_unconfirmed:'前日の評価を確認できません',no_overlap:'似た条件の比較日がありません',sparse_comparable_days:'比較可能な日数・期間が不足しています',bootstrap_unstable:'推定幅が安定しません',unstable_over_time:'期間の前半と後半で不安定です',limited_overlap_coverage:'比較できる日の割合が低い状態です',interval_crosses_zero:'推定幅が差ゼロを含みます',degenerate_bootstrap_interval:'推定幅を十分に評価できません'};
 const number=(n:number)=>`${n>0?'+':''}${n.toFixed(1)}`;
