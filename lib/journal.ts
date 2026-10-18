@@ -1,6 +1,7 @@
 import { z } from 'zod';
 export const TIMEZONE = 'Asia/Tokyo';
-export const todayKey = (d = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const dayFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+export const todayKey = (d = new Date()) => dayFormatter.format(d);
 export const shiftDay = (s: string, n: number) => new Date(new Date(s + 'T12:00:00+09:00').getTime() + n * 86400000).toISOString().slice(0, 10);
 export const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s => !Number.isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s, '日付を確認してください').refine(s => s <= todayKey(), '未来の日付には記録できません');
 const fields = { score: z.number().int().min(1).max(5).nullable(), note: z.string().trim().max(4000), tags: z.array(z.string().trim().min(1).max(30)).max(20), quantities: z.record(z.string().min(1).max(30), z.number().finite().positive().max(1000000)).optional() };
