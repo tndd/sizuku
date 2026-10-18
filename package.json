@@ -12,17 +12,18 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "lucide-react": "^1.59.0",
     "next": "16.3.4",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "zod": "3.25.76"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
+    "@playwright/test": "1.58.2",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "fake-indexeddb": "6.2.4",
-    "@playwright/test": "1.58.2"
+    "typescript": "5.9.3"
   }
 }
