@@ -10,6 +10,7 @@ export default function Journal(){
  const [screen,setScreen]=useState<Screen>('記録'),[archive,setArchive]=useState<Archive>(emptyArchive),[ready,setReady]=useState(false),[demo,setDemo]=useState(false),[dark,setDark]=useState(false),[sidebar,setSidebar]=useState(false),[picker,setPicker]=useState(false),[dial,setDial]=useState(false),[rating,setRating]=useState(3),[explicit,setExplicit]=useState(false),[note,setNote]=useState(''),[chosen,setChosen]=useState<string[]>([]),[newTag,setNewTag]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selectedDay,setSelectedDay]=useState(''),[month,setMonth]=useState(todayKey().slice(0,7)),[filter,setFilter]=useState('日常'),[details,setDetails]=useState(''),[method,setMethod]=useState('事前の状態を考慮');
  const [quantities,setQuantities]=useState<Record<string,number>>({}),[tagMetric,setTagMetric]=useState<'entries'|'quantity'>('entries');
  const dialTrigger=useRef<HTMLButtonElement>(null);
+ const realDraft=useRef({note:'',chosen:[] as string[],quantities:{} as Record<string,number>,rating:3,explicit:false});
  const saving=useRef(false),file=useRef<HTMLInputElement>(null),tail=useRef<HTMLDivElement>(null);
  const [deviceToday,setDeviceToday]=useState(localTodayKey),[visibleLimit,setVisibleLimit]=useState(100);
  const today=demo?deviceToday:todayKey(),recordDay=demo?localDateOf:dateOf;
@@ -27,7 +28,11 @@ export default function Journal(){
  async function send(){if(saving.current||!ready||demo||(!note.trim()&&!chosen.length&&!explicit))return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:explicit,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setNote('');setChosen([]);setQuantities({});setRating(3);setExplicit(false);setDial(false);setSelectedDay('');setNotice('この端末に保存しました');}catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
  function navigate(next:Screen){setScreen(next);setSidebar(false);setDetails('');window.scrollTo({top:0,behavior:'instant'});}
  function goDay(day:string){setSelectedDay(day);navigate('記録');}
- function toggleDemo(){setDemo(!demo);setDeviceToday(localTodayKey());setMonth((!demo?localTodayKey():todayKey()).slice(0,7));setSelectedDay('');setNotice(!demo?'デモ表示中。実際の記録は変更しません。':'自分の記録に戻りました');}
+ function toggleDemo(){
+  if(!demo){realDraft.current={note,chosen:[...chosen],quantities:{...quantities},rating,explicit};setNote('');setChosen([]);setQuantities({});setRating(3);setExplicit(false);}
+  else{const draft=realDraft.current;setNote(draft.note);setChosen([...draft.chosen]);setQuantities({...draft.quantities});setRating(draft.rating);setExplicit(draft.explicit);}
+  setDial(false);setPicker(false);setDemo(!demo);setDeviceToday(localTodayKey());setMonth((!demo?localTodayKey():todayKey()).slice(0,7));setSelectedDay('');setNotice(!demo?'デモ表示中。実際の記録は変更しません。':'自分の記録に戻りました');
+ }
  const recent=Array.from({length:14},(_,i)=>shiftDay(today,i-13));
  const changeMonth=(delta:number)=>{const d=new Date(`${month}-15T12:00:00+09:00`);d.setUTCMonth(d.getUTCMonth()+delta);setMonth(d.toISOString().slice(0,7));};
  const first=new Date(`${month}-01T12:00:00+09:00`).getUTCDay(),length=new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
