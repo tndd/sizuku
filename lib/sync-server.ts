@@ -13,7 +13,7 @@ const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
 const Manifest = z.object({version:z.literal(1),device:id,digest:hash,bytes:z.number().int().min(1).max(SNAPSHOT_BYTES),chunks:z.array(z.object({digest:hash,bytes:z.number().int().min(1).max(CHUNK_BYTES)}).strict()).min(1).max(32)}).strict();
-const Head = z.object({version:z.literal(1),device:id,manifest:hash}).strict();
+const Head = z.object({version:z.literal(1),device:id,manifest:hash,generation:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER)}).strict();
 export class SyncError extends Error {
   code:string;
   constructor(code:string) { super(code); this.name='SyncError'; this.code=code; }
@@ -30,6 +30,7 @@ function parse<T>(schema:z.ZodType<T>,value:unknown):T { const r=schema.safePars
 
 export function createSyncServer(config:SyncConfig, verify:SessionVerifier=unconfiguredSessionVerifier, fetcher:typeof fetch=fetch) {
   if(typeof window!=='undefined') fail('server_only');
+  config=Object.freeze({...config});
   for(const s of [config.owner,config.repo,config.appOwner,config.appRepo]) if(!/^[a-zA-Z0-9_.-]{1,100}$/.test(s)||s==='.'||s==='..') fail('invalid_config');
   if(`${config.owner}/${config.repo}`.toLowerCase()===`${config.appOwner}/${config.appRepo}`.toLowerCase()) fail('separate_repository_required');
   if(!/^[a-zA-Z0-9_-]{1,100}$/.test(config.branch)||!config.token||!config.ownerSubject) fail('invalid_config');
@@ -46,12 +47,16 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{return fail('invalid_response');}
   }
   function status(r:Response) {if(r.status===401||r.status===403)fail('access_denied');if(!r.ok)fail('upstream_error');}
-  async function authorize(request:Request) {
+  async function authenticate(request:Request) {
     let session;try{session=await verify(request);}catch{return fail('unauthorized');}
     if(!session||session.subject!==config.ownerSubject)fail('unauthorized');
+  }
+  async function privateRepository() {
     const r=await api('');status(r);const repo=await json(r);
     if(repo.private!==true||typeof repo.full_name!=='string'||repo.full_name.toLowerCase()!==`${config.owner}/${config.repo}`.toLowerCase())fail('private_repository_required');
   }
+  async function authorize(request:Request){await authenticate(request);await privateRepository();}
+  function archiveData(value:unknown){try{const a=validateArchive(value);if(new Set(a.records.map(r=>r.id)).size!==a.records.length)fail('invalid_archive');return a;}catch{return fail('invalid_archive');}}
   const contentURL=(path:string)=>`/contents/${path}?ref=${encodeURIComponent(config.branch)}`;
   async function read(path:string):Promise<{bytes:Buffer;sha:string}|null> {
     const r=await api(contentURL(path));if(r.status===404)return null;status(r);const v=await json(r);
@@ -83,25 +88,29 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     const m=await read(`sync-v1/manifests/${head.manifest}.json`);if(!m||digest(m.bytes)!==head.manifest)fail('integrity_error');const manifest=parse(Manifest,decode(m!.bytes));if(manifest.device!==device||manifest.chunks.reduce((n,c)=>n+c.bytes,0)!==manifest.bytes)fail('integrity_error');
     const chunks:Buffer[]=[];for(const c of manifest.chunks){const part=await read(`sync-v1/chunks/${c.digest}.bin`);if(!part||part.bytes.length!==c.bytes||digest(part.bytes)!==c.digest)fail('integrity_error');chunks.push(part!.bytes);}
     const full=Buffer.concat(chunks);if(full.length!==manifest.bytes||digest(full)!==manifest.digest)fail('integrity_error');
-    let archive:Archive;try{archive=validateArchive(decode(full));}catch{return fail('invalid_archive');}return {archive,headSha:h.sha,manifest:head.manifest};
+    const archive:Archive=archiveData(decode(full));return {archive,headSha:h.sha,manifest:head.manifest};
   }
   return {
     async readDevice(request:Request,device:string){parse(id,device);await authorize(request);return readSnapshot(device);},
     async listDevices(request:Request){await authorize(request);const r=await api(contentURL('sync-v1/heads'));if(r.status===404)return [];status(r);const rows=await json(r);if(!Array.isArray(rows)||rows.length>64)fail('device_limit');return rows.map((v:unknown)=>{const x=parse(z.object({type:z.literal('file'),name:z.string().regex(/^[a-zA-Z0-9_-]{1,64}\.json$/)}).passthrough(),v);return x.name.slice(0,-5);});},
     async publish(request:Request,device:string,value:unknown,expectedHeadSha:string|null){
+      await authenticate(request);
       parse(id,device);if(expectedHeadSha!==null)parse(sha,expectedHeadSha);
-      let archive:Archive;try{archive=validateArchive(value);}catch{return fail('invalid_archive');}
-      const bytes=encode(archive);if(bytes.length>SNAPSHOT_BYTES)fail('request_too_large');await authorize(request);
+      const archive:Archive=archiveData(value);
+      const bytes=encode(archive);if(bytes.length>SNAPSHOT_BYTES)fail('request_too_large');await privateRepository();
       const chunks:Array<{digest:string;bytes:number}>=[];
       for(let i=0;i<bytes.length;i+=CHUNK_BYTES){const part=bytes.subarray(i,i+CHUNK_BYTES);chunks.push({digest:digest(part),bytes:part.length});}
       const manifest=encode({version:1,device,digest:digest(bytes),bytes:bytes.length,chunks});const key=digest(manifest);
       const current=await read(headPath(device));
-      if(current?.bytes.equals(encode({version:1,device,manifest:key}))){const existing=await readSnapshot(device);if(!existing)fail('integrity_error');return {headSha:existing!.headSha,manifest:key};}
+      const prior=current?parse(Head,decode(current.bytes)):null;
+      if(prior&&prior.device!==device)fail('integrity_error');
+      if(prior?.manifest===key){const existing=await readSnapshot(device);if(!existing)fail('integrity_error');return {headSha:existing!.headSha,manifest:key};}
       if((current?.sha??null)!==expectedHeadSha)fail('conflict');
+      const generation=(prior?.generation??0)+1;if(!Number.isSafeInteger(generation))fail('generation_limit');
       for(let i=0;i<chunks.length;i++)await immutable(`sync-v1/chunks/${chunks[i].digest}.bin`,bytes.subarray(i*CHUNK_BYTES,(i+1)*CHUNK_BYTES));
       await immutable(`sync-v1/manifests/${key}.json`,manifest);
       // All immutable payloads have been read back before publishing the pointer.
-      const head=encode({version:1,device,manifest:key});const headSha=await put(headPath(device),head,expectedHeadSha);
+      const head=encode({version:1,device,manifest:key,generation});const headSha=await put(headPath(device),head,expectedHeadSha);
       const verified=await readSnapshot(device);if(!verified||verified.headSha!==headSha||verified.manifest!==key)fail('result_unknown');return {headSha,manifest:key};
     }
   };

@@ -65,3 +65,13 @@ test('multi-chunk Unicode snapshot fits per-request cap and reconstructs exact c
 });
 test('corrupt immutable chunk rejected and prior head unchanged',async()=>{const f=fixture(),s=createSyncServer(config,verify,f.fetcher);await s.publish(request,'phone',archive,null);const chunk=[...f.files.keys()].find(k=>k.includes('/chunks/'));f.files.set(chunk,Buffer.from('corrupted'));await assert.rejects(s.readDevice(request,'phone'),code('integrity_error'));});
 test('path traversal and invalid payload rejected before network',async()=>{const f=fixture(),s=createSyncServer(config,verify,f.fetcher);await assert.rejects(s.readDevice(request,'../x'),code('invalid_data'));await assert.rejects(s.publish(request,'x',{format:'bad'},null),code('invalid_archive'));assert.equal(f.calls.length,0);});
+test('head generation prevents stale ABA overwrite',async()=>{
+ const f=fixture(),s=createSyncServer(config,verify,f.fetcher);const a=await s.publish(request,'phone',archive,null),b=await s.publish(request,'phone',{...archive,tags:['B']},a.headSha),a2=await s.publish(request,'phone',archive,b.headSha);
+ assert.notEqual(a.headSha,a2.headSha);assert.equal(JSON.parse(f.files.get('sync-v1/heads/phone.json')).generation,3);
+ await assert.rejects(s.publish(request,'phone',{...archive,tags:['C']},a.headSha),code('conflict'));
+});
+test('duplicate UUID snapshots rejected and unauthorized invalid input stays unauthorized',async()=>{
+ const f=fixture();await assert.rejects(createSyncServer(config,undefined,f.fetcher).publish(request,'phone',null,null),code('unauthorized'));
+ const row={id:'00000000-0000-4000-8000-000000000001',at:'2026-10-18T09:00:00Z',rating:3,ratingExplicit:true,note:'synthetic',tags:[]};
+ await assert.rejects(createSyncServer(config,verify,f.fetcher).publish(request,'phone',{...archive,records:[row,row]},null),code('invalid_archive'));assert.equal(f.calls.length,0);
+});
