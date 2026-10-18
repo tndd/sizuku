@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {indexedDB} from 'fake-indexeddb';globalThis.indexedDB=indexedDB;
 import {distribution,mergeArchive,emptyArchive,demoArchive,dateOf,dailyRating,sortedTags} from '../lib/model.ts';import {addRecord,readArchive,importArchive,addTag} from '../lib/storage.ts';
 const fixture=demoArchive('2026-10-18');
-test('demo is synthetic and distinct from initial empty store',()=>{assert.equal(emptyArchive().records.length,0);assert.ok(fixture.records.length>20);assert.equal(dateOf(fixture.records[0]),'2026-10-05');});
-test('distribution preserves proportions and neutral splits',()=>{const d=distribution([1,2,3,4,5].map(rating=>({...fixture.records[0],rating})));assert.equal(d.above,.5);assert.equal(d.below,.5);assert.equal(d.shares.reduce((a,b)=>a+b),1);});
-test('all good is above zero; all bad below',()=>{assert.equal(distribution([{...fixture.records[0],rating:5}]).above,1);assert.equal(distribution([{...fixture.records[0],rating:1}]).below,1);});
+test('demo is synthetic and distinct from initial empty store',()=>{assert.equal(emptyArchive().records.length,0);assert.ok(fixture.records.length>20);assert.equal(dateOf(fixture.records[0]),'2024-10-19');});
+test('distribution preserves proportions and neutral splits',()=>{const d=distribution([1,2,3,4,5].map(rating=>({...fixture.records[0],rating,ratingExplicit:true})));assert.equal(d.above,.5);assert.equal(d.below,.5);assert.equal(d.shares.reduce((a,b)=>a+b),1);});
+test('all good is above zero; all bad below',()=>{assert.equal(distribution([{...fixture.records[0],rating:5,ratingExplicit:true}]).above,1);assert.equal(distribution([{...fixture.records[0],rating:1,ratingExplicit:true}]).below,1);});
 test('missing data is not neutral or zero measurement',()=>{assert.equal(distribution([]).n,0);assert.equal(dailyRating([],'2026-10-17'),null);});
 test('same record merge idempotent and collision rejected',()=>{assert.deepEqual(mergeArchive(fixture,fixture),fixture);const bad=structuredClone(fixture);bad.records[0].note='changed';assert.throws(()=>mergeArchive(fixture,bad));});
 test('malformed input rejected',()=>{assert.throws(()=>mergeArchive(emptyArchive(),{...fixture,records:[{...fixture.records[0],rating:6}]}));assert.throws(()=>mergeArchive(emptyArchive(),{format:'legacy',records:[]}));});

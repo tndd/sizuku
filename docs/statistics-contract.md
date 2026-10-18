@@ -1,3 +1,11 @@
+# 2026-10-18 implementation update
+
+The implementation now provides recorded-day descriptive associations in `lib/statistics/association.ts`. See `statistics-validation.md` for tested scenarios and limitations. This supersedes the historical “not implemented” UI state below. It does not implement causal effects, confirmed non-exposure, within-day intervention timing, next-day effects, or an Elo-style ranking. Those remain deliberately unavailable.
+
+Production uses only the real archive, with its existing Tokyo date semantics. Explicit demo/Preview uses 730 rolling device-local days and never persists into the real archive. Missing/unconfirmed ratings are excluded, never imputed as neutral; the earlier draft's suggestion to include default 3 is not the implemented contract. A previous-day ordinal/weekday/calendar-quarter matched recorded-day comparison and 14-day block bootstrap provide exploratory estimates with sample/overlap diagnostics. Medication and medication-unit tags are withheld. No exact cross-tag ranking is displayed.
+
+---
+
 # しずく統計・初版実装契約
 
 2026-10-18。仕様と受入ケース。アプリ実装・モデル検証完了の証明ではない。

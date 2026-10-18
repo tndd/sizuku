@@ -47,17 +47,18 @@ export function integratedScore(score: number, hours: number, halfLifeHours = DE
     const k = Math.LN2 / halfLifeHours;
     return 3 * hours + (score - 3) * -Math.expm1(-k * hours) / k;
 }
-export function automaticDayScore(date: string, samples: CalendarSample[], now = new Date(), halfLifeHours = DEFAULT_HALF_LIFE_HOURS, badRecordWeight = 1): CalendarScore {
+export function automaticDayScore(date: string, samples: CalendarSample[], now = new Date(), halfLifeHours = DEFAULT_HALF_LIFE_HOURS, badRecordWeight = 1, local = false): CalendarScore {
     validateWeight(badRecordWeight);
-    const start = Date.parse(date + 'T00:00:00+09:00');
-    const end = Math.min(start + 24 * HOUR, now.getTime());
+    const start = Date.parse(date + (local ? 'T00:00:00' : 'T00:00:00+09:00'));
+    const next = local ? Date.parse(shiftDay(date,1) + 'T00:00:00') : start + 24 * HOUR;
+    const end = Math.min(next, now.getTime());
     const elapsedHours = Math.max(0, (end - start) / HOUR);
     const empty: CalendarScore = { date, score: null, rounded: null, baselineOnly: false, observedCount: 0, unscoredCount: 0, elapsedHours };
-    if (!Number.isFinite(start) || !Number.isFinite(end) || date > todayKey(now)) return empty;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start > now.getTime()) return empty;
     // A timestamp is authoritative. Archived future/misdated rows cannot leak into this day.
     const rows = samples.filter(s => {
         const at = Date.parse(s.recordedAt);
-        return at >= start && at < start + 24 * HOUR && at <= end;
+        return at >= start && at < next && at <= end;
     }).sort((a, b) => Date.parse(a.recordedAt) - Date.parse(b.recordedAt) || a.id.localeCompare(b.id));
     const scored = rows.filter(s => s.score !== null && Number.isFinite(s.score) && s.score >= 1 && s.score <= 5);
     const unscoredCount = rows.length - scored.length;
