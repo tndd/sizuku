@@ -1,3 +1,4 @@
+import { localTodayKey } from './demo.ts';
 import { z } from 'zod';
 import { catalogSchema, defaultCatalog, mergeCatalog, type Catalog } from './tags.ts';
 import { automaticDayScore } from './calendar-scoring.ts';
@@ -14,9 +15,10 @@ export type Archive=z.infer<typeof ArchiveSchema>;
 export function validateArchive(value:unknown):Archive{const a=ArchiveSchema.parse(value);if(new TextEncoder().encode(JSON.stringify(a,null,2)).byteLength>16*1024*1024)throw Error('保存領域の上限16MBを超えます。元の記録は保持しました。');return a;}
 export const emptyArchive=():Archive=>({format:'sizuku-v1',records:[],tags:[...initialTags]});
 export const dateOf=(record:RecordItem)=>todayKey(new Date(record.at));
-export function dayRecords(records:RecordItem[],date:string){return records.filter(r=>dateOf(r)===date).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));}
+export const localDateOf=(record:RecordItem)=>localTodayKey(new Date(record.at));
+export function dayRecords(records:RecordItem[],date:string,local=false){return records.filter(r=>(local?localDateOf(r):dateOf(r))===date).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));}
 export function distribution(records:RecordItem[]){records=records.filter(r=>r.ratingExplicit);const bins=[1,2,3,4,5].map(s=>records.filter(r=>r.rating===s).length),n=records.length;return {bins,n,shares:bins.map(v=>n?v/n:0),above:n?(bins[3]+bins[4]+bins[2]/2)/n:0,below:n?(bins[0]+bins[1]+bins[2]/2)/n:0};}
-export function dailyRating(records:RecordItem[],date:string,now=new Date()){const rows=dayRecords(records,date).filter(r=>r.ratingExplicit);if(!rows.length)return null;return automaticDayScore(date,rows.map(r=>({id:r.id,date,recordedAt:r.at,score:r.rating})),now).rounded;}
+export function dailyRating(records:RecordItem[],date:string,now=new Date(),local=false){const rows=dayRecords(records,date,local).filter(r=>r.ratingExplicit);if(!rows.length)return null;return automaticDayScore(date,rows.map(r=>({id:r.id,date,recordedAt:r.at,score:r.rating})),now,6,1,local).rounded;}
 export function sortedTags(tags:string[],records:RecordItem[]){const count=(tag:string)=>records.filter(r=>r.tags.includes(tag)).length;return [...tags].sort((a,b)=>count(b)-count(a)||a.localeCompare(b,'ja'));}
 export function catalogFor(archive:Archive):Catalog {
  const base=archive.catalog??{...defaultCatalog(),tags:defaultCatalog().tags.filter(t=>archive.tags.includes(t.name))};
@@ -66,5 +68,5 @@ export function replaceCatalog(current:Archive,input:Catalog,rename?:{from:strin
  }
  return validateArchive({...current,records,tags:[...new Set([...tags,...catalog.tags.map(t=>t.name)])],catalog:{...catalog,revision:previous.revision+1}});
 }
-export function dayTitle(records:RecordItem[],date:string){const rows=dayRecords(records,date),comment=rows.find(r=>r.note.trim())?.note.trim();if(comment)return comment;const tags=sortedTags([...new Set(rows.flatMap(r=>r.tags))],rows);return tags.length?`${date} · ${tags.slice(0,2).join('・')}${tags.length>2?' ほか':''}`:date;}
-export function demoArchive(today=todayKey()):Archive{const sequence=[[3,4,3],[4,4,3],[2,3,3],[],[1,2,3],[4,4,5],[],[2,3],[4,5],[2,3],[3,4,3],[5,4,5],[4,3,4],[3,4,5]];const notes=['朝の散歩、少し遠回り。','','読みかけの本を一章。','','休む時間をつくった。','窓を開けてひと息。','','昼ごはんをゆっくり。','予定をひとつ終えた。','','午後は静かに過ごす。','公園の木陰が涼しかった。','',''];const records=sequence.flatMap((ratings,i)=>ratings.map((rating,j)=>({id:`00000000-0000-4000-8000-${String(i*10+j).padStart(12,'0')}`,at:`${shiftDay(today,i-13)}T${String(8+j*3).padStart(2,'0')}:00:00+09:00`,rating:i===13?3:rating,ratingExplicit:i!==13,note:j===0?notes[i]:(i===8&&j===1?'夕方は読書。':''),tags:[...new Set([initialTags[(i+j)%8],...(j===0&&i%3===0?['日常']:[])])]})));const catalog=defaultCatalog();catalog.tags=catalog.tags.map(t=>t.name==='服薬'?{...t,quantified:true,unit:'錠'}:t);return {format:'sizuku-v1',records:records.map((r,i):RecordItem=>{const quantities:Record<string,number>={};if(r.tags.includes('服薬'))quantities['服薬']=i%2===0?0.5:2;if(r.tags.includes('散歩'))quantities['散歩']=i%3===0?2:1;return {...r,...(Object.keys(quantities).length?{quantities}:{})};}),tags:[...initialTags],catalog};}
+export function dayTitle(records:RecordItem[],date:string,local=false){const rows=dayRecords(records,date,local),comment=rows.find(r=>r.note.trim())?.note.trim();if(comment)return comment;const tags=sortedTags([...new Set(rows.flatMap(r=>r.tags))],rows);return tags.length?`${date} · ${tags.slice(0,2).join('・')}${tags.length>2?' ほか':''}`:date;}
+export { demoArchive } from './demo.ts';
