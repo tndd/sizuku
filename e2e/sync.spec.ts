@@ -64,8 +64,8 @@ test('actual concurrent catalog changes can be resolved from settings',async({pa
 test('unchanged sync makes only two upstream calls and no writes',async({page,context})=>{
  const f=githubFixture();await wire(context,f);await start(page);f.calls.length=0;await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await settled(page);expect(f.calls).toHaveLength(2);expect(f.calls.some(c=>c.init.method==='PUT')).toBe(false);
 });
-test('platform auth expiry offers a working page reauthentication action',async({page,context})=>{
- const f=githubFixture();await wire(context,f);await start(page);await page.route('**/api/sync',route=>route.fulfill({status:401,body:'Vercel Authentication'}));await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByRole('button',{name:'Vercelで認証し直す'})).toBeVisible();
+for(const status of [401,302])test(`platform auth expiry (${status}) offers a working page reauthentication action`,async({page,context})=>{
+ const f=githubFixture();await wire(context,f);await start(page);await page.route('**/api/sync',route=>route.fulfill({status,headers:status===302?{location:'https://vercel.com/login'}:{},body:'Vercel Authentication'}));await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByRole('button',{name:'Vercelで認証し直す'})).toBeVisible();
 });
 test('neutral rating can be explicitly recorded without moving the slider',async({page,context})=>{
  const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('button',{name:'この体調を選択（ふつう）',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.bubble')).toContainText('ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);

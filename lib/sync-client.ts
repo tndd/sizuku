@@ -20,9 +20,9 @@ const messages: Record<string, string> = {
 async function request(action: Record<string, unknown>, binary = false) {
   let response: Response;
   try {
-    response = await fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action), credentials: 'same-origin', signal: AbortSignal.timeout(120000) });
+    response = await fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action), credentials: 'same-origin', redirect: 'manual', signal: AbortSignal.timeout(120000) });
   } catch { throw new SyncClientError('transport_unknown', '通信できません。端末内の記録は保持しています。'); }
-  if (response.redirected || response.status === 401) throw new SyncClientError('platform_auth', 'Vercelの認証を更新してください。端末内の記録は保持しています。');
+  if (response.type === 'opaqueredirect' || response.redirected || response.status === 401) throw new SyncClientError('platform_auth', 'Vercelの認証を更新してください。端末内の記録は保持しています。');
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new SyncClientError(data.status ?? 'sync_failed', messages[data.status] ?? '同期できませんでした。端末内の記録は保持しています。');

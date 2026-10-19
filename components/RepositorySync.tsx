@@ -18,8 +18,8 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
   callbacks.current = { onArchive, onStatus };
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch('/api/sync', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-      if (response.redirected || response.status === 401) { setAuthRequired(true); return; }
+      const response = await fetch('/api/sync', { cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(15000) });
+      if (response.type === 'opaqueredirect' || response.redirected || response.status === 401) { setAuthRequired(true); return; }
       if (!response.ok && response.status !== 503) throw Error();
       setStatus(await response.json()); setAuthRequired(false);
     } catch { setError('同期設定を確認できません。接続を確認してください。'); }
