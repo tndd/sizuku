@@ -19,7 +19,9 @@ export function syncHandlers(env: Record<string, string | undefined> = process.e
   }
   function error(e: unknown) {
     const code = e instanceof Error ? e.message : 'upstream_error';
-    const statuses: Record<string, number> = { forbidden_origin: 403, access_denied: 403, conflict: 409, result_unknown: 502, transport_unknown: 502, request_too_large: 413, invalid_request: 400, invalid_data: 400, invalid_archive: 400 };
+    // Fixed adapter error codes only: never log credentials, request bodies or upstream responses.
+    if (e instanceof SyncError) console.warn('[sizuku-sync]', e.code);
+    const statuses: Record<string, number> = { forbidden_origin: 403, access_denied: 403, repository_unavailable: 403, conflict: 409, result_unknown: 502, transport_unknown: 502, request_too_large: 413, invalid_request: 400, invalid_data: 400, invalid_archive: 400 };
     return response({ status: statuses[code] ? code : 'sync_failed', message: '同期できませんでした。端末内の記録は保持しています。' }, statuses[code] ?? 502);
   }
   const unconfigured = () => response({ status: 'not_configured', configured: false }, 503);

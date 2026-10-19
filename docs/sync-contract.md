@@ -42,3 +42,7 @@
 保護なしのHTTP要求が全本番URL・APIのGET/POSTで拒否されることと、認証済みのブラウザーで保存・取得できることを別々に確認します。一時的な検証用アクセスを使った場合は検証後に失効させます。
 
 参照: [Vercel Deployment Protection](https://vercel.com/docs/deployment-protection)、[GitHub Contents API](https://docs.github.com/en/rest/repos/contents)。
+
+### 接続エラーの確認
+
+GitHubは、トークンに対象リポジトリへの権限がない場合にも404を返します。「トークンからsizuku-dataを参照できません」と表示されたら、GitHubのfine-grained PAT設定でResource ownerが `tndd`、対象が `sizuku-data`、Contentsが読み書きであることを確認します。トークン貼り付け時の前後空白・改行はサーバー側で除去します。運用ログには固定のエラーコードだけを残し、トークン・記録本文・GitHub応答本文は出しません。

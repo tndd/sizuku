@@ -7,7 +7,7 @@ export const SHARED_DEVICE = 'journal';
 export type SyncConfig = { origin: string; token: string; branch: string };
 
 export function syncConfig(env: Record<string, string | undefined> = process.env): SyncConfig | null {
-  const token = env.SIZUKU_GITHUB_TOKEN;
+  const token = env.SIZUKU_GITHUB_TOKEN?.trim();
   if (!token) return null;
   if (env.VERCEL === '1') {
     return env.VERCEL_ENV === 'production' ? { origin: PRODUCTION_ORIGIN, token, branch: 'main' } : null;

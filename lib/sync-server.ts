@@ -53,7 +53,7 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     if(!session||session.subject!==config.ownerSubject)fail('unauthorized');
   }
   async function privateRepository() {
-    const r=await api('');status(r);const repo=await json(r);
+    const r=await api('');if(r.status===404)fail('repository_unavailable');status(r);const repo=await json(r);
     if(repo.private!==true||typeof repo.full_name!=='string'||repo.full_name.toLowerCase()!==`${config.owner}/${config.repo}`.toLowerCase())fail('private_repository_required');
   }
   async function authorize(request:Request){await authenticate(request);await privateRepository();}
