@@ -37,3 +37,8 @@ test('foreign heads, invalid paths, oversized and missing chunks never publish',
  const snapshot={version:1,device:'other',digest:'0'.repeat(64),bytes:1,chunks:[{digest:'0'.repeat(64),bytes:1}]};assert.equal((await x.h.sync(x.req({action:'commit',snapshot,expectedHeadSha:null}))).status,400);snapshot.device='journal';assert.notEqual((await x.h.sync(x.req({action:'commit',snapshot,expectedHeadSha:null}))).status,200);assert.ok(![...x.f.files.keys()].some(k=>k.includes('/heads/')));
 });
 test('repository must stay private before every operation',async()=>{const x=setup();x.f.makePublic();assert.equal((await x.h.sync(x.req({action:'snapshot'}))).status,502);assert.equal(x.f.calls.length,1);assert.equal(x.f.files.size,0);});
+
+test('GitHub repository permission failure has an actionable code and pasted token whitespace is trimmed',async()=>{
+ const h=syncHandlers({...env,SIZUKU_GITHUB_TOKEN:'  synthetic-token\n'},async(_url,init)=>{assert.equal(init.headers.Authorization,'Bearer synthetic-token');return new Response('',{status:404});});
+ const x=setup(),r=await h.sync(x.req({action:'snapshot'}));assert.equal(r.status,403);assert.equal((await r.json()).status,'repository_unavailable');
+});
