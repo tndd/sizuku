@@ -8,24 +8,29 @@ function stable(value: unknown): string {
   if (value && typeof value === 'object') return '{' + Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => JSON.stringify(k) + ':' + stable(v)).join(',') + '}';
   return JSON.stringify(value) ?? 'undefined';
 }
-function select<T>(base: T, local: T, remote: T, choice?: ConflictChoice): T {
-  if (stable(local) === stable(remote) || stable(remote) === stable(base)) return local;
+function select<T>(base: T, local: T, remote: T, choice?: ConflictChoice, uncertain = false): T {
+  if (stable(local) === stable(remote)) return local;
+  if (uncertain && local !== undefined && remote !== undefined) {
+    if (choice) return choice === 'local' ? local : remote;
+    throw new ArchiveConflict();
+  }
+  if (stable(remote) === stable(base)) return local;
   if (stable(local) === stable(base)) return remote;
   if (choice) return choice === 'local' ? local : remote;
   throw new ArchiveConflict();
 }
 /** Three-way merge: unchanged historical copies are not concurrent edits. */
-export function mergeSyncedArchive(base: Archive, local: Archive, remote: Archive, choice?: ConflictChoice): Archive {
+export function mergeSyncedArchive(base: Archive, local: Archive, remote: Archive, choice?: ConflictChoice, uncertain = false): Archive {
   const index = (a: Archive) => new Map(a.records.map(r => [r.id, r]));
   const before = index(base), left = index(local), right = index(remote);
   const records: RecordItem[] = [];
   for (const id of new Set([...before.keys(), ...left.keys(), ...right.keys()])) {
-    const record = select(before.get(id), left.get(id), right.get(id), choice);
+    const record = select(before.get(id), left.get(id), right.get(id), choice, uncertain);
     if (record) records.push(record);
   }
   const original = catalogFor(base), ours = catalogFor(local), theirs = catalogFor(remote);
   const content = ({ revision: _revision, ...rest }: typeof ours) => rest;
-  const selected = select(content(original), content(ours), content(theirs), choice);
+  const selected = select(content(original), content(ours), content(theirs), choice, uncertain);
   const catalog = { ...selected, revision: Math.max(ours.revision, theirs.revision) };
   return validateArchive({
     format: 'sizuku-v1',

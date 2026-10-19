@@ -56,9 +56,12 @@ async function reconcile(state: SyncState): Promise<SyncState> {
     const result = await request({ action: 'commit', snapshot: pending.snapshot, expectedHeadSha: pending.expectedHeadSha });
     headSha = result.headSha;
   } else {
-    // A newer writer won. Preserve the old common base and merge conservatively;
+    // A newer writer may have edited or reverted our unacknowledged write.
+    // Keep this uncertainty across reload and require an explicit choice for
+    // divergent existing records/settings, even if remote equals the old base.
+    // Preserve the old common base and merge additions conservatively;
     // do not blindly retry a stale pending write or block all future syncs.
-    const next = { ...state, pending: undefined };
+    const next = { ...state, pending: undefined, uncertain: true };
     await writeSyncState(next);
     return next;
   }

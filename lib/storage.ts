@@ -14,6 +14,7 @@ export function saveCatalog(catalog:Catalog,rename?:{from:string;to:string}){ret
 export function mergeRemoteArchives(archives:Archive[]){return mutate(a=>archives.reduce((current,incoming)=>mergeArchive(current,incoming),a));}
 export type SyncState = {
  version: 2;
+ uncertain?: boolean;
  headSha: string | null;
  base: Archive;
  lastSynced?: string;
@@ -46,7 +47,7 @@ export async function prepareSync(state: SyncState, remote: Archive, headSha: st
   let archive: Archive, next: SyncState, error: unknown;
   read.onsuccess = () => {
    try {
-    archive = mergeSyncedArchive(state.base, validateArchive(read.result ?? emptyArchive()), remote, choice);
+    archive = mergeSyncedArchive(state.base, validateArchive(read.result ?? emptyArchive()), remote, choice, state.uncertain);
     next = {version: 2, headSha, base: remote, lastSynced: state.lastSynced};
     store.put(archive, 'main');
     store.put(next, 'sync');

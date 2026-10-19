@@ -17,6 +17,7 @@ async function wire(context:BrowserContext,fixture:Fixture,loseCommit=false){
   if(lose&&body&&JSON.parse(body).action==='commit'&&response.ok){lose=false;await route.abort('failed');return;}
   await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
  });
+ return ()=>{lose=true;};
 }
 async function nav(page:Page,name:string){await page.getByRole('button',{name:'メニューを開く',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name,exact:true}).click();}
 async function settled(page:Page){await expect(page.getByText('非公開リポジトリに保存しました。')).toBeVisible();await expect(page.getByRole('button',{name:'今すぐ同期',exact:true})).toBeEnabled();}
@@ -68,4 +69,11 @@ test('platform auth expiry offers a working page reauthentication action',async(
 });
 test('neutral rating can be explicitly recorded without moving the slider',async({page,context})=>{
  const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('button',{name:'この体調を選択（ふつう）',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.bubble')).toContainText('ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
+});
+
+test('unknown commit followed by another device reverting a setting never silently overwrites the revert',async({page,context,browser})=>{
+ const f=githubFixture(),lose=await wire(context,f);await start(page);await color(page,'blue');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('blue');
+ lose();await color(page,'rose');await expect(page.getByRole('alert').filter({hasText:'通信できません'})).toBeVisible();
+ const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);await color(other,'blue');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('blue');
+ await page.reload();await nav(page,'設定');await expect(page.getByRole('alert').filter({hasText:'同じ記録・タグ設定'})).toBeVisible();expect(published(f).catalog.groupStyles.生活.color).toBe('blue');await page.getByRole('button',{name:'保存先の変更を使う',exact:true}).click();await settled(page);expect(published(f).catalog.groupStyles.生活.color).toBe('blue');await second.close();
 });
