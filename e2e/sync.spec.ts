@@ -1,44 +1,71 @@
 import {test,expect,type BrowserContext,type Page} from '@playwright/test';
-import {createHash} from 'node:crypto';
 import {syncHandlers} from '../lib/sync-http';
 import {githubFixture} from '../tests/helpers/sync-fixture.mjs';
-const key='synthetic-owner-connection-key-for-browser-tests';
-const env={SIZUKU_ORIGIN:'http://127.0.0.1:3018',SIZUKU_SESSION_SECRET:'synthetic-session-secret-for-browser-tests-123456',SIZUKU_OWNER_KEY_HASH:createHash('sha256').update(key).digest('hex'),SIZUKU_GITHUB_TOKEN:'synthetic-token',SIZUKU_GITHUB_OWNER:'owner',SIZUKU_DATA_REPO:'data'};
-function publishedContains(f:ReturnType<typeof githubFixture>,texts:string[]){
- return [...f.files.entries()].filter(([path])=>path.startsWith('sync-v1/heads/')).some(([,head])=>{
-  const manifest=f.files.get(`sync-v1/manifests/${JSON.parse(head.toString()).manifest}.json`);if(!manifest)return false;
-  const value=JSON.parse(manifest.toString());const bytes=Buffer.concat(value.chunks.map((c:{digest:string})=>f.files.get(`sync-v1/chunks/${c.digest}.bin`)!)).toString();return texts.every(text=>bytes.includes(text));
- });
+const env={SIZUKU_LOCAL_ORIGIN:'http://127.0.0.1:3018',SIZUKU_GITHUB_TOKEN:'synthetic-token'};
+type Fixture=ReturnType<typeof githubFixture>;
+function published(f:Fixture){
+ const head=f.files.get('sync-v1/heads/journal.json');if(!head)return null;
+ const manifest=JSON.parse(f.files.get(`sync-v1/manifests/${JSON.parse(head.toString()).manifest}.json`)!.toString());
+ return JSON.parse(Buffer.concat(manifest.chunks.map((c:{digest:string})=>f.files.get(`sync-v1/chunks/${c.digest}.bin`)!)).toString());
 }
-async function wire(context:BrowserContext,fixture:ReturnType<typeof githubFixture>,loseCommit=false){
+const contains=(f:Fixture,text:string)=>published(f)?.records.some((r:{note:string})=>r.note===text)??false;
+async function wire(context:BrowserContext,fixture:Fixture,loseCommit=false){
  const handlers=syncHandlers(env,fixture.fetcher);let lose=loseCommit;
- await context.route('**/api/sync**',async route=>{
+ await context.route('**/api/sync',async route=>{
   const r=route.request(),body=r.postData(),req=new Request(r.url(),{method:r.method(),headers:r.headers(),...(body?{body}:{})});
-  let response:Response;if(new URL(r.url()).pathname.endsWith('/session'))response=await(r.method()==='DELETE'?handlers.logout(req):handlers.session(req));else response=await(r.method()==='GET'?handlers.status(req):handlers.sync(req));
+  const response=await(r.method()==='GET'?handlers.status(req):handlers.sync(req));
   if(lose&&body&&JSON.parse(body).action==='commit'&&response.ok){lose=false;await route.abort('failed');return;}
   await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
  });
 }
-async function settings(page:Page){await page.getByRole('button',{name:'メニューを開く',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name:'設定',exact:true}).click();}
-async function login(page:Page){await page.getByLabel('所有者の接続キー').fill(key);await page.getByRole('button',{name:'ログイン',exact:true}).click();await expect(page.getByText('所有者としてログイン済み')).toBeVisible();}
-test('owner login, real composer autosave and restore into another browser session',async({page,context,browser})=>{
- const f=githubFixture();await wire(context,f);await page.goto('/');await settings(page);await expect(page.getByText('保存先：owner/data')).toBeVisible();await login(page);await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByText('非公開リポジトリに保存しました。')).toBeVisible();
- await page.getByRole('button',{name:'メニューを開く',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name:'記録',exact:true}).click();await page.getByRole('textbox',{name:'記録するひとこと'}).fill('合成データ：別端末へ同期');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.bubble')).toContainText('別端末へ同期');
- await expect.poll(()=>Number(publishedContains(f,['合成データ：別端末へ同期'])),{timeout:15000}).toBeGreaterThan(0);
- const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await other.goto('/');await settings(other);await login(other);await other.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(other.getByText('非公開リポジトリに保存しました。')).toBeVisible();
- await other.getByRole('button',{name:'メニューを開く',exact:true}).click();await other.getByRole('navigation').getByRole('button',{name:'記録',exact:true}).click();await expect(other.locator('.bubble')).toContainText('合成データ：別端末へ同期');await settings(page);await page.screenshot({path:'test-results/repository-sync-connected.png',fullPage:true});await second.close();
+async function nav(page:Page,name:string){await page.getByRole('button',{name:'メニューを開く',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name,exact:true}).click();}
+async function settled(page:Page){await expect(page.getByText('非公開リポジトリに保存しました。')).toBeVisible();await expect(page.getByRole('button',{name:'今すぐ同期',exact:true})).toBeEnabled();}
+async function start(page:Page){await page.goto('/');await nav(page,'設定');await settled(page);}
+async function send(page:Page,text:string){await page.getByRole('textbox',{name:'記録するひとこと'}).fill(text);await page.getByRole('button',{name:'記録を送信',exact:true}).click();}
+async function color(page:Page,value:string){await page.getByRole('button',{name:'生活を編集',exact:true}).click();await page.getByLabel('グループの色').selectOption(value);await page.getByRole('button',{name:'グループを保存',exact:true}).click();}
+test('automatic startup, record delivery and second-browser restore without an app login',async({page,context,browser})=>{
+ const f=githubFixture();await wire(context,f);await start(page);await expect(page.getByLabel('所有者の接続キー')).toHaveCount(0);await nav(page,'記録');await send(page,'別端末へ同期');await expect.poll(()=>contains(f,'別端末へ同期'),{timeout:15000}).toBe(true);
+ const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);await nav(other,'記録');await expect(other.locator('.bubble')).toContainText('別端末へ同期');await nav(page,'設定');await page.screenshot({path:'test-results/repository-sync-connected.png',fullPage:true});await second.close();
 });
-test('lost commit response persists pending state across reload and reconciles without duplicate heads',async({page,context})=>{
- const f=githubFixture();await wire(context,f,true);await page.goto('/');await settings(page);await login(page);await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'通信できません'})).toBeVisible();
- const pending=await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('sizuku-local-v1');r.onsuccess=()=>{const t=r.result.transaction('journal').objectStore('journal').get('sync');t.onsuccess=()=>resolve(!!t.result.pending);};}));expect(pending).toBe(true);
- await page.reload();await settings(page);await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByText('非公開リポジトリに保存しました。')).toBeVisible();const heads=[...f.files.entries()].filter(([k])=>k.includes('/heads/'));expect(heads).toHaveLength(1);expect(JSON.parse(heads[0][1].toString()).generation).toBe(1);
+test('lost commit response is reconciled automatically after reload',async({page,context})=>{
+ const f=githubFixture();await wire(context,f,true);await page.goto('/');await nav(page,'設定');await expect(page.getByRole('alert').filter({hasText:'通信できません'})).toBeVisible();
+ expect(await page.evaluate(()=>new Promise(resolve=>{const r=indexedDB.open('sizuku-local-v1');r.onsuccess=()=>{const t=r.result.transaction('journal').objectStore('journal').get('sync');t.onsuccess=()=>resolve(!!t.result.pending);};}))).toBe(true);
+ await page.reload();await nav(page,'設定');await settled(page);expect(JSON.parse(f.files.get('sync-v1/heads/journal.json')!.toString()).generation).toBe(1);
 });
-
-test('recording remains usable during an in-flight sync and queues the new record',async({page,context})=>{
- const f=githubFixture();await wire(context,f);await page.goto('/');await settings(page);await login(page);await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByText('非公開リポジトリに保存しました。')).toBeVisible();
+test('record saved just before reload is delivered on next startup',async({page,context})=>{
+ const f=githubFixture();await wire(context,f);await start(page);await nav(page,'記録');await send(page,'再読み込み前の未送信記録');await expect(page.locator('.bubble')).toContainText('未送信記録');await page.reload();await expect.poll(()=>contains(f,'再読み込み前の未送信記録'),{timeout:15000}).toBe(true);
+});
+test('recording during a slow sync queues additional records',async({page,context})=>{
+ const f=githubFixture();await wire(context,f);await start(page);
  const entered=Promise.withResolvers<void>(),release=Promise.withResolvers<void>();let paused=false;
  await page.route('**/api/sync',async route=>{if(!paused&&route.request().postDataJSON()?.action==='stage'){paused=true;entered.resolve();await release.promise;}await route.fallback();});
- await page.getByRole('button',{name:'メニューを開く',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name:'記録',exact:true}).click();const input=page.getByRole('textbox',{name:'記録するひとこと'}),send=page.getByRole('button',{name:'記録を送信',exact:true});await input.fill('合成記録A：先に送信');await send.click();await entered.promise;
- try{await expect(input).toBeEnabled();await input.fill('合成記録B：同期中の追加');await expect(send).toBeEnabled();await send.click();await expect(page.locator('.bubble')).toHaveCount(2);}finally{release.resolve();}
- await expect.poll(()=>publishedContains(f,['合成記録A：先に送信','合成記録B：同期中の追加']),{timeout:15000}).toBe(true);await expect(page.locator('.bubble')).toHaveCount(2);
+ await nav(page,'記録');await send(page,'先に送信');await entered.promise;
+ try{await expect(page.getByRole('textbox',{name:'記録するひとこと'})).toBeEnabled();await send(page,'同期中の追加');await expect(page.locator('.bubble')).toHaveCount(2);}finally{release.resolve();}
+ await expect.poll(()=>contains(f,'先に送信')&&contains(f,'同期中の追加'),{timeout:15000}).toBe(true);await expect(page.locator('.bubble')).toHaveCount(2);
+});
+test('ordinary tag setting changes sync repeatedly and reach a fresh browser',async({page,context,browser})=>{
+ const f=githubFixture();await wire(context,f);await start(page);await color(page,'blue');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('blue');await color(page,'rose');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('rose');
+ const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);await other.getByRole('button',{name:'生活を編集',exact:true}).click();await expect(other.getByLabel('グループの色')).toHaveValue('rose');await second.close();
+});
+test('simultaneous device additions retry CAS and preserve both records',async({page,context,browser})=>{
+ const f=githubFixture();await wire(context,f);await start(page);const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);
+ const gate=Promise.withResolvers<void>();let count=0;
+ for(const p of [page,other])await p.route('**/api/sync',async route=>{if(route.request().postDataJSON()?.action==='commit'&&count<2){count++;if(count===2)gate.resolve();await gate.promise;}await route.fallback();});
+ await nav(page,'記録');await nav(other,'記録');await send(page,'端末Aの追加');await send(other,'端末Bの追加');
+ await expect.poll(()=>contains(f,'端末Aの追加')&&contains(f,'端末Bの追加'),{timeout:20000}).toBe(true);expect(count).toBe(2);await second.close();
+});
+test('actual concurrent catalog changes can be resolved from settings',async({page,context,browser})=>{
+ const f=githubFixture();await wire(context,f);await start(page);await color(page,'blue');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('blue');
+ const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);
+ await color(page,'rose');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('rose');
+ await color(other,'green');await expect(other.getByRole('alert').filter({hasText:'同じ記録・タグ設定'})).toBeVisible();await other.screenshot({path:'test-results/repository-sync-conflict.png',fullPage:true});await other.getByRole('button',{name:'保存先の変更を使う',exact:true}).click();await settled(other);await other.getByRole('button',{name:'生活を編集',exact:true}).click();await expect(other.getByLabel('グループの色')).toHaveValue('rose');await second.close();
+});
+test('unchanged sync makes only two upstream calls and no writes',async({page,context})=>{
+ const f=githubFixture();await wire(context,f);await start(page);f.calls.length=0;await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await settled(page);expect(f.calls).toHaveLength(2);expect(f.calls.some(c=>c.init.method==='PUT')).toBe(false);
+});
+test('platform auth expiry offers a working page reauthentication action',async({page,context})=>{
+ const f=githubFixture();await wire(context,f);await start(page);await page.route('**/api/sync',route=>route.fulfill({status:401,body:'Vercel Authentication'}));await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByRole('button',{name:'Vercelで認証し直す'})).toBeVisible();
+});
+test('neutral rating can be explicitly recorded without moving the slider',async({page,context})=>{
+ const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('button',{name:'この体調を選択（ふつう）',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.bubble')).toContainText('ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
 });

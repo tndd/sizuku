@@ -1,3 +1,4 @@
+import {mergeSyncedArchive, type ConflictChoice} from './sync-merge.ts';
 import { mergeCatalog, type Catalog } from './tags.ts';
 import { validateArchive, emptyArchive, mergeArchive, RecordSchema, replaceCatalog, catalogFor, type Archive, type RecordItem } from './model.ts';
 let promise:Promise<IDBDatabase>|undefined;
@@ -11,10 +12,47 @@ export function importArchive(data:unknown){return mutate(a=>mergeArchive(a,data
 export function saveCatalog(catalog:Catalog,rename?:{from:string;to:string}){return mutate(a=>replaceCatalog(a,catalog,rename));}
 
 export function mergeRemoteArchives(archives:Archive[]){return mutate(a=>archives.reduce((current,incoming)=>mergeArchive(current,incoming),a));}
-export type SyncState={device:string;headSha:string|null;lastSynced?:string;pending?:{snapshot:import('./sync-server').SnapshotManifest;expectedHeadSha:string|null}};
-export async function readSyncState():Promise<SyncState>{
- const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('journal','readwrite',{durability:'strict'}),store=tx.objectStore('journal'),r=store.get('sync');let state:SyncState;
-  r.onsuccess=()=>{state=r.result??{device:crypto.randomUUID(),headSha:null};if(!r.result)store.put(state,'sync');};tx.oncomplete=()=>resolve(state);tx.onabort=tx.onerror=()=>reject(Error('同期状態を保存できません。'));
+export type SyncState = {
+ version: 2;
+ headSha: string | null;
+ base: Archive;
+ lastSynced?: string;
+ pending?: {snapshot: import('./sync-server').SnapshotManifest; expectedHeadSha: string | null};
+};
+export async function readSyncState(): Promise<SyncState> {
+ const db = await open();
+ return new Promise((resolve, reject) => {
+  const r = db.transaction('journal', 'readonly').objectStore('journal').get('sync');
+  // The previous per-device coordinator never published production data.
+  // Keep its local journal; start the shared head with no acknowledged base.
+  r.onsuccess = () => resolve(r.result?.version === 2 ? r.result : {version: 2, headSha: null, base: emptyArchive()});
+  r.onerror = () => reject(Error('同期状態を読めません。'));
  });
 }
-export async function writeSyncState(state:SyncState){const db=await open();return new Promise<void>((resolve,reject)=>{const tx=db.transaction('journal','readwrite',{durability:'strict'});tx.objectStore('journal').put(state,'sync');tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(Error('同期状態を保存できません。'));});}
+export async function writeSyncState(state: SyncState) {
+ const db = await open();
+ return new Promise<void>((resolve, reject) => {
+  const tx = db.transaction('journal', 'readwrite', {durability: 'strict'});
+  tx.objectStore('journal').put(state, 'sync');
+  tx.oncomplete = () => resolve();
+  tx.onabort = tx.onerror = () => reject(Error('同期状態を保存できません。'));
+ });
+}
+export async function prepareSync(state: SyncState, remote: Archive, headSha: string | null, choice?: ConflictChoice) {
+ const db = await open();
+ return new Promise<{archive: Archive; state: SyncState}>((resolve, reject) => {
+  const tx = db.transaction('journal', 'readwrite', {durability: 'strict'}), store = tx.objectStore('journal');
+  const read = store.get('main');
+  let archive: Archive, next: SyncState, error: unknown;
+  read.onsuccess = () => {
+   try {
+    archive = mergeSyncedArchive(state.base, validateArchive(read.result ?? emptyArchive()), remote, choice);
+    next = {version: 2, headSha, base: remote, lastSynced: state.lastSynced};
+    store.put(archive, 'main');
+    store.put(next, 'sync');
+   } catch (e) { error = e; tx.abort(); }
+  };
+  tx.oncomplete = () => resolve({archive, state: next});
+  tx.onabort = tx.onerror = () => reject(error ?? Error('同期状態を保存できません。'));
+ });
+}
