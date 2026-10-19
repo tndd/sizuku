@@ -11,7 +11,7 @@
 - sizuku-v1 JSON書出し・追加読込み。旧しずく形式の移行は未対応です。
 
 ## 未完成の範囲と安全境界
-- 非公開 `tndd/sizuku-data` への同期に対応。所有者専用の接続キーで認証し、サーバー側設定がない環境の `/api/sync` は503を返します。ローカルは `npm run dev:sync` で起動できます。設定と制限は `docs/sync-contract.md` を参照してください。
+- 非公開 `tndd/sizuku-data` への同期に対応。認証はVercelの全デプロイ保護に一本化し、本番の登録変数は `SIZUKU_GITHUB_TOKEN` のみです。未設定・Preview環境の `/api/sync` は503を返します。ローカルは `npm run dev:sync` で起動できます。設定と制限は `docs/sync-contract.md` を参照してください。
 - PATはサーバー側だけに設定します。本番用はデータリポジトリ1個だけに Contents 読み書き権限を持つfine-grained PATを使用します。Previewへ本番データの権限を渡しません。
 - 同期前のデータはこのブラウザーに保存されます。同期が成功していることを確認し、ブラウザーデータ消去に備えてJSONも書き出してください。既存Sitesのデータ移行は未対応です。
 - 高度統計の設計契約は `docs/statistics-contract.md`。関連を治療効果と扱わないでください。

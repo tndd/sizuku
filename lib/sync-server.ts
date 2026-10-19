@@ -1,4 +1,4 @@
-/** Node/server ONLY. HTTP access is guarded by the owner session and exact-origin checks.
+/** Node/server ONLY. HTTP access is guarded by Vercel Deployment Protection and exact-origin checks.
  * No credentials are read from requests; callers supply server configuration only.
  * GitHub contents contract: https://docs.github.com/en/rest/repos/contents
  */
@@ -20,7 +20,7 @@ export class SyncError extends Error {
   constructor(code:string) { super(code); this.name='SyncError'; this.code=code; }
 }
 export type SyncConfig = {owner:string; repo:string; appOwner:string; appRepo:string; branch:string; token:string; ownerSubject:string};
-/** Implement only using cryptographically verified server sessions. Never return request headers as a subject. */
+/** Server-owned access boundary only. Never return request headers as a subject. */
 export type SessionVerifier = (request:Request)=>Promise<{subject:string}|null>;
 export const unconfiguredSessionVerifier:SessionVerifier = async()=>null;
 const digest = (b:Uint8Array)=>createHash('sha256').update(b).digest('hex');
@@ -91,13 +91,40 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     const full=Buffer.concat(chunks);if(full.length!==manifest.bytes||digest(full)!==manifest.digest)fail('integrity_error');
     const archive:Archive=archiveData(decode(full));return {archive,headSha:h.sha,manifest:head.manifest};
   }
+  async function publishVerified(device:string,bytes:Buffer,snapshot:SnapshotManifest,expectedHeadSha:string|null) {
+    if(expectedHeadSha!==null)parse(sha,expectedHeadSha);
+    // Normalize chunk boundaries, just as publish() does. commitStaged only accepts
+    // canonical archives, so the browser's manifest must describe this exact form.
+    const chunks:Array<{digest:string;bytes:number}>=[];
+    for(let i=0;i<bytes.length;i+=CHUNK_BYTES){const part=bytes.subarray(i,i+CHUNK_BYTES);chunks.push({digest:digest(part),bytes:part.length});}
+    const manifest=encode({version:1,device,digest:digest(bytes),bytes:bytes.length,chunks});
+    if(!manifest.equals(encode(snapshot)))fail('invalid_data');
+    const key=digest(manifest),current=await read(headPath(device));
+    const prior=current?parse(Head,decode(current.bytes)):null;
+    if(prior&&prior.device!==device)fail('integrity_error');
+    if(prior?.manifest===key){
+      const existing=await read(`sync-v1/manifests/${key}.json`);
+      if(!existing||!existing.bytes.equals(manifest))fail('integrity_error');
+      return {headSha:current!.sha,manifest:key};
+    }
+    if((current?.sha??null)!==expectedHeadSha)fail('conflict');
+    const generation=(prior?.generation??0)+1;
+    if(!Number.isSafeInteger(generation))fail('generation_limit');
+    await immutable(`sync-v1/manifests/${key}.json`,manifest);
+    // Chunks and manifest were verified before the pointer; put reads back the
+    // exact head bytes. No second full download is needed to confirm this write.
+    const head=encode({version:1,device,manifest:key,generation});
+    const headSha=await put(headPath(device),head,expectedHeadSha);
+    return {headSha,manifest:key};
+  }
   return {
     async stageChunk(request:Request,bytes:Uint8Array){
       await authorize(request);if(bytes.byteLength<1||bytes.byteLength>CHUNK_BYTES)fail('request_too_large');
       const key=digest(bytes);await immutable(`sync-v1/chunks/${key}.bin`,Buffer.from(bytes));return {digest:key,bytes:bytes.byteLength};
     },
-    async describeDevice(request:Request,device:string){
+    async describeDevice(request:Request,device:string,knownHeadSha?:string){
       parse(id,device);await authorize(request);const h=await read(headPath(device));if(!h)return null;
+      if(knownHeadSha===h.sha)return {unchanged:true as const,headSha:h.sha};
       const head=parse(Head,decode(h.bytes));if(head.device!==device)fail('integrity_error');
       const m=await read(`sync-v1/manifests/${head.manifest}.json`);if(!m||digest(m.bytes)!==head.manifest)fail('integrity_error');
       const manifest=parse(Manifest,decode(m!.bytes));if(manifest.device!==device||manifest.chunks.reduce((n,c)=>n+c.bytes,0)!==manifest.bytes)fail('integrity_error');
@@ -113,7 +140,7 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
       const parts:Buffer[]=[];for(const c of manifest.chunks){const part=await read(`sync-v1/chunks/${c.digest}.bin`);if(!part||part.bytes.length!==c.bytes||digest(part.bytes)!==c.digest)fail('integrity_error');parts.push(part!.bytes);}
       const bytes=Buffer.concat(parts);if(digest(bytes)!==manifest.digest)fail('integrity_error');
       const archive=archiveData(decode(bytes));if(!encode(archive).equals(bytes))fail('invalid_archive');
-      return this.publish(request,manifest.device,archive,expectedHeadSha);
+      return publishVerified(manifest.device,bytes,manifest,expectedHeadSha);
     },
     async readDevice(request:Request,device:string){parse(id,device);await authorize(request);return readSnapshot(device);},
     async listDevices(request:Request){await authorize(request);const r=await api(contentURL('sync-v1/heads'));if(r.status===404)return [];status(r);const rows=await json(r);if(!Array.isArray(rows)||rows.length>64)fail('device_limit');return rows.map((v:unknown)=>{const x=parse(z.object({type:z.literal('file'),name:z.string().regex(/^[a-zA-Z0-9_-]{1,64}\.json$/)}).passthrough(),v);return x.name.slice(0,-5);});},
@@ -124,18 +151,9 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
       const bytes=encode(archive);if(bytes.length>SNAPSHOT_BYTES)fail('request_too_large');await privateRepository();
       const chunks:Array<{digest:string;bytes:number}>=[];
       for(let i=0;i<bytes.length;i+=CHUNK_BYTES){const part=bytes.subarray(i,i+CHUNK_BYTES);chunks.push({digest:digest(part),bytes:part.length});}
-      const manifest=encode({version:1,device,digest:digest(bytes),bytes:bytes.length,chunks});const key=digest(manifest);
-      const current=await read(headPath(device));
-      const prior=current?parse(Head,decode(current.bytes)):null;
-      if(prior&&prior.device!==device)fail('integrity_error');
-      if(prior?.manifest===key){const existing=await readSnapshot(device);if(!existing)fail('integrity_error');return {headSha:existing!.headSha,manifest:key};}
-      if((current?.sha??null)!==expectedHeadSha)fail('conflict');
-      const generation=(prior?.generation??0)+1;if(!Number.isSafeInteger(generation))fail('generation_limit');
+      const manifest:SnapshotManifest={version:1,device,digest:digest(bytes),bytes:bytes.length,chunks};
       for(let i=0;i<chunks.length;i++)await immutable(`sync-v1/chunks/${chunks[i].digest}.bin`,bytes.subarray(i*CHUNK_BYTES,(i+1)*CHUNK_BYTES));
-      await immutable(`sync-v1/manifests/${key}.json`,manifest);
-      // All immutable payloads have been read back before publishing the pointer.
-      const head=encode({version:1,device,manifest:key,generation});const headSha=await put(headPath(device),head,expectedHeadSha);
-      const verified=await readSnapshot(device);if(!verified||verified.headSha!==headSha||verified.manifest!==key)fail('result_unknown');return {headSha,manifest:key};
+      return publishVerified(device,bytes,manifest,expectedHeadSha);
     }
   };
 }
