@@ -1,3 +1,4 @@
+import {sitesArchiveSchema, mergeSitesArchives} from './sites-archive.ts';
 import { localTodayKey } from './demo.ts';
 import { z } from 'zod';
 import { catalogSchema, defaultCatalog, mergeCatalog, type Catalog } from './tags.ts';
@@ -10,7 +11,7 @@ export const ratingLabels=['とてもつらい','低め','ふつう','まずま�
 export const initialTags=['日常','散歩','読書','休憩','仕事','食事','睡眠','服薬'];
 export const RecordSchema=z.object({id:z.string().uuid(),at:z.string().datetime({offset:true}),rating:z.number().int().min(1).max(5),ratingExplicit:z.boolean(),note:z.string().max(4000),tags:z.array(z.string().min(1).max(30)).max(20),quantities:z.record(z.string().min(1).max(30),z.number().finite().positive().max(1000000)).optional()}).strict().refine(r=>Object.keys(r.quantities??{}).every(tag=>r.tags.includes(tag)),'数量は選択したタグにだけ設定できます');
 export type RecordItem=z.infer<typeof RecordSchema>;
-export const ArchiveSchema=z.object({format:z.literal('sizuku-v1'),records:z.array(RecordSchema).max(100000),tags:z.array(z.string().min(1).max(30)).max(1000),catalog:catalogSchema.optional()}).strict();
+export const ArchiveSchema=z.object({format:z.literal('sizuku-v1'),records:z.array(RecordSchema).max(100000),tags:z.array(z.string().min(1).max(30)).max(1000),catalog:catalogSchema.optional(),sitesArchives:z.array(sitesArchiveSchema).max(20).optional()}).strict();
 export type Archive=z.infer<typeof ArchiveSchema>;
 export function validateArchive(value:unknown):Archive{const a=ArchiveSchema.parse(value);if(new TextEncoder().encode(JSON.stringify(a,null,2)).byteLength>16*1024*1024)throw Error('保存領域の上限16MBを超えます。元の記録は保持しました。');return a;}
 export const emptyArchive=():Archive=>({format:'sizuku-v1',records:[],tags:[...initialTags]});
@@ -49,10 +50,17 @@ function mergeArchiveCatalog(a:Catalog,b:Catalog):Catalog {
  return stable(withoutRevision(result))===stable(withoutRevision(a))?a:result;
 }
 export function mergeArchive(current:Archive,incoming:unknown):Archive{
- const parsed=validateArchive(incoming),map=new Map(current.records.map(r=>[r.id,r]));
+ const fromSites=typeof incoming==='object'&&incoming!==null&&'format' in incoming&&incoming.format==='shizuku-local-v1';
+ const source=fromSites?sitesArchiveSchema.parse(incoming):null;
+ const parsed=source?validateArchive({format:'sizuku-v1',records:source.entries.map(e=>({id:e.id,at:e.recordedAt,rating:e.score??3,ratingExplicit:e.score!==null,note:e.note,tags:e.tags,...(e.quantities?{quantities:e.quantities}:{})})).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)||a.id.localeCompare(b.id)),tags:[...new Set([...source.catalog.tags.map(t=>t.name),...source.entries.flatMap(e=>e.tags)])],catalog:source.catalog,sitesArchives:[source]}):validateArchive(incoming);
+ // Replace only the untouched starter catalog, including after its first sync.
+ const {revision:_revision,...currentCatalog}=catalogFor(current),{revision:_defaultRevision,...starterCatalog}=defaultCatalog();
+ if(source&&!current.records.length&&!current.sitesArchives?.length&&stable(currentCatalog)===stable(starterCatalog)&&stable([...current.tags].sort())===stable([...initialTags].sort()))return parsed;
+ const map=new Map(current.records.map(r=>[r.id,r]));
  for(const r of parsed.records){const prior=map.get(r.id);if(prior&&stable(prior)!==stable(r))throw Error('同じIDの異なる記録があります。元データを保持して中止しました。');map.set(r.id,r);}
+ const sitesArchives=mergeSitesArchives(current.sitesArchives,parsed.sitesArchives);
  const catalog=current.catalog&&parsed.catalog?mergeArchiveCatalog(current.catalog,parsed.catalog):current.catalog??parsed.catalog;
- return validateArchive({format:'sizuku-v1',records:[...map.values()].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)),tags:[...new Set([...current.tags,...parsed.tags,...parsed.records.flatMap(r=>r.tags),...(catalog?.tags.map(t=>t.name)??[])])],...(catalog?{catalog}: {})});
+ return validateArchive({format:'sizuku-v1',records:[...map.values()].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)),tags:[...new Set([...current.tags,...parsed.tags,...parsed.records.flatMap(r=>r.tags),...(catalog?.tags.map(t=>t.name)??[])])],...(catalog?{catalog}: {}),...(sitesArchives.length?{sitesArchives}:{})});
 }
 export function replaceCatalog(current:Archive,input:Catalog,rename?:{from:string;to:string}):Archive {
  const previous=catalogFor(current),catalog=catalogSchema.parse(input);

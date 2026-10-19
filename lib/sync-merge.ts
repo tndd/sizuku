@@ -1,3 +1,4 @@
+import {mergeSitesArchives} from './sites-archive.ts';
 import { catalogFor, validateArchive, type Archive, type RecordItem } from './model.ts';
 export type ConflictChoice = 'local' | 'remote';
 export class ArchiveConflict extends Error {
@@ -32,10 +33,12 @@ export function mergeSyncedArchive(base: Archive, local: Archive, remote: Archiv
   const content = ({ revision: _revision, ...rest }: typeof ours) => rest;
   const selected = select(content(original), content(ours), content(theirs), choice, uncertain);
   const catalog = { ...selected, revision: Math.max(ours.revision, theirs.revision) };
+  const sitesArchives = mergeSitesArchives(base.sitesArchives, local.sitesArchives, remote.sitesArchives);
   return validateArchive({
     format: 'sizuku-v1',
     records: records.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id)),
     tags: [...new Set([...catalog.tags.map(t => t.name), ...records.flatMap(r => r.tags)])],
-    catalog
+    catalog,
+    ...(sitesArchives.length ? {sitesArchives} : {})
   });
 }

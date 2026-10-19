@@ -1,3 +1,11 @@
+# 現行状態（2026-10-20）
+
+Vercel Authenticationを全デプロイへ適用し、アプリ独自認証を削除済みです。ProductionにはSIZUKU_GITHUB_TOKENのみを登録しています。非公開tndd/sizuku-data/mainへの本番保存と保存内容のハッシュ照合は成功しました。同期競合の選択UIも実装済みです。
+
+Sites版の本番JSON取込みに対応しました。移植仕様は [sites-migration.md](sites-migration.md) を参照してください。以下は各実装時点の検証メモであり、当時の未実装項目を含みます。
+
+---
+
 # Verification — 2026-10-18 UTC
 
 ## Confirmed
