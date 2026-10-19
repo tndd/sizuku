@@ -9,3 +9,12 @@ export function addTag(name:string){const value=name.trim();if(!value||value.len
 export function importArchive(data:unknown){return mutate(a=>mergeArchive(a,data));}
 
 export function saveCatalog(catalog:Catalog,rename?:{from:string;to:string}){return mutate(a=>replaceCatalog(a,catalog,rename));}
+
+export function mergeRemoteArchives(archives:Archive[]){return mutate(a=>archives.reduce((current,incoming)=>mergeArchive(current,incoming),a));}
+export type SyncState={device:string;headSha:string|null;lastSynced?:string;pending?:{snapshot:import('./sync-server').SnapshotManifest;expectedHeadSha:string|null}};
+export async function readSyncState():Promise<SyncState>{
+ const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('journal','readwrite',{durability:'strict'}),store=tx.objectStore('journal'),r=store.get('sync');let state:SyncState;
+  r.onsuccess=()=>{state=r.result??{device:crypto.randomUUID(),headSha:null};if(!r.result)store.put(state,'sync');};tx.oncomplete=()=>resolve(state);tx.onabort=tx.onerror=()=>reject(Error('同期状態を保存できません。'));
+ });
+}
+export async function writeSyncState(state:SyncState){const db=await open();return new Promise<void>((resolve,reject)=>{const tx=db.transaction('journal','readwrite',{durability:'strict'});tx.objectStore('journal').put(state,'sync');tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(Error('同期状態を保存できません。'));});}

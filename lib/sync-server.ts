@@ -1,4 +1,4 @@
-/** Node/server ONLY. Not wired to /api/sync until a verified owner session provider exists.
+/** Node/server ONLY. HTTP access is guarded by the owner session and exact-origin checks.
  * No credentials are read from requests; callers supply server configuration only.
  * GitHub contents contract: https://docs.github.com/en/rest/repos/contents
  */
@@ -12,7 +12,8 @@ const MAX_JSON_BYTES = 1024 * 1024;
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
-const Manifest = z.object({version:z.literal(1),device:id,digest:hash,bytes:z.number().int().min(1).max(SNAPSHOT_BYTES),chunks:z.array(z.object({digest:hash,bytes:z.number().int().min(1).max(CHUNK_BYTES)}).strict()).min(1).max(32)}).strict();
+export const Manifest = z.object({version:z.literal(1),device:id,digest:hash,bytes:z.number().int().min(1).max(SNAPSHOT_BYTES),chunks:z.array(z.object({digest:hash,bytes:z.number().int().min(1).max(CHUNK_BYTES)}).strict()).min(1).max(32)}).strict();
+export type SnapshotManifest = z.infer<typeof Manifest>;
 const Head = z.object({version:z.literal(1),device:id,manifest:hash,generation:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER)}).strict();
 export class SyncError extends Error {
   code:string;
@@ -91,6 +92,29 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     const archive:Archive=archiveData(decode(full));return {archive,headSha:h.sha,manifest:head.manifest};
   }
   return {
+    async stageChunk(request:Request,bytes:Uint8Array){
+      await authorize(request);if(bytes.byteLength<1||bytes.byteLength>CHUNK_BYTES)fail('request_too_large');
+      const key=digest(bytes);await immutable(`sync-v1/chunks/${key}.bin`,Buffer.from(bytes));return {digest:key,bytes:bytes.byteLength};
+    },
+    async describeDevice(request:Request,device:string){
+      parse(id,device);await authorize(request);const h=await read(headPath(device));if(!h)return null;
+      const head=parse(Head,decode(h.bytes));if(head.device!==device)fail('integrity_error');
+      const m=await read(`sync-v1/manifests/${head.manifest}.json`);if(!m||digest(m.bytes)!==head.manifest)fail('integrity_error');
+      const manifest=parse(Manifest,decode(m!.bytes));if(manifest.device!==device||manifest.chunks.reduce((n,c)=>n+c.bytes,0)!==manifest.bytes)fail('integrity_error');
+      return {headSha:h.sha,manifest:head.manifest,snapshot:manifest};
+    },
+    async readChunk(request:Request,key:string){
+      parse(hash,key);await authorize(request);const part=await read(`sync-v1/chunks/${key}.bin`);
+      if(!part||digest(part.bytes)!==key)fail('integrity_error');return part!.bytes;
+    },
+    async commitStaged(request:Request,value:unknown,expectedHeadSha:string|null){
+      await authorize(request);const manifest=parse(Manifest,value);
+      if(manifest.chunks.reduce((n,c)=>n+c.bytes,0)!==manifest.bytes)fail('integrity_error');
+      const parts:Buffer[]=[];for(const c of manifest.chunks){const part=await read(`sync-v1/chunks/${c.digest}.bin`);if(!part||part.bytes.length!==c.bytes||digest(part.bytes)!==c.digest)fail('integrity_error');parts.push(part!.bytes);}
+      const bytes=Buffer.concat(parts);if(digest(bytes)!==manifest.digest)fail('integrity_error');
+      const archive=archiveData(decode(bytes));if(!encode(archive).equals(bytes))fail('invalid_archive');
+      return this.publish(request,manifest.device,archive,expectedHeadSha);
+    },
     async readDevice(request:Request,device:string){parse(id,device);await authorize(request);return readSnapshot(device);},
     async listDevices(request:Request){await authorize(request);const r=await api(contentURL('sync-v1/heads'));if(r.status===404)return [];status(r);const rows=await json(r);if(!Array.isArray(rows)||rows.length>64)fail('device_limit');return rows.map((v:unknown)=>{const x=parse(z.object({type:z.literal('file'),name:z.string().regex(/^[a-zA-Z0-9_-]{1,64}\.json$/)}).passthrough(),v);return x.name.slice(0,-5);});},
     async publish(request:Request,device:string,value:unknown,expectedHeadSha:string|null){
