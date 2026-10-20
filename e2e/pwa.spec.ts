@@ -13,3 +13,21 @@ test('browser manifest discovery carries credentials and recognizes the app icon
  const cdp=await context.newCDPSession(page);const manifest=await cdp.send('Page.getAppManifest');expect(manifest.errors).toEqual([]);expect(JSON.parse(manifest.data!).icons).toHaveLength(3);expect(authenticated).toBe(true);await cdp.detach();
  await expect(page.locator('link[rel=icon][sizes="192x192"]')).toHaveAttribute('href','/icons/icon-192.png');await expect(page.locator('link[rel=icon][sizes="512x512"]')).toHaveAttribute('href','/icons/icon-512.png');
 });
+
+
+test('採用ロゴは白背景に水色と青紫のグラデーションを持つ',async({page})=>{
+ await page.goto('/');
+ const colors=await page.evaluate(async()=>{
+  const image=new Image();image.src='/icons/icon-512.png';await image.decode();
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+  const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0);
+  const get=(x:number,y:number)=>Array.from(ctx.getImageData(x,y,1,1).data);
+  return {corner:get(0,0),cyan:get(160,200),purple:get(360,340)};
+ });
+ expect(colors.corner).toEqual([255,255,255,255]);
+ expect(colors.cyan[2]-colors.cyan[0]).toBeGreaterThan(40);
+ expect(colors.cyan[1]-colors.purple[1]).toBeGreaterThan(50);
+ expect(colors.purple[2]-colors.purple[0]).toBeGreaterThan(70);
+ await page.getByRole('button',{name:'メニューを開く'}).click();
+ await expect(page.locator('.sidebar .brand-mark')).toHaveAttribute('src','/icons/icon-192.png');
+});
