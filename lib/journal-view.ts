@@ -43,3 +43,9 @@ export function sidebarGroups(days: string[], today: string): SidebarYear[] {
 export function dayLabel(day: string) {
  return `${Number(day.slice(-2))}日 ${'日月火水木金土'[new Date(`${day}T12:00:00+09:00`).getUTCDay()]}`;
 }
+
+export function visibleRecordWindow<T extends {id:string}>(records:T[], limit:number, focusedId=''):T[] {
+ const index=focusedId?records.findIndex(record=>record.id===focusedId):-1;
+ const start=index<0?Math.max(0,records.length-limit):Math.max(0,Math.min(index-Math.floor(limit/2),records.length-limit));
+ return records.slice(start,start+limit);
+}

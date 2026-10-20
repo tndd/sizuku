@@ -23,7 +23,7 @@ async function nav(page:Page,name:string){await page.getByRole('button',{name:'�
 async function settled(page:Page){await expect(page.getByText('非公開リポジトリに保存しました。')).toBeVisible();await expect(page.getByRole('button',{name:'今すぐ同期',exact:true})).toBeEnabled();}
 async function start(page:Page){await page.goto('/');await nav(page,'設定');await settled(page);}
 async function send(page:Page,text:string){await page.getByRole('textbox',{name:'記録するひとこと'}).fill(text);await page.getByRole('button',{name:'記録を送信',exact:true}).click();}
-async function color(page:Page,value:string){await page.getByRole('button',{name:'生活を編集',exact:true}).click();await page.getByLabel('グループの色').selectOption(value);await page.getByRole('button',{name:'グループを保存',exact:true}).click();}
+async function color(page:Page,value:string){await nav(page,'タグ');await page.getByRole('button',{name:'生活を編集',exact:true}).click();await page.getByLabel('グループの色').selectOption(value);await page.getByRole('button',{name:'グループを保存',exact:true}).click();await expect(page.getByLabel('グループの色')).toHaveCount(0);await nav(page,'設定');}
 test('automatic startup, record delivery and second-browser restore without an app login',async({page,context,browser})=>{
  const f=githubFixture();await wire(context,f);await start(page);await expect(page.getByLabel('所有者の接続キー')).toHaveCount(0);await nav(page,'記録');await send(page,'別端末へ同期');await expect.poll(()=>contains(f,'別端末へ同期'),{timeout:15000}).toBe(true);
  const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);await nav(other,'記録');await expect(other.locator('.bubble')).toContainText('別端末へ同期');await nav(page,'設定');await page.screenshot({path:'test-results/repository-sync-connected.png',fullPage:true});await second.close();
@@ -46,7 +46,7 @@ test('recording during a slow sync queues additional records',async({page,contex
 });
 test('ordinary tag setting changes sync repeatedly and reach a fresh browser',async({page,context,browser})=>{
  const f=githubFixture();await wire(context,f);await start(page);await color(page,'blue');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('blue');await color(page,'rose');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('rose');
- const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);await other.getByRole('button',{name:'生活を編集',exact:true}).click();await expect(other.getByLabel('グループの色')).toHaveValue('rose');await second.close();
+ const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);await nav(other,'タグ');await other.getByRole('button',{name:'生活を編集',exact:true}).click();await expect(other.getByLabel('グループの色')).toHaveValue('rose');await second.close();
 });
 test('simultaneous device additions retry CAS and preserve both records',async({page,context,browser})=>{
  const f=githubFixture();await wire(context,f);await start(page);const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);
@@ -59,7 +59,7 @@ test('actual concurrent catalog changes can be resolved from settings',async({pa
  const f=githubFixture();await wire(context,f);await start(page);await color(page,'blue');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('blue');
  const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);
  await color(page,'rose');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('rose');
- await color(other,'green');await expect(other.getByRole('alert').filter({hasText:'同じ記録・タグ設定'})).toBeVisible();await other.screenshot({path:'test-results/repository-sync-conflict.png',fullPage:true});await other.getByRole('button',{name:'保存先の変更を使う',exact:true}).click();await settled(other);await other.getByRole('button',{name:'生活を編集',exact:true}).click();await expect(other.getByLabel('グループの色')).toHaveValue('rose');await second.close();
+ await color(other,'green');await expect(other.getByRole('alert').filter({hasText:'同じ記録・タグ設定'})).toBeVisible();await other.screenshot({path:'test-results/repository-sync-conflict.png',fullPage:true});await other.getByRole('button',{name:'保存先の変更を使う',exact:true}).click();await settled(other);await nav(other,'タグ');await other.getByRole('button',{name:'生活を編集',exact:true}).click();await expect(other.getByLabel('グループの色')).toHaveValue('rose');await second.close();
 });
 test('unchanged sync makes only two upstream calls and no writes',async({page,context})=>{
  const f=githubFixture();await wire(context,f);await start(page);f.calls.length=0;await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await settled(page);expect(f.calls).toHaveLength(2);expect(f.calls.some(c=>c.init.method==='PUT')).toBe(false);
@@ -68,7 +68,7 @@ for(const status of [401,302])test(`platform auth expiry (${status}) offers a wo
  const f=githubFixture();await wire(context,f);await start(page);await page.route('**/api/sync',route=>route.fulfill({status,headers:status===302?{location:'https://vercel.com/login'}:{},body:'Vercel Authentication'}));await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByRole('button',{name:'Vercelで認証し直す'})).toBeVisible();
 });
 test('neutral rating can be explicitly recorded without moving the slider',async({page,context})=>{
- const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('button',{name:'この体調を選択（ふつう）',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.bubble')).toContainText('ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
+ const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('button',{name:'この体調を選択（ふつう）',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
 });
 
 test('unknown commit followed by another device reverting a setting never silently overwrites the revert',async({page,context,browser})=>{
