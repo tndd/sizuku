@@ -1,3 +1,4 @@
+import {chooseRating} from './rating-helpers';
 import {test,expect,type Page} from '@playwright/test';
 test.use({timezoneId:'Asia/Tokyo'});
 async function navigate(page:Page,name:string){await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name,exact:true}).click();}
@@ -22,7 +23,7 @@ test('730-day demo remains bounded, navigable, and never writes the empty produc
  expect(demoMs).toBeLessThan(5000);expect(sidebarMs).toBeLessThan(5000);await info.attach('demo-render-timing',{body:JSON.stringify({demoMs,sidebarMs,viewport:'390x844',initialRendered:100,total:2037}),contentType:'application/json'});
 });
 test('switching demo preserves an existing real record through reload',async({page})=>{
- await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('QA real local note');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry')).toContainText('QA real local note');const before=await stored(page);
+ await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('QA real local note');await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry')).toContainText('QA real local note');const before=await stored(page);
  await navigate(page,'設定');await page.getByRole('button',{name:/架空データでデモを見る/}).click();await expect(page.locator('.demo-banner')).toBeVisible();expect(await stored(page)).toEqual(before);await page.locator('.demo-banner').getByRole('button',{name:'自分の記録へ',exact:true}).click();await navigate(page,'記録');await page.reload();await expect(page.locator('.journal-entry')).toHaveCount(1);await expect(page.locator('.journal-entry')).toContainText('QA real local note');expect(await stored(page)).toEqual(before);
 });
 

@@ -1,3 +1,4 @@
+import {chooseRating} from './rating-helpers';
 import {test,expect} from '@playwright/test';
 test.use({hasTouch:true});
 
@@ -22,8 +23,8 @@ test('twenty tags wrap independently of a short bubble and keep group icons and 
 
 test('search suggests tags, combines a tag with text and opens the original day',async({page})=>{
  await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});
- await input.fill('風の気持ちよい朝');await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();
- await input.fill('朝の読書');await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ await input.fill('風の気持ちよい朝');await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ await input.fill('朝の読書');await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  await navigate(page,'検索');const query=page.getByRole('searchbox',{name:'ことば・タグを検索'});await expect(page.locator('.frequent-tags')).toContainText('散歩');
  await query.fill('散');await expect(page.getByRole('region',{name:'タグの候補'})).toBeVisible();await page.getByRole('region',{name:'タグの候補'}).getByRole('button',{name:/散歩/}).click();await expect(page.locator('.search-result')).toHaveCount(1);
  await query.fill('朝');await expect(page.locator('.search-result')).toHaveCount(1);await expect(page.locator('.search-result')).toContainText('風の気持ちよい朝');
@@ -54,11 +55,11 @@ for(const width of [320,390])test(`composer motion, aligned time and underlined 
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),box=page.locator('.composer');
  await expect(box).toHaveCSS('height','44px');await input.fill('一行の記録');await expect(box).toHaveCSS('height','96px');
  await page.locator('header').click({position:{x:width-20,y:22}});await expect(box).toHaveCSS('height','44px');await expect(input).toHaveValue('一行の記録');
- await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const entry=page.locator('.journal-entry').first();await expect(entry.locator('.bubble')).toHaveCSS('border-radius','22px');await expect(entry.locator('.bubble')).toHaveCSS('padding','6px 12px');await expect(entry.locator('.tag-label')).toHaveCSS('text-decoration-line','underline');
  await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).fill('5');await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','5');
  const gauge=await page.locator('.mood-gauge').evaluate(el=>({width:el.getBoundingClientRect().width,angle:Number(el.getAttribute('data-angle')),arc:Number(el.querySelector('.gauge-fill')!.getAttribute('stroke-dasharray')!.split(' ')[0])}));expect(gauge.width).toBe(24);expect(gauge.arc+135).toBe(gauge.angle);
- await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveCount(1);await expect(page.locator('.dial-popover')).toHaveCount(0);await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','3');
+ await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveCount(1);await expect(page.locator('.dial-popover')).toHaveCount(0);await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','3');
  const centers=await page.locator('.entry-main').evaluateAll(es=>es.map(e=>{const a=e.querySelector('time')!.getBoundingClientRect(),b=e.querySelector('.bubble,.entry-rating-bar')!.getBoundingClientRect();return Math.abs(a.y+a.height/2-b.y-b.height/2);}));expect(centers.every(v=>v<.1)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:`test-results/mobile-record-${width}.png`});
  await navigate(page,'設定');await expect(page.locator('.tag-manager')).toHaveCount(0);await navigate(page,'タグ');await expect(page.locator('.tag-manager')).toBeVisible();await navigate(page,'検索');await page.getByRole('searchbox').focus();await expect(page.locator('.all-tag-groups')).toHaveAttribute('open','');
@@ -70,7 +71,7 @@ test('tapping the collapsed input accepts typing and persists a record',async({p
  await expect(input).toHaveValue('タップから入力');await expect(page.locator('.composer')).toHaveCSS('height','96px');
  // Safari can report the composition-confirming Enter with isComposing=false and keyCode=229.
  await input.dispatchEvent('keydown',{key:'Enter',keyCode:229,isComposing:false});await expect(input).toHaveValue('タップから入力');await expect(page.locator('.journal-entry')).toHaveCount(0);
- await page.getByRole('button',{name:'記録を送信',exact:true}).tap();await expect(page.locator('.bubble')).toContainText('タップから入力');
+ await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).tap();await expect(page.locator('.bubble')).toContainText('タップから入力');
  await page.reload();await expect(page.locator('.bubble')).toContainText('タップから入力');
 });
 
@@ -85,7 +86,7 @@ test('toolbar resize and scrolling do not lift an unfocused composer or dismiss 
 });
 
 test('long press edits a record while scroll cancels the gesture, and cancellation preserves both record and new draft',async({page})=>{
- await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await page.keyboard.insertText('編集前の本文');await page.getByRole('button',{name:'記録を送信',exact:true}).tap();
+ await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await page.keyboard.insertText('編集前の本文');await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).tap();
  const entry=page.locator('.journal-entry'),time=await entry.locator('time').getAttribute('datetime'),id=await entry.getAttribute('data-record-id');
  await input.tap();await page.keyboard.insertText('新規投稿の下書き');
  const bubble=entry.locator('.bubble');await bubble.dispatchEvent('pointerdown',{button:0,isPrimary:true,clientX:250,clientY:150});await bubble.dispatchEvent('pointermove',{clientX:250,clientY:175});await page.waitForTimeout(650);await expect(page.getByRole('dialog',{name:'記録を編集'})).toHaveCount(0);
@@ -94,7 +95,7 @@ test('long press edits a record while scroll cancels the gesture, and cancellati
  await page.screenshot({path:'test-results/mobile-edit-sheet.png'});await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(bubble).toContainText('長押しで編集した本文');await expect(entry.locator('.entry-tags')).toContainText('×2.5');await expect(input).toHaveValue('新規投稿の下書き');await expect(entry).toHaveAttribute('data-record-id',id!);await expect(entry.locator('time')).toHaveAttribute('datetime',time!);
  await entry.getByRole('button',{name:'この記録を編集'}).click();await dialog.getByRole('textbox').fill('キャンセルする本文');await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();await expect(bubble).toContainText('長押しで編集した本文');
  await page.reload();await expect(page.locator('.bubble')).toContainText('長押しで編集した本文');
- await entry.getByRole('button',{name:'この記録を編集'}).click();await dialog.getByLabel('編集する体調').selectOption('');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect(entry.locator('.bubble')).toHaveCSS('background-color','rgb(238, 238, 238)');await entry.getByRole('button',{name:'この記録を編集'}).click();await dialog.getByRole('textbox').fill('');await dialog.getByLabel('編集する体調').selectOption('');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect(entry.locator('.entry-rating-bar')).toBeVisible();await expect(entry.locator('.entry-tags')).toContainText('散歩');await entry.getByRole('button',{name:'この記録を編集'}).click();await expect(dialog).toBeVisible();
+ await entry.getByRole('button',{name:'この記録を編集'}).click();await dialog.getByLabel('編集する体調').selectOption('3');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect(entry.locator('.bubble')).toHaveCSS('background-color','rgb(238, 238, 238)');await entry.getByRole('button',{name:'この記録を編集'}).click();await dialog.getByRole('textbox').fill('');await dialog.getByLabel('編集する体調').selectOption('3');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect(entry.locator('.entry-rating-bar')).toBeVisible();await expect(entry.locator('.entry-tags')).toContainText('散歩');await entry.getByRole('button',{name:'この記録を編集'}).click();await expect(dialog).toBeVisible();
 });
 
 test('selected dark tags have no nested backgrounds and retain removal and draft',async({page})=>{

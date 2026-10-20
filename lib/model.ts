@@ -5,7 +5,7 @@ import { catalogSchema, defaultCatalog, mergeCatalog, type Catalog } from './tag
 import { automaticDayScore } from './calendar-scoring.ts';
 import { todayKey, shiftDay } from './journal.ts';
 export {todayKey,shiftDay};
-export const ratingLabels=['とてもつらい','低め','ふつう','まずまず','良い'];
+export const ratingLabels=['最悪','低め','ふつう','良い','最高'];
 export const initialTags=['日常','散歩','読書','休憩','仕事','食事','睡眠','服薬'];
 export const RecordSchema=z.object({id:z.string().uuid(),at:z.string().datetime({offset:true}),rating:z.number().int().min(1).max(5),ratingExplicit:z.boolean(),note:z.string().max(4000),tags:z.array(z.string().min(1).max(30)).max(20),quantities:z.record(z.string().min(1).max(30),z.number().finite().positive().max(1000000)).optional()}).strict().refine(r=>Object.keys(r.quantities??{}).every(tag=>r.tags.includes(tag)),'数量は選択したタグにだけ設定できます');
 export type RecordItem=z.infer<typeof RecordSchema>;
