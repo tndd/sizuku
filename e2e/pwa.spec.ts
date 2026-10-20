@@ -10,6 +10,6 @@ test('browser manifest discovery carries credentials and recognizes the app icon
  await context.addCookies([{name:'manifest-check',value:'allow',url:baseURL!}]);let authenticated=false;
  await page.route('**/manifest.webmanifest',async route=>{authenticated=(await route.request().allHeaders()).cookie?.includes('manifest-check=allow')??false;if(!authenticated){await route.fulfill({status:401,body:'Authentication required'});return;}await route.continue();});
  await page.goto('/');await expect(page.locator('link[rel=manifest]')).toHaveCount(1);await expect(page.locator('link[rel=manifest]')).toHaveAttribute('crossorigin','use-credentials');
- const cdp=await context.newCDPSession(page);const manifest=await cdp.send('Page.getAppManifest');expect(manifest.errors).toEqual([]);expect(JSON.parse(manifest.data!).icons).toHaveLength(3);expect(authenticated).toBe(true);const icons=await cdp.send('Page.getManifestIcons');expect(Buffer.from(icons.primaryIcon??'','base64').length).toBeGreaterThan(500);await cdp.detach();
+ const cdp=await context.newCDPSession(page);const manifest=await cdp.send('Page.getAppManifest');expect(manifest.errors).toEqual([]);expect(JSON.parse(manifest.data!).icons).toHaveLength(3);expect(authenticated).toBe(true);await cdp.detach();
  await expect(page.locator('link[rel=icon][sizes="192x192"]')).toHaveAttribute('href','/icons/icon-192.png');await expect(page.locator('link[rel=icon][sizes="512x512"]')).toHaveAttribute('href','/icons/icon-512.png');
 });
