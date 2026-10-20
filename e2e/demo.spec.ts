@@ -11,8 +11,8 @@ test('730-day demo remains bounded, navigable, and never writes the empty produc
  await expect(page.locator('.demo-banner')).toContainText('730日間・2037件');
  await page.getByRole('button',{name:/以前の記録を100件表示/}).click();await expect(page.locator('.bubble')).toHaveCount(200);
  const navBegan=Date.now();await page.getByRole('button',{name:'メニューを開く'}).click();await expect(page.locator('.sidebar-day')).toHaveCount(662);const sidebarMs=Date.now()-navBegan;
- await expect(page.locator('.sidebar-day').first()).toContainText('2026-10-18');
- await page.locator('.sidebar-day').last().click();await expect(page.locator('.day-heading')).toHaveText('2024-10-19');expect(await page.locator('.bubble').count()).toBeLessThanOrEqual(5);
+ await expect(page.locator('.sidebar-day').first()).toHaveAttribute('aria-label',/^2026-10-18 /);
+ await page.locator('.sidebar-year').last().locator('summary').last().click();await page.locator('.sidebar-day').last().click();await expect(page.locator('.day-heading')).toHaveText('2024-10-19');expect(await page.locator('.bubble').count()).toBeLessThanOrEqual(5);
  await navigate(page,'カレンダー');await expect(page.locator('.distribution-chart .daily-column')).toHaveCount(14);await expect(page.locator('.distribution-chart .chart-count').last()).toHaveText('—');
  await page.getByRole('combobox',{name:'カレンダーのタグを選択'}).selectOption('散歩');await expect(page.locator('.tag-counts .chart-count').last()).toHaveText('1');await page.getByRole('button',{name:'数量合計',exact:true}).click();await expect(page.locator('.tag-counts .chart-count').last()).toHaveText('0.5');
  await navigate(page,'統計');await expect(page.locator('.association-row')).toHaveCount(14);await expect(page.locator('[data-tag=服薬]')).toHaveAttribute('data-status','not_estimable');await expect(page.locator('[data-tag=旅行]')).toHaveAttribute('data-status','not_estimable');await expect(page.getByText(/行動・薬の効果や因果関係/)).toBeVisible();await page.getByLabel('表示順',{exact:true}).selectOption('days');await expect(page.locator('.association-row').first()).toHaveAttribute('data-tag','睡眠');await page.getByLabel('表示順',{exact:true}).selectOption('estimate');await expect(page.locator('.association-row')).toHaveCount(14);await page.screenshot({path:'test-results/realistic-statistics.png',fullPage:true});
@@ -32,5 +32,5 @@ test('demo rolls over local midnight on visibility refresh without touching real
  await expect(page.locator('.calendar-day.today')).toHaveAttribute('aria-label','2026-10-31 2件');
  await page.clock.setFixedTime(new Date('2026-11-01T00:00:01+09:00'));await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
  await expect(page.getByRole('heading',{name:'2026年 11月'})).toBeVisible();await expect(page.locator('.calendar-day.today')).toHaveAttribute('aria-label','2026-11-01 2件');
- await page.getByRole('button',{name:'メニューを開く'}).click();await expect(page.locator('.sidebar-day').first()).toContainText('2026-11-01');await expect(page.locator('.sidebar-day')).toHaveCount(662);expect(await stored(page)).toBeNull();
+ await page.getByRole('button',{name:'メニューを開く'}).click();await expect(page.locator('.sidebar-day').first()).toHaveAttribute('aria-label',/^2026-11-01 /);await expect(page.locator('.sidebar-day')).toHaveCount(662);expect(await stored(page)).toBeNull();
 });
