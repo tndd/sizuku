@@ -43,10 +43,10 @@
 .app .hamburger{height:14px}
 .chat{padding-bottom:calc(160px + var(--journal-keyboard-offset,0px))}
 .entry-wrap{width:100%}
-.journal-entry{width:100%;margin:10px 0 12px}
+.journal-entry{width:100%;margin:10px 0 24px}
 .entry-main{display:flex;justify-content:flex-end;align-items:center;gap:9px;width:100%}
-.entry-main>time{flex:none;font-size:11px;line-height:18px;color:var(--muted)}
-.journal-entry .bubble{border-radius:22px;max-width:calc(100% - 41px);padding:6px 7.5px;margin:0;min-width:0}
+.entry-main>time,.entry-time{flex:none;font-size:11px;line-height:18px;color:var(--muted)}
+.journal-entry .bubble{border-radius:22px;max-width:calc(100% - 61px);padding:6px 12px;margin:0;min-width:0}
 .journal-entry .bubble p{margin:0;white-space:pre-wrap;font-size:15px;line-height:1.65}
 .entry-rating-bar{display:block;flex:none;width:36px;height:12px;border-radius:999px}
 .journal-entry .entry-tags{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px 10px;width:calc(100% - 41px);margin:5px 0 0 auto}
@@ -56,10 +56,6 @@
 .journal-entry .entry-tags .tag-mark svg{width:12px;height:12px;color:var(--group-tone);opacity:.82}
 .journal-entry .entry-tags .tag-mark .tag-label{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--group-tone) 42%,transparent);text-decoration-thickness:1px;text-underline-offset:4px;overflow-wrap:anywhere;min-width:0}
 .journal-entry .entry-tags .tag-mark>b{border:0;padding:0;margin:0;font-size:inherit;font-weight:400;flex:none}
-.journal-entry.tags-primary .entry-tags{gap:6px 11px;margin-top:7px}
-.journal-entry.tags-primary .entry-tags>button{font-size:13px;line-height:21px;padding:2px 0;color:var(--ink)}
-.journal-entry.tags-primary .entry-tags .tag-mark svg{width:14px;height:14px;opacity:1}
-.journal-entry.tags-primary .tag-label{text-decoration-color:color-mix(in srgb,var(--group-tone) 65%,transparent)!important}
 .tag-hash{flex:none;color:var(--muted)}
 .search-back{display:block;font-size:13px;color:var(--muted);padding:12px 0}
 
@@ -69,7 +65,8 @@
 .composer textarea:focus-visible{outline:2px solid #7ea795;outline-offset:3px;border-radius:3px}
 .composer-wrap.is-editing .composer{height:108px;border-radius:22px}
 .composer-wrap.is-editing textarea{left:14px;width:calc(100% - 28px);height:48px}
-.composer-actions{position:absolute;left:12px;right:12px;bottom:12px;height:24px}
+.composer-actions{position:absolute;left:12px;right:12px;bottom:12px;height:24px;pointer-events:none}
+.composer-actions button,.composer-actions .dial-popover{pointer-events:auto}
 .composer-actions .right-actions{gap:10px}
 .composer-actions>.plus,.composer-actions .send,.composer-actions .dial-button{width:24px;height:24px;min-width:24px;padding:0;line-height:24px}
 .composer-actions>.plus{font-size:24px;border-radius:6px}
@@ -79,11 +76,11 @@
 .composer-wrap>.chosen-tags{max-height:120px;overflow:auto;padding:0 2px 8px;margin:0;gap:5px}
 .composer-wrap>.chosen-tags button{min-height:30px;padding:3px 6px}
 .composer-wrap .composer-note{font-size:10px;line-height:15px;margin:5px 0 0;overflow-wrap:anywhere}
-.composer-actions .dial-popover{right:0;bottom:calc(100% + 20px);width:min(288px,calc(100vw - 56px));padding:14px 16px;border-radius:19px}
-.mood-heading strong{font-size:15px}
+.composer-actions .dial-popover{left:50%;right:auto;transform:translateX(-50%);bottom:calc(100% + 20px);width:min(288px,calc(100vw - 56px));padding:14px 16px;border-radius:19px}
+.mood-heading strong{font-size:15px;color:color-mix(in srgb,var(--rating) 45%,var(--ink))}
 .mood-close{width:32px;height:32px;font-size:23px;background:none}
 .mood-track{height:44px;padding:0;margin:6px 0}
-.mood-track-visual{position:absolute;left:12px;right:12px;top:20px;height:6px;border-radius:9px;background:var(--mood-gradient)}
+.mood-track-visual{position:absolute;left:12px;right:12px;top:11px;height:22px;border-radius:11px;background:var(--mood-gradient)}
 .mood-thumb{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;border:4px solid var(--surface);outline:1px solid var(--ink);transform:translate(-50%,-50%)}
 .dial-popover input.mood-range{opacity:0;position:absolute;inset:0;width:100%;height:44px;margin:0;touch-action:pan-y}
 .mood-range::-webkit-slider-thumb{width:24px;height:24px}
@@ -141,3 +138,25 @@
 }
 @media(prefers-reduced-motion:reduce){.composer-wrap,.composer,.composer textarea,.sidebar-period>summary:before,.all-tag-groups::details-content{transition:none!important}.sidebar-layer .sidebar,.sidebar-layer .scrim{animation:none!important}}
 @media(max-width:360px){.fourteen-columns{gap:4px}}
+
+.entry-time{display:inline-flex;align-items:center;gap:4px;padding:2px 0}
+.entry-time svg{opacity:.55;flex:none}
+.entry-main.is-editable{-webkit-touch-callout:none;user-select:none}
+.journal-editor{position:fixed;inset:auto 0 0;width:min(600px,100%);max-height:calc(100dvh - 24px);margin:auto auto 0;border:1px solid var(--border);border-radius:24px 24px 0 0;padding:20px 22px max(22px,env(safe-area-inset-bottom));background:var(--surface);color:var(--ink);overflow:auto}
+.journal-editor::backdrop{background:#0005}
+.journal-editor h2{font-size:20px;margin:0}
+.journal-editor .editor-note{display:block;font-size:13px}
+.journal-editor textarea{display:block;width:100%;margin-top:8px;padding:12px;resize:vertical;min-height:96px;max-height:30dvh;background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:12px;font-size:16px;line-height:1.6}
+.editor-rating{display:flex;align-items:center;justify-content:space-between;margin:18px 0;font-size:13px}
+.editor-tags>summary{padding:12px 0;font-size:13px;cursor:pointer}
+.editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:18px;margin-top:22px}
+.journal-editor .error{margin:12px 0}
+/* Selected tags use one quiet treatment instead of nested dark chips. */
+.composer-wrap>.chosen-tags button{background:none;border-radius:0;padding:3px 2px;gap:7px;color:var(--muted)}
+.composer-wrap>.chosen-tags .tag-mark{border:0;background:none;border-radius:0;padding:0;gap:4px;color:inherit;font-size:11px;line-height:18px}
+.composer-wrap>.chosen-tags .tag-mark svg{width:12px;height:12px;opacity:.82}
+.composer-wrap>.chosen-tags .tag-label{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--group-tone) 42%,transparent);text-underline-offset:4px;text-decoration-thickness:1px}
+.composer-wrap>.chosen-tags .tag-mark>b{border:0;padding:0;margin:0;font-weight:400}
+.composer-wrap>.chosen-tags button>span:last-child{opacity:.65}
+.day-heading{display:flex;align-items:center;gap:14px;width:100%;white-space:nowrap}
+.day-heading::before,.day-heading::after{content:'';flex:1;min-width:12px;border-top:1px solid var(--border);opacity:.75}

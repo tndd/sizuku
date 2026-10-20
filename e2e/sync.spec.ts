@@ -68,7 +68,7 @@ for(const status of [401,302])test(`platform auth expiry (${status}) offers a wo
  const f=githubFixture();await wire(context,f);await start(page);await page.route('**/api/sync',route=>route.fulfill({status,headers:status===302?{location:'https://vercel.com/login'}:{},body:'Vercel Authentication'}));await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByRole('button',{name:'Vercelで認証し直す'})).toBeVisible();
 });
 test('neutral rating can be explicitly recorded without moving the slider',async({page,context})=>{
- const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('button',{name:'この体調を選択（ふつう）',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
+ const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
 });
 
 test('unknown commit followed by another device reverting a setting never silently overwrites the revert',async({page,context,browser})=>{
@@ -76,4 +76,10 @@ test('unknown commit followed by another device reverting a setting never silent
  lose();await color(page,'rose');await expect(page.getByRole('alert').filter({hasText:'通信できません'})).toBeVisible();
  const second=await browser.newContext();await wire(second,f);const other=await second.newPage();await start(other);await color(other,'blue');await expect.poll(()=>published(f)?.catalog?.groupStyles?.生活?.color,{timeout:15000}).toBe('blue');
  await page.reload();await nav(page,'設定');await expect(page.getByRole('alert').filter({hasText:'同じ記録・タグ設定'})).toBeVisible();expect(published(f).catalog.groupStyles.生活.color).toBe('blue');await page.getByRole('button',{name:'保存先の変更を使う',exact:true}).click();await settled(page);expect(published(f).catalog.groupStyles.生活.color).toBe('blue');await second.close();
+});
+
+test('editing an existing record publishes its changes without duplicating it and restores on another browser',async({page,context,browser})=>{
+ const f=githubFixture();await wire(context,f);await start(page);await nav(page,'記録');await send(page,'同期する編集前');await expect.poll(()=>contains(f,'同期する編集前'),{timeout:15000}).toBe(true);
+ await page.getByRole('button',{name:'この記録を編集'}).click();const dialog=page.getByRole('dialog',{name:'記録を編集'});await dialog.getByRole('textbox').fill('同期した編集後');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect.poll(()=>contains(f,'同期した編集後'),{timeout:15000}).toBe(true);expect(published(f).records).toHaveLength(1);
+ const second=await browser.newContext();try{await wire(second,f);const other=await second.newPage();await start(other);await nav(other,'記録');await expect(other.locator('.bubble')).toContainText('同期した編集後');}finally{await second.close();}
 });
