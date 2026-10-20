@@ -5,3 +5,11 @@ test('PWA manifest serves sized icons with an opaque white maskable safe area',a
  const mask=manifest.icons.find((i:{purpose:string})=>i.purpose==='maskable');const pixels=await page.evaluate(async(src)=>{const img=new Image();img.src=src;await img.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d')!;ctx.drawImage(img,0,0);const data=ctx.getImageData(0,0,512,512).data;let opaque=true,maxRadius=0;for(let y=0;y<512;y++)for(let x=0;x<512;x++){const p=(y*512+x)*4;if(data[p+3]!==255)opaque=false;if(data[p]<250||data[p+1]<250||data[p+2]<250)maxRadius=Math.max(maxRadius,Math.hypot(x-255.5,y-255.5));}return {opaque,maxRadius,corner:Array.from(data.slice(0,4))};},mask.src);expect(pixels.opaque).toBe(true);expect(pixels.corner).toEqual([255,255,255,255]);expect(pixels.maxRadius).toBeLessThan(512*.4);
  expect(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')).toBe('/icons/apple-touch-icon.png');
 });
+
+test('browser manifest discovery carries credentials and recognizes the app icons',async({page,context,baseURL})=>{
+ await context.addCookies([{name:'manifest-check',value:'allow',url:baseURL!}]);let authenticated=false;
+ await page.route('**/manifest.webmanifest',async route=>{authenticated=(await route.request().allHeaders()).cookie?.includes('manifest-check=allow')??false;if(!authenticated){await route.fulfill({status:401,body:'Authentication required'});return;}await route.continue();});
+ await page.goto('/');await expect(page.locator('link[rel=manifest]')).toHaveCount(1);await expect(page.locator('link[rel=manifest]')).toHaveAttribute('crossorigin','use-credentials');
+ const cdp=await context.newCDPSession(page);const manifest=await cdp.send('Page.getAppManifest');expect(manifest.errors).toEqual([]);expect(JSON.parse(manifest.data!).icons).toHaveLength(3);expect(authenticated).toBe(true);await cdp.detach();
+ await expect(page.locator('link[rel=icon][sizes="192x192"]')).toHaveAttribute('href','/icons/icon-192.png');await expect(page.locator('link[rel=icon][sizes="512x512"]')).toHaveAttribute('href','/icons/icon-512.png');
+});
