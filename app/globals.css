@@ -48,7 +48,7 @@
 .entry-main>time,.entry-time{flex:none;font-size:11px;line-height:18px;color:var(--muted)}
 .journal-entry .bubble{border-radius:22px;max-width:calc(100% - 61px);padding:6px 12px;margin:0;min-width:0}
 .journal-entry .bubble p{margin:0;white-space:pre-wrap;font-size:15px;line-height:1.65}
-.entry-rating-bar{display:block;flex:none;width:36px;height:12px;border-radius:999px}
+.entry-rating-bar{display:block;flex:none;width:min(50vw,360px);height:12px;border-radius:999px}
 .journal-entry .entry-tags{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px 10px;width:calc(100% - 41px);margin:5px 0 0 auto}
 .journal-entry .entry-tags>button{padding:1px 0;max-width:100%;background:none;font-size:11px;line-height:18px;color:var(--muted);text-align:left}
 .journal-entry .entry-tags .tag-mark,.journal-entry .entry-tags .tag-mark>span{border:0!important;border-radius:0!important;background:none!important;padding:0!important;opacity:1;font-size:inherit!important;color:inherit}
