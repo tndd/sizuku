@@ -76,3 +76,11 @@ export function replaceCatalog(current:Archive,input:Catalog,rename?:{from:strin
 }
 export function dayTitle(records:RecordItem[],date:string,local=false){const rows=dayRecords(records,date,local),comment=rows.find(r=>r.note.trim())?.note.trim();if(comment)return comment;const tags=sortedTags([...new Set(rows.flatMap(r=>r.tags))],rows);return tags.length?`${date} · ${tags.slice(0,2).join('・')}${tags.length>2?' ほか':''}`:date;}
 export { demoArchive } from './demo.ts';
+
+export function replaceRecord(current:Archive,original:RecordItem,input:RecordItem):Archive {
+ const next=RecordSchema.parse(input),previous=current.records.find(r=>r.id===original.id);
+ if(!previous||stable(previous)!==stable(original))throw Error('この記録は別の操作で更新されています。編集内容を控えて閉じ、記録を読み直してください。');
+ if(next.id!==original.id||next.at!==original.at)throw Error('記録のIDと日時は変更できません。');
+ if(!next.note.trim()&&!next.tags.length&&!next.ratingExplicit)throw Error('本文・タグ・体調のいずれかを残してください。');
+ return validateArchive({...current,records:current.records.map(r=>r.id===next.id?next:r),tags:[...new Set([...current.tags,...next.tags])]});
+}
