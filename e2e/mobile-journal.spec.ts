@@ -36,7 +36,7 @@ test('visual viewport keyboard inset animates the composer and outside tap prese
  await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await page.keyboard.insertText('消えない下書き');
  await page.evaluate(()=>{const viewport=window.visualViewport!;Object.defineProperty(viewport,'height',{configurable:true,value:window.innerHeight-250});viewport.dispatchEvent(new Event('resize'));});
  await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -250)');
- await page.locator('header').click({position:{x:370,y:22}});await expect(input).not.toBeFocused();await expect(input).toHaveValue('消えない下書き');await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(page.locator('.composer')).toHaveCSS('height','50px');
+ await page.locator('header').click({position:{x:370,y:22}});await expect(input).not.toBeFocused();await expect(input).toHaveValue('消えない下書き');await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(page.locator('.composer')).toHaveCSS('height','44px');
  await page.evaluate(()=>{const viewport=window.visualViewport!;Object.defineProperty(viewport,'height',{configurable:true,value:window.innerHeight});viewport.dispatchEvent(new Event('resize'));});
  await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');
 });
@@ -52,8 +52,8 @@ test('a search result older than the latest 100 entries in a day still opens wit
 for(const width of [320,390])test(`composer motion, aligned time and underlined tags at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),box=page.locator('.composer');
- await expect(box).toHaveCSS('height','50px');await input.fill('一行の記録');await expect(box).toHaveCSS('height','108px');
- await page.locator('header').click({position:{x:width-20,y:22}});await expect(box).toHaveCSS('height','50px');await expect(input).toHaveValue('一行の記録');
+ await expect(box).toHaveCSS('height','44px');await input.fill('一行の記録');await expect(box).toHaveCSS('height','96px');
+ await page.locator('header').click({position:{x:width-20,y:22}});await expect(box).toHaveCSS('height','44px');await expect(input).toHaveValue('一行の記録');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const entry=page.locator('.journal-entry').first();await expect(entry.locator('.bubble')).toHaveCSS('border-radius','22px');await expect(entry.locator('.bubble')).toHaveCSS('padding','6px 12px');await expect(entry.locator('.tag-label')).toHaveCSS('text-decoration-line','underline');
  await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).fill('5');await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','5');
@@ -67,7 +67,7 @@ for(const width of [320,390])test(`composer motion, aligned time and underlined 
 test('tapping the collapsed input accepts typing and persists a record',async({page})=>{
  await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});
  await input.tap({timeout:2500});await expect(input).toBeFocused();await page.keyboard.insertText('タップから入力');
- await expect(input).toHaveValue('タップから入力');await expect(page.locator('.composer')).toHaveCSS('height','108px');
+ await expect(input).toHaveValue('タップから入力');await expect(page.locator('.composer')).toHaveCSS('height','96px');
  // Safari can report the composition-confirming Enter with isComposing=false and keyCode=229.
  await input.dispatchEvent('keydown',{key:'Enter',keyCode:229,isComposing:false});await expect(input).toHaveValue('タップから入力');await expect(page.locator('.journal-entry')).toHaveCount(0);
  await page.getByRole('button',{name:'記録を送信',exact:true}).tap();await expect(page.locator('.bubble')).toContainText('タップから入力');
@@ -100,7 +100,7 @@ test('long press edits a record while scroll cancels the gesture, and cancellati
 test('selected dark tags have no nested backgrounds and retain removal and draft',async({page})=>{
  await page.goto('/');await navigate(page,'設定');await page.getByRole('button',{name:'ダーク',exact:true}).click();await navigate(page,'記録');
  const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await page.keyboard.insertText('下書きとタグ');await page.getByRole('button',{name:'タグを選択',exact:true}).tap();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).tap();await page.getByRole('button',{name:'完了',exact:true}).tap();
- const chip=page.locator('.chosen-tags button');await expect(chip).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(chip.locator('.tag-mark')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(chip.locator('.tag-label')).toHaveCSS('text-decoration-line','underline');await page.screenshot({path:'test-results/mobile-selected-dark-tags.png'});await chip.tap();await expect(page.locator('.chosen-tags')).toHaveCount(0);await expect(input).toHaveValue('下書きとタグ');
+ const chip=page.locator('.chosen-tags button');await expect(chip).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(chip.locator('.tag-mark')).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(chip.locator('.tag-mark')).toHaveCSS('border-radius','999px');await expect(chip.locator('.tag-label')).toHaveCSS('text-decoration-line','none');await expect(chip).not.toContainText('×');await page.screenshot({path:'test-results/mobile-selected-dark-tags.png'});await chip.tap();await expect(page.locator('.chosen-tags')).toHaveCount(0);await expect(input).toHaveValue('下書きとタグ');
 });
 
 test('centered mood slider selects immediately, has a thick track and closes outside its own frame',async({page})=>{

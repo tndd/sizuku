@@ -21,17 +21,17 @@ test('range caps stay on the score positions and collapse to an 11px circle',()=
 test('flat sidebar groups the Monday week once and excludes it from this month',()=>{
  const days=['2026-10-18','2026-10-20','2026-10-19','2026-10-01','2026-09-30','2025-12-31'];
  const grouped=sidebarGroups(days,'2026-10-20');
- assert.deepEqual(grouped.map(y=>y.year),['2026','2025']);
+ assert.deepEqual(grouped.map(y=>y.label),['2026年10月','9月','2025年12月']);
  assert.deepEqual(grouped[0].groups.map(g=>[g.label,g.days]),[
-  ['今週',['2026-10-20','2026-10-19']],['今月',['2026-10-18','2026-10-01']],['9月',['2026-09-30']]
+  ['今週',['2026-10-20','2026-10-19']],['今月',['2026-10-18','2026-10-01']]
  ]);
- assert.deepEqual(grouped.flatMap(y=>y.groups.flatMap(g=>g.days)),[...days].sort().reverse());
- assert.equal(dayLabel('2026-10-20'),'20日 火');
+ assert.deepEqual(grouped.flatMap(y=>y.days),[...days].sort().reverse());
+ assert.equal(dayLabel('2026-10-20'),'20日');
 });
-test('week grouping spans months and years without repeating records',()=>{
+test('month headings include the year at boundaries without repeating records',()=>{
  const days=['2026-01-01','2025-12-31','2025-12-28'];
  const years=sidebarGroups(days,'2026-01-01');
  assert.equal(years[0].groups[0].label,'今週');
- assert.deepEqual(years[1].groups.map(g=>[g.label,g.days]),[['今週',['2025-12-31']],['12月',['2025-12-28']]]);
+ assert.equal(years[1].label,'2025年12月');assert.deepEqual(years[1].days,['2025-12-31','2025-12-28']);
  assert.equal(sidebarGroups(['2026-10-18'],'2026-10-18')[0].groups[0].label,'今週');
 });

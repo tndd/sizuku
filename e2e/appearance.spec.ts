@@ -35,14 +35,14 @@ test('range graph keeps a neutral-only day circular and no-rating day empty',asy
  await page.setViewportSize({width:320,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/appearance-calendar-320.png',fullPage:true});
 });
-test('flat sidebar uses one year heading and disjoint current week/month groups',async({page})=>{
+test('flat sidebar uses month headings and disjoint current week/month groups',async({page})=>{
  await seed(page);await page.getByRole('button',{name:'メニューを開く'}).click();
- await expect(page.locator('.sidebar-year h4')).toHaveText(['2026年','2025年']);
- const year=page.locator('.sidebar-year').first();await expect(year.locator('summary')).toHaveText(['今週','今月','9月']);
+ await expect(page.locator('.sidebar-month h4')).toHaveText(['2026年10月']);
+ const year=page.locator('.sidebar-month').first();await expect(year.locator('summary')).toHaveText(['今週','今月']);
  await expect(year.locator('.sidebar-period').nth(0).locator('.sidebar-day')).toHaveCount(2);
  await expect(year.locator('.sidebar-period').nth(1).locator('.sidebar-day')).toHaveCount(3);
- await expect(page.locator('.sidebar-day').first()).toContainText('20日 火');
+ await expect(page.locator('.sidebar-day').first()).toContainText('20日');
  const positions=await page.locator('.sidebar-day:visible').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().left));expect(new Set(positions).size).toBe(1);
- await page.screenshot({path:'test-results/appearance-sidebar.png'});
- await year.getByText('9月',{exact:true}).click();await year.getByRole('button',{name:/2026-09-30/}).click();await expect(page.locator('.bubble')).toContainText('架空の記録 8');
+ await page.locator('.sidebar').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));await page.screenshot({path:'test-results/appearance-sidebar.png'});
+ await page.locator('.sidebar-month').getByText('9月',{exact:true}).click();await page.locator('.sidebar-month').getByRole('button',{name:/2026-09-30/}).click();await expect(page.locator('.bubble')).toContainText('架空の記録 8');
 });

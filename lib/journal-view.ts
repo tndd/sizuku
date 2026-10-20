@@ -21,28 +21,21 @@ export function rangeMark(min: number, max: number, colors: string[]) {
   background: min === max ? colors[min - 1] : `linear-gradient(to bottom,${stops.join(',')})`};
 }
 
-export type SidebarYear = {year: string; groups: {key: string; label: string; days: string[]; open: boolean}[]};
-export function sidebarGroups(days: string[], today: string): SidebarYear[] {
- const weekday = new Date(`${today}T12:00:00+09:00`).getUTCDay();
- const start = shiftDay(today, -((weekday + 6) % 7)), end = shiftDay(start, 6);
- const years = new Map<string, SidebarYear>();
- for (const day of [...new Set(days)].sort().reverse()) {
-  const year = day.slice(0, 4), month = day.slice(0, 7);
-  const week = day >= start && day <= end;
-  const currentMonth = month === today.slice(0, 7);
-  const key = week ? 'week' : month;
-  const label = week ? '今週' : currentMonth ? '今月' : `${Number(day.slice(5, 7))}月`;
-  let entry = years.get(year);
-  if (!entry) {entry = {year, groups: []}; years.set(year, entry);}
-  let group = entry.groups.find(g => g.key === key);
-  if (!group) {group = {key, label, days: [], open: week || currentMonth}; entry.groups.push(group);}
-  group.days.push(day);
+export type SidebarMonth = {key:string;label:string;days:string[];current:boolean;groups:{key:string;label:string;days:string[];open:boolean}[]};
+export function sidebarGroups(days:string[],today:string):SidebarMonth[] {
+ const weekday=new Date(`${today}T12:00:00+09:00`).getUTCDay();
+ const start=shiftDay(today,-((weekday+6)%7)),end=shiftDay(start,6);
+ const months=new Map<string,SidebarMonth>();let previousYear='';
+ for(const day of [...new Set(days)].sort().reverse()){
+  const key=day.slice(0,7),year=day.slice(0,4),current=key===today.slice(0,7);
+  let month=months.get(key);
+  if(!month){month={key,label:current||year!==previousYear?`${year}年${day.slice(5,7)}月`:`${Number(day.slice(5,7))}月`,days:[],current,groups:[]};months.set(key,month);previousYear=year;}
+  month.days.push(day);
+  if(current){const week=day>=start&&day<=end,groupKey=week?'week':'month';let group=month.groups.find(g=>g.key===groupKey);if(!group){group={key:groupKey,label:week?'今週':'今月',days:[],open:true};month.groups.push(group);}group.days.push(day);}
  }
- return [...years.values()];
+ return [...months.values()].map(month=>({...month,groups:month.groups.sort((a,b)=>a.key==='week'?-1:b.key==='week'?1:0)}));
 }
-export function dayLabel(day: string) {
- return `${Number(day.slice(-2))}日 ${'日月火水木金土'[new Date(`${day}T12:00:00+09:00`).getUTCDay()]}`;
-}
+export function dayLabel(day:string){return `${Number(day.slice(-2))}日`;}
 
 export function visibleRecordWindow<T extends {id:string}>(records:T[], limit:number, focusedId=''):T[] {
  const index=focusedId?records.findIndex(record=>record.id===focusedId):-1;
