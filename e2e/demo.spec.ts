@@ -7,12 +7,12 @@ test('730-day demo remains bounded, navigable, and never writes the empty produc
  await page.clock.setFixedTime(new Date('2026-10-18T12:00:00+09:00'));
  await page.goto('/');await expect(page.getByRole('button',{name:'デモを見てみる'})).toBeVisible();await expect(page.locator('.demo-banner')).toHaveCount(0);
  const before=await stored(page);expect(before).toBeNull();
- const began=Date.now();await page.getByRole('button',{name:'デモを見てみる'}).click();await expect(page.locator('.bubble')).toHaveCount(100);const demoMs=Date.now()-began;
+ const began=Date.now();await page.getByRole('button',{name:'デモを見てみる'}).click();await expect(page.locator('.journal-entry')).toHaveCount(100);const demoMs=Date.now()-began;
  await expect(page.locator('.demo-banner')).toContainText('730日間・2037件');
- await page.getByRole('button',{name:/以前の記録を100件表示/}).click();await expect(page.locator('.bubble')).toHaveCount(200);
+ await page.getByRole('button',{name:/以前の記録を100件表示/}).click();await expect(page.locator('.journal-entry')).toHaveCount(200);
  const navBegan=Date.now();await page.getByRole('button',{name:'メニューを開く'}).click();await expect(page.locator('.sidebar-day')).toHaveCount(662);const sidebarMs=Date.now()-navBegan;
  await expect(page.locator('.sidebar-day').first()).toHaveAttribute('aria-label',/^2026-10-18 /);
- await page.locator('.sidebar-year').last().locator('summary').last().click();await page.locator('.sidebar-day').last().click();await expect(page.locator('.day-heading')).toHaveText('2024-10-19');expect(await page.locator('.bubble').count()).toBeLessThanOrEqual(5);
+ await page.locator('.sidebar-year').last().locator('summary').last().click();await page.locator('.sidebar-day').last().click();await expect(page.locator('.day-heading')).toHaveText('2024-10-19');expect(await page.locator('.journal-entry').count()).toBeLessThanOrEqual(5);
  await navigate(page,'カレンダー');await expect(page.locator('.distribution-chart .daily-column')).toHaveCount(14);await expect(page.locator('.distribution-chart .chart-count').last()).toHaveText('—');
  await page.getByRole('combobox',{name:'カレンダーのタグを選択'}).selectOption('散歩');await expect(page.locator('.tag-counts .chart-count').last()).toHaveText('1');await page.getByRole('button',{name:'数量合計',exact:true}).click();await expect(page.locator('.tag-counts .chart-count').last()).toHaveText('0.5');
  await navigate(page,'統計');await expect(page.locator('.association-row')).toHaveCount(14);await expect(page.locator('[data-tag=服薬]')).toHaveAttribute('data-status','not_estimable');await expect(page.locator('[data-tag=旅行]')).toHaveAttribute('data-status','not_estimable');await expect(page.getByText(/行動・薬の効果や因果関係/)).toBeVisible();await page.getByLabel('表示順',{exact:true}).selectOption('days');await expect(page.locator('.association-row').first()).toHaveAttribute('data-tag','睡眠');await page.getByLabel('表示順',{exact:true}).selectOption('estimate');await expect(page.locator('.association-row')).toHaveCount(14);await page.screenshot({path:'test-results/realistic-statistics.png',fullPage:true});
@@ -22,8 +22,8 @@ test('730-day demo remains bounded, navigable, and never writes the empty produc
  expect(demoMs).toBeLessThan(5000);expect(sidebarMs).toBeLessThan(5000);await info.attach('demo-render-timing',{body:JSON.stringify({demoMs,sidebarMs,viewport:'390x844',initialRendered:100,total:2037}),contentType:'application/json'});
 });
 test('switching demo preserves an existing real record through reload',async({page})=>{
- await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('QA real local note');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.bubble')).toContainText('QA real local note');const before=await stored(page);
- await navigate(page,'設定');await page.getByRole('button',{name:/架空データでデモを見る/}).click();await expect(page.locator('.demo-banner')).toBeVisible();expect(await stored(page)).toEqual(before);await page.locator('.demo-banner').getByRole('button',{name:'自分の記録へ',exact:true}).click();await navigate(page,'記録');await page.reload();await expect(page.locator('.bubble')).toHaveCount(1);await expect(page.locator('.bubble')).toContainText('QA real local note');expect(await stored(page)).toEqual(before);
+ await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('QA real local note');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry')).toContainText('QA real local note');const before=await stored(page);
+ await navigate(page,'設定');await page.getByRole('button',{name:/架空データでデモを見る/}).click();await expect(page.locator('.demo-banner')).toBeVisible();expect(await stored(page)).toEqual(before);await page.locator('.demo-banner').getByRole('button',{name:'自分の記録へ',exact:true}).click();await navigate(page,'記録');await page.reload();await expect(page.locator('.journal-entry')).toHaveCount(1);await expect(page.locator('.journal-entry')).toContainText('QA real local note');expect(await stored(page)).toEqual(before);
 });
 
 test('demo rolls over local midnight on visibility refresh without touching real data',async({page})=>{
