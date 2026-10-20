@@ -168,18 +168,20 @@
 .composer-wrap>.chosen-tags .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border));border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--group-tone) 12%,var(--surface));color:var(--ink)}
 .composer-wrap>.chosen-tags .tag-label{text-decoration:none}
 .composer-wrap>.chosen-tags button>span:last-child{opacity:1}
-.sidebar{width:min(280px,82vw);padding:16px;display:flex;flex-direction:column;overflow:hidden}
+.sidebar{width:min(280px,82vw);padding:16px;display:block;overflow-y:auto;overscroll-behavior:contain}
 .sidebar-top{flex:none}
 .sidebar-top strong{display:flex;align-items:center;gap:8px;font-size:20px}
 .brand-mark{color:#7ea795;font-size:25px;line-height:1}
-.sidebar nav{flex:none;margin:16px 0 12px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.sidebar nav{display:block;margin:16px 0 0;padding:0;border:0}
+.sidebar-nav-links{display:grid;gap:4px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--border)}
 .sidebar nav button{padding:10px 8px;font-size:14px}
-.sidebar-records{flex:1;min-height:0;overflow:auto;padding-bottom:64px}
+.sidebar-records{overflow:visible;padding-bottom:12px}
+.sidebar-footer{display:flex;justify-content:flex-end;padding:12px 0 max(0px,env(safe-area-inset-bottom))}
 .sidebar-month h4{font-size:12px;font-weight:500;color:var(--muted);margin:16px 4px 8px}
 .sidebar-day{gap:10px;padding:10px 4px}
 .sidebar-day .sidebar-date{color:color-mix(in srgb,var(--day-rating,var(--muted)) 55%,var(--ink));min-width:32px;flex:none;font-size:12px;font-variant-numeric:tabular-nums}
 .sidebar-day strong{flex:1;font-size:12px}
-.sidebar nav .sidebar-settings{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:40px;height:40px;padding:0;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:var(--surface);box-shadow:0 3px 12px #0002}
+.sidebar nav .sidebar-settings{position:static;width:40px;height:40px;padding:0;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:var(--surface);box-shadow:0 3px 12px #0002}
 .search-result{padding:20px 0 22px}
 .search-open{display:block;text-align:left;background:none;font-size:14px}
 .search-result-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}
