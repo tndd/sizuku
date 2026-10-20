@@ -1,3 +1,4 @@
+import {chooseRating} from './rating-helpers';
 import {test,expect,type BrowserContext,type Page} from '@playwright/test';
 import {syncHandlers} from '../lib/sync-http';
 import {githubFixture} from '../tests/helpers/sync-fixture.mjs';
@@ -22,7 +23,7 @@ async function wire(context:BrowserContext,fixture:Fixture,loseCommit=false){
 async function nav(page:Page,name:string){await page.getByRole('button',{name:'メニューを開く',exact:true}).click();await page.getByRole('navigation').getByRole('button',{name,exact:true}).click();}
 async function settled(page:Page){await expect(page.getByText('非公開リポジトリに保存しました。')).toBeVisible();await expect(page.getByRole('button',{name:'今すぐ同期',exact:true})).toBeEnabled();}
 async function start(page:Page){await page.goto('/');await nav(page,'設定');await settled(page);}
-async function send(page:Page,text:string){await page.getByRole('textbox',{name:'記録するひとこと'}).fill(text);await page.getByRole('button',{name:'記録を送信',exact:true}).click();}
+async function send(page:Page,text:string){await page.getByRole('textbox',{name:'記録するひとこと'}).fill(text);await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();}
 async function color(page:Page,value:string){await nav(page,'タグ');await page.getByRole('button',{name:'生活を編集',exact:true}).click();await page.getByLabel('グループの色').selectOption(value);await page.getByRole('button',{name:'グループを保存',exact:true}).click();await expect(page.getByLabel('グループの色')).toHaveCount(0);await nav(page,'設定');}
 test('automatic startup, record delivery and second-browser restore without an app login',async({page,context,browser})=>{
  const f=githubFixture();await wire(context,f);await start(page);await expect(page.getByLabel('所有者の接続キー')).toHaveCount(0);await nav(page,'記録');await send(page,'別端末へ同期');await expect.poll(()=>contains(f,'別端末へ同期'),{timeout:15000}).toBe(true);
@@ -68,7 +69,7 @@ for(const status of [401,302])test(`platform auth expiry (${status}) offers a wo
  const f=githubFixture();await wire(context,f);await start(page);await page.route('**/api/sync',route=>route.fulfill({status,headers:status===302?{location:'https://vercel.com/login'}:{},body:'Vercel Authentication'}));await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await expect(page.getByRole('button',{name:'Vercelで認証し直す'})).toBeVisible();
 });
 test('neutral rating can be explicitly recorded without moving the slider',async({page,context})=>{
- const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
+ const f=githubFixture();await wire(context,f);await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');await expect.poll(()=>published(f)?.records?.[0]?.ratingExplicit,{timeout:15000}).toBe(true);
 });
 
 test('unknown commit followed by another device reverting a setting never silently overwrites the revert',async({page,context,browser})=>{
