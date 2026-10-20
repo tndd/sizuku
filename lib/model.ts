@@ -5,8 +5,6 @@ import { catalogSchema, defaultCatalog, mergeCatalog, type Catalog } from './tag
 import { automaticDayScore } from './calendar-scoring.ts';
 import { todayKey, shiftDay } from './journal.ts';
 export {todayKey,shiftDay};
-export const palette=['#C88787','#C5A56F','#111111','#9DB7A4','#7EA795'];
-export const darkPalette=['#D5A3A3','#D4BE94','#FFFFFF','#A9C4B1','#8FBFB0'];
 export const ratingLabels=['とてもつらい','低め','ふつう','まずまず','良い'];
 export const initialTags=['日常','散歩','読書','休憩','仕事','食事','睡眠','服薬'];
 export const RecordSchema=z.object({id:z.string().uuid(),at:z.string().datetime({offset:true}),rating:z.number().int().min(1).max(5),ratingExplicit:z.boolean(),note:z.string().max(4000),tags:z.array(z.string().min(1).max(30)).max(20),quantities:z.record(z.string().min(1).max(30),z.number().finite().positive().max(1000000)).optional()}).strict().refine(r=>Object.keys(r.quantities??{}).every(tag=>r.tags.includes(tag)),'数量は選択したタグにだけ設定できます');
