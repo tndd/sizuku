@@ -38,6 +38,14 @@ test('visual viewport keyboard inset animates the composer and outside tap prese
  await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');
 });
 
+test('a search result older than the latest 100 entries in a day still opens within a bounded journal',async({page})=>{
+ await page.goto('/');await navigate(page,'設定');
+ const records=Array.from({length:201},(_,i)=>({id:crypto.randomUUID(),at:new Date(Date.UTC(2026,9,19,0,i)).toISOString(),rating:3,ratingExplicit:false,note:i?'同日の投稿 '+i:'古い記録の目印',tags:[]}));
+ await page.locator('input[type=file]').setInputFiles({name:'synthetic-busy-day.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'sizuku-v1',records,tags:[]}))});await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
+ await navigate(page,'検索');await page.getByRole('searchbox').fill('古い記録の目印');await page.getByRole('button',{name:/の記録を開く/}).click();
+ await expect(page.locator('.chat .journal-entry')).toHaveCount(100);await expect(page.locator('.chat .bubble').filter({hasText:'古い記録の目印'})).toBeInViewport();
+});
+
 for(const width of [320,390])test(`composer motion, aligned time and underlined tags at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),box=page.locator('.composer');

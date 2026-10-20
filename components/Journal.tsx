@@ -5,7 +5,7 @@ import {catalogFor,tagValue,dayTitle,dailyRating,dateOf,localDateOf,dayRecords,e
 import Statistics from './Statistics';
 import RatingRangeChart from './RatingRangeChart';
 import {lightRatingColors,darkRatingColors,lightBubbleColors,darkBubbleColors,themes,type Theme} from '../lib/appearance';
-import {sidebarGroups,dayLabel} from '../lib/journal-view';
+import {sidebarGroups,dayLabel,visibleRecordWindow} from '../lib/journal-view';
 import RepositorySync from './RepositorySync';
 import ImportedHistory from './ImportedHistory';
 import {localTodayKey} from '../lib/demo';
@@ -21,7 +21,7 @@ export default function Journal(){
  const [syncRevision,setSyncRevision]=useState(0),[syncMessage,setSyncMessage]=useState('');
  const [quantities,setQuantities]=useState<Record<string,number>>({}),[tagMetric,setTagMetric]=useState<'entries'|'quantity'>('entries');
  const menuTrigger=useRef<HTMLButtonElement>(null),drawer=useRef<HTMLDivElement>(null);
- const [sidebarPresent,setSidebarPresent]=useState(false),[query,setQuery]=useState(''),[searchTag,setSearchTag]=useState(''),[returnToSearch,setReturnToSearch]=useState(false);
+ const [sidebarPresent,setSidebarPresent]=useState(false),[query,setQuery]=useState(''),[searchTag,setSearchTag]=useState(''),[returnToSearch,setReturnToSearch]=useState(false),[focusedRecord,setFocusedRecord]=useState('');
  useEffect(()=>{if(sidebar){setSidebarPresent(true);return;}const timer=setTimeout(()=>setSidebarPresent(false),380);return()=>clearTimeout(timer);},[sidebar]);
  useEffect(()=>{if(sidebar&&sidebarPresent)drawer.current?.querySelector<HTMLButtonElement>('nav button')?.focus();},[sidebar,sidebarPresent]);
  useEffect(()=>{if(!sidebar&&sidebarPresent)menuTrigger.current?.focus({preventScroll:true});},[sidebar,sidebarPresent]);
@@ -42,10 +42,10 @@ export default function Journal(){
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';},[dark]);
  useEffect(()=>{if(screen==='記録')tail.current?.scrollIntoView({behavior:'instant'});},[data.records.length,screen,selectedDay]);
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==='Escape'){setSidebar(false);setPicker(false);setDetails('');}}window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc);},[]);
- async function send(){if(saving.current||!ready||demo||(!note.trim()&&!chosen.length&&!explicit))return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:explicit,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setExplicit(false);setSelectedDay('');setNotice('この端末に保存しました');}catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
+ async function send(){if(saving.current||!ready||demo||(!note.trim()&&!chosen.length&&!explicit))return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:explicit,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setExplicit(false);setSelectedDay('');setFocusedRecord('');setNotice('この端末に保存しました');}catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
  function navigate(next:Screen){setScreen(next);setSidebar(false);setPicker(false);setDetails('');window.scrollTo({top:0,behavior:'instant'});}
  function searchFor(tag:string){setSearchTag(tag);setQuery('');navigate('検索');}
- function goDay(day:string){setSelectedDay(day);navigate('記録');}
+ function goDay(day:string,focus=''){setSelectedDay(day);setFocusedRecord(focus);setVisibleLimit(100);navigate('記録');}
  function toggleDemo(){
   if(saving.current||busy)return;
   if(!demo){realDraft.current={note,chosen:[...chosen],quantities:{...quantities},rating,explicit};setNote('');setChosen([]);setQuantities({});setRating(3);setExplicit(false);}
@@ -58,7 +58,7 @@ export default function Journal(){
  const changeMonth=(delta:number)=>{const d=new Date(`${month}-15T12:00:00+09:00`);d.setUTCMonth(d.getUTCMonth()+delta);setMonth(d.toISOString().slice(0,7));};
  const first=new Date(`${month}-01T12:00:00+09:00`).getUTCDay(),length=new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
  const allVisible=useMemo(()=>(selectedDay?(byDay.get(selectedDay)??[]):data.records).slice().sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)),[selectedDay,byDay,data]);
- const visible=allVisible.slice(-visibleLimit);
+ const visible=visibleRecordWindow(allVisible,visibleLimit,focusedRecord);
  const closeDialog=()=>{setPicker(false);setDetails('');};
  return <div className="app" style={{'--rating':colors[rating-1],'--rating-text':'#242824'} as React.CSSProperties}>
  <header inert={sidebar||picker||!!details}><button ref={menuTrigger} className="icon" aria-label="メニューを開く" aria-expanded={sidebar} onClick={()=>setSidebar(true)}><Menu size={19} strokeWidth={1.6} aria-hidden="true"/></button>{screen!=='記録'&&<h1>{screen}</h1>}</header>
@@ -68,9 +68,9 @@ export default function Journal(){
  <main inert={sidebar||picker||!!details}>
  {screen==='記録'&&<section className="chat">
  {returnToSearch&&<button className="search-back" onClick={()=>{setReturnToSearch(false);navigate('検索');}}>‹ 検索結果に戻る</button>}
- {selectedDay&&<button className="pill" onClick={()=>setSelectedDay('')}>{selectedDay} ×</button>}
+ {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {!visible.length&&<div className="welcome"><div className="drop">◒</div><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
- {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>以前の記録を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
+ {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
  {visible.map((r,i)=><div className="entry-wrap" key={r.id}>{(!i||recordDay(visible[i-1])!==recordDay(r))&&<button className="day-heading" onClick={()=>goDay(recordDay(r))}>{recordDay(r)}</button>}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onTag={searchFor}/></div>)}<div ref={tail}/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>
@@ -84,7 +84,7 @@ export default function Journal(){
  {screen==='統計'&&<Statistics archive={data} demo={demo}/>}
  {screen==='設定'&&<section className="settings"><h2>あなたのしずく</h2><h3>テーマ</h3><div className="theme-options" role="group" aria-label="明暗のテーマ">{themes.map(t=><button key={t.value} aria-pressed={theme===t.value} onClick={()=>{localStorage.setItem('sizuku-theme',t.value);setTheme(t.value);}}>{t.label}</button>)}</div><p>体調の5段階の色は、バーと吹き出しに合わせた濃さで表示します。</p><div className="appearance-swatches" aria-label="体調5段階の配色">{bubbleColors.map((c,i)=><span key={i} style={{background:c}}>{i+1}</span>)}</div><p>記録はこのブラウザーに保存されます。非公開リポジトリへ自動同期します。</p><button className="setting-row" onClick={toggleDemo} disabled={busy}>{demo?'自分の記録へ戻る':'架空データでデモを見る'} <span>›</span></button><button className="setting-row" onClick={()=>{const blob=new Blob([JSON.stringify(archive,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`sizuku-${today}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>自分の記録を書き出す <span>↓</span></button><button className="setting-row" disabled={demo||!ready||busy} onClick={()=>file.current?.click()}>sizukuバックアップを追加読み込み <span>↑</span></button><input ref={file} type="file" accept="application/json,.json" hidden onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>16*1024*1024)throw Error('16MB以下のファイルを選んでください。');setArchive(await importArchive(JSON.parse(await f.text())));setSyncRevision(n=>n+1);setNotice('重複を除いて追加しました。');}catch(e){setError((e as Error).message);}finally{if(file.current)file.current.value='';}}}/><p className="footnote">sizuku形式と旧しずくの本番JSONを読み込めます。旧しずくの総括・ごみ箱・原本も保持します。</p><ImportedHistory archives={demo?undefined:archive.sitesArchives}/></section>}
  {screen==='タグ'&&<section className="tags-screen"><TagManager catalog={catalog} disabled={demo||!ready||busy} onSave={async(c,rename)=>{setBusy(true);try{const next=await saveCatalog(c,rename);setArchive(next);setSyncRevision(n=>n+1);if(rename){setChosen(chosen.map(t=>t===rename.from?rename.to:t));setQuantities(q=>Object.fromEntries(Object.entries(q).map(([t,v])=>[t===rename.from?rename.to:t,v])));if(filter===rename.from)setFilter(rename.to);}setNotice('タグ設定を保存しました');}finally{setBusy(false);}}}/></section>}
- {screen==='検索'&&<JournalSearch records={data.records} catalog={catalog} usage={usage} query={query} onQuery={setQuery} tag={searchTag} onTag={setSearchTag} local={demo} colors={colors} bubbleColors={bubbleColors} onOpen={r=>{setReturnToSearch(true);goDay(recordDay(r));requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector(`[data-record-id="${r.id}"]`)?.scrollIntoView({block:'center',behavior:'instant'})));}}/>}
+ {screen==='検索'&&<JournalSearch records={data.records} catalog={catalog} usage={usage} query={query} onQuery={setQuery} tag={searchTag} onTag={setSearchTag} local={demo} colors={colors} bubbleColors={bubbleColors} onOpen={r=>{setReturnToSearch(true);goDay(recordDay(r),r.id);requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelector(`[data-record-id="${r.id}"]`)?.scrollIntoView({block:'center',behavior:'instant'})));}}/>}
  <RepositorySync visible={screen==='設定'} demo={demo} ready={ready} revision={syncRevision} onArchive={setArchive} onStatus={setSyncMessage}/>
  </main>
  {screen==='記録'&&<div inert={sidebar||picker||!!details}><JournalComposer note={note} onNote={setNote} chosen={chosen} onChosen={setChosen} quantities={quantities} onQuantities={setQuantities} catalog={catalog} rating={rating} onRating={r=>{setRating(r);setExplicit(true);}} colors={colors} bubbleColors={bubbleColors} onSend={()=>void send()} onPicker={()=>setPicker(true)} disabled={!ready||busy} canSend={ready&&!busy&&!demo&&(!!note.trim()||!!chosen.length||explicit)} demo={demo} status={syncMessage}/></div>}
