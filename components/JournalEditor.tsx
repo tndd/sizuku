@@ -19,7 +19,7 @@ export default function JournalEditor({record,catalog,usage,onSave,onClose}:{rec
   <p className="muted">{new Intl.DateTimeFormat('ja',{timeZone:'Asia/Tokyo',dateStyle:'medium',timeStyle:'short'}).format(new Date(record.at))}</p>
   <form onSubmit={e=>{e.preventDefault();void save();}}>
    <label className="editor-note">ひとこと<textarea aria-label="編集するひとこと" value={note} maxLength={4000} rows={3} disabled={busy} onChange={e=>setNote(e.target.value)}/></label>
-   <label className="editor-rating">体調<select aria-label="編集する体調" disabled={busy} value={explicit?rating:''} onChange={e=>{setExplicit(e.target.value!=='');if(e.target.value)setRating(Number(e.target.value));}}><option value="">未選択</option>{ratingLabels.map((label,i)=><option key={label} value={i+1}>{label}</option>)}</select></label>
+   <label className="editor-rating">体調<select aria-label="編集する体調" disabled={busy} value={explicit?rating:''} onChange={e=>{setExplicit(e.target.value!=='');setRating(e.target.value?Number(e.target.value):3);}}><option value="">未選択</option>{ratingLabels.map((label,i)=><option key={label} value={i+1}>{label}</option>)}</select></label>
    <details className="editor-tags"><summary>タグ・数量を編集{tags.length?`（${tags.length}）`:''}</summary><TagPicker catalog={catalog} usage={usage} chosen={tags} quantities={quantities} onChosen={setTags} onQuantities={setQuantities} disabled={busy}/></details>
    {error&&<p role="alert" className="error">{error}</p>}
    <div className="editor-actions"><button type="button" className="quiet" disabled={busy} onClick={onClose}>キャンセル</button><button type="submit" className="pill" disabled={busy||(!note.trim()&&!tags.length&&!explicit)}>{busy?'保存中…':'変更を保存'}</button></div>
