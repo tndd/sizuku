@@ -10,3 +10,10 @@ export function anchoredScroll(scrollY:number,previousTop:number,nextTop:number,
 export function hasAppendedRecord(previous:{count:number;last?:string},next:{count:number;last?:string}){
  return next.count>previous.count&&next.last!==undefined&&next.last!==previous.last;
 }
+
+export type ScrollLayout={width:number;height:number;composerTop:number;documentHeight:number};
+/** A resize/reflow scroll event is not evidence that the reader left the end. */
+export function scrollPinAfterEvent(pinned:boolean,settled:ScrollLayout|undefined,current:ScrollLayout,scrollY:number){
+ if(!settled||(['width','height','composerTop'] as const).some(key=>Math.abs(current[key]-settled[key])>.5))return pinned;
+ return current.documentHeight-current.height-scrollY<32;
+}
