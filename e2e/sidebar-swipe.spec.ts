@@ -12,7 +12,7 @@ async function swipe(page:Page,selector='main',points=[[48,120],[85,122],[130,12
 }
 test('mobile inward right swipe opens existing drawer and Escape restores menu focus',async({page})=>{
  await page.goto('/');await expect(page.getByRole('textbox',{name:'記録するひとこと'})).toBeVisible();
- await swipe(page);await expect(page.getByRole('dialog',{name:'メニュー',exact:true})).toBeVisible();
+ await swipe(page);const drawer=page.getByRole('dialog',{name:'メニュー',exact:true});await expect(drawer).toHaveAttribute('aria-hidden','false');await expect(drawer.locator('.sidebar')).toBeVisible();await expect(page.getByRole('button',{name:'メニューを開く'})).toHaveAttribute('aria-expanded','true');
  await expect(page.getByRole('navigation').getByRole('button',{name:'記録',exact:true})).toBeFocused();
  await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'メニューを開く'})).toBeFocused();
 });

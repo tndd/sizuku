@@ -46,11 +46,21 @@ export default function JournalComposer({note,onNote,chosen,onChosen,quantities,
   function settle(){update();if(performance.now()<until)frame=requestAnimationFrame(settle);}
   function follow(){cancelAnimationFrame(frame);until=performance.now()+700;settle();}
   update();viewport?.addEventListener('resize',follow);viewport?.addEventListener('scroll',follow);window.addEventListener('resize',follow);
-  function outside(e:MouseEvent){if(!(e.target instanceof Node))return;if(!popover.current?.contains(e.target)&&!trigger.current?.contains(e.target))setDial(false);if(!wrap.current?.contains(e.target)){input.current?.blur();setEditing(false);}}
+  // Focus can move the composer, and selecting a suggestion can remove its node
+  // before click bubbles. Keep pointer origin, but dismiss only on completed click.
+  let pointerOrigin:{composer:boolean;dial:boolean}|undefined;
+  function rememberPointer(e:PointerEvent){const path=e.composedPath();pointerOrigin={composer:!!wrap.current&&path.includes(wrap.current),dial:(!!popover.current&&path.includes(popover.current))|| (!!trigger.current&&path.includes(trigger.current))};}
+  function cancelPointer(){pointerOrigin=undefined;}
+  function outside(e:MouseEvent){
+   const path=e.composedPath(),origin=e.detail>0?pointerOrigin:undefined;pointerOrigin=undefined;
+   const inComposer=origin?.composer??(!!wrap.current&&path.includes(wrap.current));
+   const inDial=origin?.dial??((!!popover.current&&path.includes(popover.current))|| (!!trigger.current&&path.includes(trigger.current)));
+   if(!inDial)setDial(false);if(!inComposer){input.current?.blur();setEditing(false);}
+  }
   function escape(e:KeyboardEvent){if(e.key==='Escape'){input.current?.blur();setEditing(false);if(dial){setDial(false);trigger.current?.focus();}}}
-  document.addEventListener('click',outside);input.current?.addEventListener('focus',follow);input.current?.addEventListener('blur',follow);
+  document.addEventListener('pointerdown',rememberPointer,true);document.addEventListener('pointercancel',cancelPointer,true);document.addEventListener('click',outside);input.current?.addEventListener('focus',follow);input.current?.addEventListener('blur',follow);
   const textarea=input.current;window.addEventListener('keydown',escape);
-  return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',follow);viewport?.removeEventListener('scroll',follow);window.removeEventListener('resize',follow);document.removeEventListener('click',outside);textarea?.removeEventListener('focus',follow);textarea?.removeEventListener('blur',follow);window.removeEventListener('keydown',escape);};
+  return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',follow);viewport?.removeEventListener('scroll',follow);window.removeEventListener('resize',follow);document.removeEventListener('pointerdown',rememberPointer,true);document.removeEventListener('pointercancel',cancelPointer,true);document.removeEventListener('click',outside);textarea?.removeEventListener('focus',follow);textarea?.removeEventListener('blur',follow);window.removeEventListener('keydown',escape);};
  },[dial]);
  return <div ref={wrap} className={`composer-wrap ${editing?'is-editing':''}`} style={{'--keyboard-offset':`${keyboardOffset}px`,'--rating':color,'--send-fill':bubbleColors[rating-1]} as React.CSSProperties}>
   {chosen.length>0&&<div className="chosen-tags">{chosen.map(t=><button type="button" disabled={disabled} key={t} aria-label={`${t}を外す`} onClick={()=>{onChosen(chosen.filter(x=>x!==t));const q={...quantities};delete q[t];onQuantities(q);}}><TagMark catalog={catalog} name={t} quantity={quantityOf(quantities,t)}/></button>)}</div>}

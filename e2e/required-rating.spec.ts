@@ -13,10 +13,10 @@ test('体調を操作しなくても通常投稿と体調だけの投稿はふ�
  await page.reload();
  await expect(entry.locator('.sr-only')).toHaveText('ふつう');
  await entry.getByRole('button',{name:'この記録を編集'}).tap();
- const select=page.getByRole('combobox',{name:'編集する体調'});
- await expect(select.locator('option')).toHaveText(['最悪','低め','ふつう','良い','最高']);
- await expect(select).toHaveValue('3');
- await select.selectOption('1');
+ const slider=page.getByRole('slider',{name:'編集する体調'});
+ await expect(slider).toHaveAttribute('min','1');await expect(slider).toHaveAttribute('max','5');await expect(slider).toHaveAttribute('step','1');
+ await expect(slider).toHaveValue('3');await expect(slider).toHaveAttribute('aria-valuetext','ふつう');
+ await slider.focus();await slider.press('Home');await expect(slider).toHaveValue('1');await expect(slider).toHaveAttribute('aria-valuetext','最悪');
  await page.getByRole('button',{name:'変更を保存',exact:true}).tap();
  await expect(page.getByRole('dialog',{name:'記録を編集'})).toHaveCount(0);
  await expect(entry.locator('.sr-only')).toHaveText('最悪');
@@ -62,7 +62,7 @@ test('keyboard follows delayed Android viewport changes, reopens, and does not m
  await page.goto('/');await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content',/interactive-widget=resizes-content/);const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await input.fill('Androidの下書き');
  // Some Android versions report viewport geometry after the resize event, not in the same frame.
  await page.evaluate(()=>{visualViewport!.dispatchEvent(new Event('resize'));setTimeout(()=>{Object.defineProperties(visualViewport!,{height:{configurable:true,value:innerHeight-270},scale:{configurable:true,value:1.00001}});},80);});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -270)');
- await page.locator('header').tap({position:{x:370,y:22}});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await input.tap();await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -270)');
+ await page.locator('header').tap({position:{x:370,y:22}});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await input.tap();await expect(input).toBeFocused();await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -270)');
  await page.evaluate(()=>{Object.defineProperty(visualViewport!,'scale',{configurable:true,value:1.5});visualViewport!.dispatchEvent(new Event('resize'));});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(input).toHaveValue('Androidの下書き');
 });
 
