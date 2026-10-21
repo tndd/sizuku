@@ -278,3 +278,46 @@ main.journal-main{padding-bottom:0}
 /* Search-result badges were plain (not underlined), so add a pill outline in their existing text color. */
 .search-result-tags .tag-mark{border:1px solid currentColor;border-radius:999px;padding:3px 9px}
 .tag-suggestions .tag-mark{border:1px solid currentColor;padding:3px 9px}
+
+/* Use the journal's right edge without stealing space from its rail or edit target. */
+.app main.journal-main{padding-right:max(8px,env(safe-area-inset-right))}
+
+/* Search's tag browser has an outer button: round/reset it as well as its mark. */
+.search-screen .tag-browser .tag-options button{border:0;border-radius:999px;padding:0;min-height:44px;max-width:100%;background:transparent}
+.search-screen .tag-browser .tag-mark{max-width:100%;border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border));border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--group-tone) 12%,var(--surface));color:var(--ink);font-size:12px}
+.search-screen .tag-browser .tag-label{min-width:0;overflow-wrap:anywhere}
+
+.search-screen .tag-browser .tag-mark{gap:4px;line-height:18px}
+.search-screen .tag-browser .tag-mark svg{width:12px;height:12px;opacity:.82}
+
+/* Reorder controls sit immediately before remove; titles can wrap on narrow cards. */
+.tag-chart-heading h3{min-width:0;flex:1}
+.tag-chart-actions{display:flex;flex:none;gap:0}
+.tag-chart-actions>.icon{width:44px;height:44px;min-width:44px;padding:0}
+
+.tag-charts-period{margin:0;font-size:12px}
+.tag-chart-unit{font-size:12px;font-weight:400;color:var(--muted);margin-left:4px}
+
+.tag-charts-help{font-size:12px;color:var(--muted)}
+.tag-charts-help>summary{cursor:pointer;min-height:44px;padding:12px 0}
+.tag-charts-help p{margin:0 0 8px}
+
+/* Keep the edit slot stable; reveal briefly on tap, or while keyboard-focused. */
+.entry-main.is-editable{-webkit-touch-callout:default;user-select:text}
+.entry-content>.entry-edit{opacity:0;pointer-events:none}
+.entry-content>.entry-edit.is-revealed,.entry-content>.entry-edit:focus-visible{opacity:1;pointer-events:auto}
+.journal-editor .editor-close{width:44px;height:44px;border:1px solid #b34040;color:#b34040;border-radius:12px;background:transparent}
+html[data-theme=dark] .journal-editor .editor-close{border-color:#ff9292;color:#ff9292}
+.editor-actions .editor-delete{margin-right:auto;min-height:44px;padding:8px 14px;color:#b34040;border:1px solid currentColor;border-radius:999px}
+html[data-theme=dark] .editor-actions .editor-delete{color:#ff9292}
+
+/* Preserve the editor's native, solid accent range rather than the composer gradient. */
+.editor-native-slider{position:relative;display:block;width:100%;height:44px}
+.editor-native-slider input[type=range]{position:absolute;inset:0;width:100%;height:44px;padding:0}
+.editor-native-slider .editor-range-visual{pointer-events:none}
+.editor-native-slider .editor-range-input{opacity:0}
+.editor-native-slider:focus-within{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+.editor-range-visual::-webkit-slider-runnable-track{height:22px}
+.editor-range-visual::-moz-range-track{height:22px}
+.editor-native-slider:has(input:disabled){opacity:.5}
+@media(forced-colors:active){.editor-native-slider .editor-range-input{opacity:1}.editor-range-visual{visibility:hidden}}

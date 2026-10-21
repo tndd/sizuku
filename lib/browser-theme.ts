@@ -1,0 +1,20 @@
+// Keep these launch fallbacks aligned with --bg in globals.css (covered by tests).
+export const themeBackground = {light:'#f8faf7',dark:'#171c19'} as const;
+
+export function syncBrowserTheme(dark:boolean) {
+ const theme=dark?'dark':'light';
+ document.documentElement.dataset.theme=theme;
+ const background=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||themeBackground[theme];
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',background);
+}
+
+// Runs in the head, before React starts. A manual choice takes precedence over the OS.
+// Storage may be unavailable; that must not prevent the OS fallback or app startup.
+export const themeBootstrap = `(function(){
+ var theme='system';
+ try { var saved=localStorage.getItem('sizuku-theme'); if(saved==='dark'||saved==='light') theme=saved; } catch(e) {}
+ var dark=theme==='dark'||(theme==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ var meta=document.querySelector('meta[name="theme-color"]');
+ if(meta) meta.setAttribute('content',dark?'${themeBackground.dark}':'${themeBackground.light}');
+})();`;

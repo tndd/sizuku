@@ -16,9 +16,9 @@ test('mobile inward right swipe opens existing drawer and Escape restores menu f
  await expect(page.getByRole('navigation').getByRole('button',{name:'記録',exact:true})).toBeFocused();
  await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'メニューを開く'})).toBeFocused();
 });
-test('vertical and leftward swipes, OS edge, middle, inputs and open dialogs are ignored',async({page})=>{
+test('vertical and leftward swipes, OS edge, inputs and open dialogs are ignored',async({page})=>{
  await page.goto('/');await expect(page.getByRole('textbox',{name:'記録するひとこと'})).toBeVisible();
- for(const points of [[[48,120],[50,150],[130,150]],[[48,120],[25,120],[130,120]],[[5,120],[50,120],[100,120]],[[120,120],[160,120],[200,120]]]) {
+ for(const points of [[[48,120],[50,150],[130,150]],[[48,120],[25,120],[130,120]],[[5,120],[50,120],[100,120]]]) {
   await swipe(page,'main',points);await expect(page.getByRole('button',{name:'メニューを開く'})).toHaveAttribute('aria-expanded','false');
  }
  await page.evaluate(()=>{const rail=document.createElement('div');rail.id='horizontal-test';rail.style.cssText='width:100px;overflow-x:auto';rail.innerHTML='<div style="width:300px">Scrollable content</div>';document.querySelector('main')!.append(rail);});
@@ -34,4 +34,18 @@ test('desktop touch viewport does not open drawer',async({page})=>{
  await page.setViewportSize({width:1200,height:900});await page.goto('/');
  await expect(page.getByRole('textbox',{name:'記録するひとこと'})).toBeVisible();await swipe(page);
  await expect(page.getByRole('button',{name:'メニューを開く'})).toHaveAttribute('aria-expanded','false');
+});
+
+
+for(const startX of [195,300])test(`right swipe opens from content x=${startX}`,async({page})=>{
+ await page.goto('/');await expect(page.getByRole('textbox',{name:'記録するひとこと'})).toBeVisible();
+ await swipe(page,'main',[[startX,160],[startX+32,162],[startX+64,162]]);
+ await expect(page.getByRole('button',{name:'メニューを開く'})).toHaveAttribute('aria-expanded','true');
+});
+test('central short, vertical, slider and editable gestures preserve their own controls',async({page})=>{
+ await page.goto('/');const menu=page.getByRole('button',{name:'メニューを開く'});
+ await expect(page.getByRole('textbox',{name:'記録するひとこと'})).toBeVisible();
+ for(const points of [[[195,160],[225,160],[258,160]],[[195,160],[198,190],[280,190]]]){await swipe(page,'main',points);await expect(menu).toHaveAttribute('aria-expanded','false');}
+ await page.evaluate(()=>{const host=document.createElement('div');host.id='gesture-controls';host.innerHTML='<input type="range" aria-label="swipe fixture slider"><div contenteditable="true">editable</div><div role="slider" tabindex="0">custom slider</div>';document.querySelector('main')!.append(host);});
+ for(const selector of ['#gesture-controls input','#gesture-controls [contenteditable]','#gesture-controls [role=slider]']){await swipe(page,selector,[[195,160],[230,160],[275,160]]);await expect(menu).toHaveAttribute('aria-expanded','false');}
 });

@@ -1,6 +1,6 @@
 import {mergeSyncedArchive, type ConflictChoice} from './sync-merge.ts';
 import { mergeCatalog, type Catalog } from './tags.ts';
-import { replaceRecord, validateArchive, emptyArchive, mergeArchive, RecordSchema, replaceCatalog, catalogFor, type Archive, type RecordItem } from './model.ts';
+import { removeRecord, replaceRecord, validateArchive, emptyArchive, mergeArchive, RecordSchema, replaceCatalog, catalogFor, type Archive, type RecordItem } from './model.ts';
 let promise:Promise<IDBDatabase>|undefined;
 function open(){if(!promise)promise=new Promise((resolve,reject)=>{const request=indexedDB.open('sizuku-local-v1',1);request.onupgradeneeded=()=>request.result.createObjectStore('journal');request.onerror=()=>{promise=undefined;reject(Error('端末の保存領域を開けません。'));};request.onblocked=()=>{promise=undefined;reject(Error('別のタブを閉じて再試行してください。'));};request.onsuccess=()=>{request.result.onversionchange=()=>{request.result.close();promise=undefined;};resolve(request.result);};});return promise;}
 export async function readArchive():Promise<Archive>{const db=await open();return new Promise((resolve,reject)=>{const r=db.transaction('journal','readonly').objectStore('journal').get('main');r.onsuccess=()=>{try{resolve(validateArchive(r.result??emptyArchive()));}catch{reject(Error('保存データの形式を確認できません。元データは変更していません。'));}};r.onerror=()=>reject(Error('保存された記録を読めません。'));});}
@@ -59,3 +59,5 @@ export async function prepareSync(state: SyncState, remote: Archive, headSha: st
 }
 
 export function updateRecord(original:RecordItem,next:RecordItem){return mutate(a=>replaceRecord(a,original,next));}
+
+export function deleteRecord(original:RecordItem){return mutate(a=>removeRecord(a,original));}

@@ -6,7 +6,7 @@ export function createSidebarSwipe() {
   return {
     cancel() { start = null; },
     start(point: SwipePoint, allowed: boolean) {
-      start = allowed && point.x >= 24 && point.x <= 72 ? point : null;
+      start = allowed && point.x >= 24 ? point : null;
     },
     move(point: SwipePoint) {
       if (!start) return;
@@ -22,3 +22,4 @@ export function createSidebarSwipe() {
     },
   };
 }
+

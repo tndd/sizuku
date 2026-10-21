@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import {themeBackground,themeBootstrap} from '../lib/browser-theme';
 
 // タブアイコンはデータURLで配信し、認証付きリソースの追加要求をなくす。
 export const metadata: Metadata = {
@@ -7,10 +8,10 @@ export const metadata: Metadata = {
  description:'日々の体調を、ひとことずつ。',
  icons:{
   icon:[{url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAG6ElEQVR4nO2XXWwcVxXH/+fcOzO7640dJ3YDRHlAUCrEl1AjFKoWJUVASd2oDWQJSFSoD4QPNVZ5aBCttOs2cqlQQQgJCaUSPACR1m3TJoEkFdSOFKSQplURdVoIKV9qlHYTu/bauzNz7z2Hh92kjuU4VHy8wJGu7mhm7jm/OWfuf84A/+tGb3WBqlKtBrrjBhSnWu6J4KLKsUk0azUoEel/AvIyGx9XCwCHx7LR536jOva4e2Th+X+zKY2Pq73ovF5XAwCH6umt479Q3feky544ovroPnf7wuvVcbXVcbVQvWqGr3iDqtLilFaryhs+OL/GmOR3GdNA0wfxseGUMBXEfOgrQzi7eM1SfhbakmlbuOj4vvzeNGj5dYkfqlSofXAs/16ywg5eaDrvjLFtJ96ujFbPzoXvE9nP3lP/W3F1+e3fsjGjPcUPElFerSqPjJD8UxnoBAeOPXq+XBro/3lUMkPcA/z59fzDCPG0ieUvc16kTeCMgNwAOZFIgTlXepe4rNC7Jpl0GZCncmwmnd/60ObexpUgeHHwsTHwi3VEpVV9+6OiGWo64Gwj/JqT+CWhMMRF1kxVHABHgCeCg4opkoq62wauSU7PNMLTPgdMwjf2lEqHvnNEe1Dr+F8WAGPgSoVCm7IflMrRxnkHpC4cOPXXV27dvJmyVKWQCpAT4AkITPAAAgEKQJSTHevJuVlzmw9ywCsQrzDXtwpuzwiRjI0tircYgCoUnn/cfaJUTr48k0HaIZw6/dpr23fuvDYHACEdb3uQMMETxEMhpAJDmnsQkTwDALVtcNn8ue0hhFMuh5RWRZ8f/a0bqlQoXK0E7DXszgSaa6A016/v2LG2NTEBU1Xl7Z9Jnm+mbk95wFoxhgMR1BguD5gobfk9938yPllV5doEzMiWta1A8jWyQqJQsaFW1842XWiX7YITj6WbyEYfcQBaeTj66W3JRL2uZtMm8lClalW5L+Cr56dkGpHeBaBPI52endYfv7dp76tWlUcAxSby9bqaysfo6O7j2dHIxhstm+v/9GL6cQBPXxEgkPmcjQyEAWXzM1WliYnuTiHSkU6pAWDXI4f14d5+DFxozDTuG1o5fcnJSGeaHARBlcwL6V4TYyPBwuV5ZVkAD9wgAsw7wXweniOyWq+r1utqJgdB72tAJwdBq9oww7fQFIApoKOAlQoEWCA4GyEgUryQPetyp7ZAxEY+umwJnOo6BCDzPuMkbnS3jSyhZB4AfnRSo7MHEJZ6uVDrTFSKG+rmMyJbMFbXLQsQiApBBYGIQkgjoqJWq+P2pwfdFgfelANvywmzEvNJF3Bwx3r6+5sZWARRA6o1ZfOHNBILq+RBVpJlAbzCBZXYxDZuZ1qu13XQFcN+k5gNgQBDQMRAMLgrzcK3R38Vfjg9x6OV26lZVWVMgE81xhTYhlWnYYffQ9no5MyN5YFem7dmlI26qwGcVfC1NiEgw/qWcbf29UYbzk0554nIMSgQ1BGgkelNVtI3V8Zyx+6jbtf9RE8BuCS1Y0B4+KWZ67gYj3rXlqhoWUJ2bnkA4Nk44Xc3W0Ed84OBMHD+jSDCFAUihK4CCgOCoHNNhKhkrzMRP7n7hH8GHPYGCpMch8QW7EYYvdvGvMq7li/0lilP3fFlAYRlzCm+kHtRRNE7RANyUbiu5HbkF1ADkCUCwzrnBAoU+6KbOTE3ey/gmBD3EHzWhsvm1Vg1UEdKeGwxwGVK+OqryaG5tns5KkaUB+cdFJ4A350DAcqdIQSAFbBgWOU0z0LWavsQUvVuXtrNWS+SqbHQQm8Jedp6mQdWHloWYHiYMlh+wCQgj87HppN6ghCgXQAYAEZBppNDsgAbNWRgTaRkrTJbtSYCsVFJygViSw8ME2XLAtTrar641e6dnnGHi32RDVAXujVX7gRTBpS000kYBS0YMAruHpsIAIkrD/bb1tT5wztXr9671LfgMoDJSaiqUlqK7pxrhzNRj4081CkDYjpP3gnUfXu6wZg7gdkocPGYguvpXxG152df0SS5U1Vp8k0pXxpgZISkVgMNb6ZGy7lPpU7OFPpsFKAerKKsl0pAVjvDKLg7G6swRoRZ/IqB/ij47Ey72bxluLe3UQNohK7SEV2E2FZXc+/W4pkLLb4py+RwabW1tmRZoAqjgYwojCobBbMocVBjJBAFTcpFXnFNv83T+SP51IWbdq1bd3pbvW6WCg4s0xVXVfniot3j/ksU0zco4g9w0u1+yINNAEdAVDCwRQOBA5H/vcB/956Bvp8s9vOWAACgWq1yrVZTItK7f/nHZE3/O4coxhayul5Z1horRY7RZouzJuEToLD/jUbp4Mj7Kb/Y//1X/pb+b/+K/QPUAdFb6aJIZAAAAABJRU5ErkJggg==',sizes:'32x32',type:'image/png'}],
-  apple:[{url:'/icons/apple-touch-icon-v9.png',sizes:'180x180',type:'image/png'}],
+  apple:[{url:'/icons/apple-touch-icon-v10.png',sizes:'180x180',type:'image/png'}],
  }
 };
 export const viewport:Viewport={width:'device-width',initialScale:1,interactiveWidget:'resizes-content'};
 export default function RootLayout({children}:{children:React.ReactNode}) {
- return <html lang="ja"><head><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/></head><body>{children}</body></html>;
+ return <html lang="ja" suppressHydrationWarning><head><meta name="theme-color" content={themeBackground.light} suppressHydrationWarning/><script dangerouslySetInnerHTML={{__html:themeBootstrap}}/><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/></head><body>{children}</body></html>;
 }

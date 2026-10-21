@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readTagCharts,renameChartTag,tagChartDays,formatTagChartValue} from '../lib/tag-charts.ts';
+import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue} from '../lib/tag-charts.ts';
 import {dateOf,localDateOf} from '../lib/model.ts';
 const row=(id,at,tags,quantities)=>({id,at,tags,quantities,note:'',rating:3});
 test('chart preferences preserve zero cards and default quantity; malformed/duplicate values are safe',()=>{
  assert.deepEqual(readTagCharts(null),[]);assert.deepEqual(readTagCharts('[]'),[]);assert.deepEqual(readTagCharts('{'),[]);
- assert.deepEqual(readTagCharts(JSON.stringify([{tag:'散歩'},{tag:'散歩',metric:'entries'},null,{tag:''},{tag:'睡眠',metric:'entries'}])),[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'entries'}]);
- const cards=[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'entries'}];
+ assert.deepEqual(readTagCharts(JSON.stringify([{tag:'散歩'},{tag:'散歩',metric:'entries'},null,{tag:''},{tag:'睡眠',metric:'quantity'}])),[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'quantity'}]);
+ const cards=[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'quantity'}];
  assert.deepEqual(readTagCharts(JSON.stringify(cards)),cards);
  assert.deepEqual(renameChartTag(cards,'散歩','朝の散歩'),[{tag:'朝の散歩',metric:'quantity'},cards[1]]);assert.equal(cards[0].tag,'散歩');
 });
@@ -33,4 +33,21 @@ test('display keeps tiny positive quantities distinct from zero and ordinary fra
  assert.equal(formatTagChartValue(0),'0');assert.equal(formatTagChartValue(1000.5),'1,000.5');
  assert.equal(formatTagChartValue(1e-7),'1E-7');assert.notEqual(formatTagChartValue(1e-300),'0');
  assert.equal(formatTagChartValue(0.1+0.2),'0.3');
+});
+
+test('reordering keeps card identity and metric, is immutable, and survives preference reload',()=>{
+ const cards=[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'quantity'},{tag:'仕事',metric:'quantity'}];
+ const moved=moveTagChart(cards,1,-1);
+ assert.deepEqual(moved,[cards[1],cards[0],cards[2]]);assert.equal(cards[0].tag,'散歩');
+ assert.deepEqual(readTagCharts(JSON.stringify(moved)),moved);
+ assert.deepEqual(moveTagChart(moved,0,1),cards);
+ for(const index of [-1,3,0.5,NaN])assert.equal(moveTagChart(cards,index,1),cards);
+ assert.equal(moveTagChart(cards,0,-1),cards);assert.equal(moveTagChart(cards,2,1),cards);
+ assert.deepEqual(moveTagChart([],0,1),[]);
+});
+
+test('legacy entry-count preferences normalize to quantity without losing order or zero-card choice',()=>{
+ const legacy=[{tag:'睡眠',metric:'entries'},{tag:'散歩',metric:'count'}];
+ assert.deepEqual(readTagCharts(JSON.stringify(legacy)),[{tag:'睡眠',metric:'quantity'},{tag:'散歩',metric:'quantity'}]);
+ assert.deepEqual(readTagCharts('[]'),[]);
 });
