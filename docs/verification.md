@@ -1,3 +1,12 @@
+# 採用透過ロゴへの切り替えと起動時フラッシュの修正（2026-10-21）
+
+- 今回添付された透過PNGを形・配色を変えずに採用。通常PWA 192/512px、Apple Touchは外形の実占有幅を約61%とし、従来の47.5%と75%のほぼ中間に調整。faviconの実占有幅は小型表示に合わせ約78%。
+- 同一素材を128px版として初期画面とサイドバーのdata URIに内包。サイドバーは32pxの画像枠で実図柄の高さ約20pxとなり、文字高さに合わせる。ウェルカム側のCSS枠は140pxを維持し、実図柄は約85pxへ縮小する。
+- Androidで正常動作しているmaskable設定（purpose、manifest id='/'、start_url='/'、白地での切り抜き方式）は維持。今回の正式採用ロゴをmaskable-512-v7.pngとして安全円に収まる約67%のサイズで更新し、元の配色へ統一。
+- 通常PWAのicon-192-v7.pngとicon-512-v7.png、Apple Touchのapple-touch-icon-v7.png、faviconのdata URIとfavicon.ico、透明SVGを更新し、元画像をlogo-master-approved.pngとして保持する。
+- 起動時のロゴの一瞬の点滅は、ready=falseの時点で空アーカイブを表示する !visible.length の条件に起因。空状態を ready && !visible.length で描画し、IndexedDB復元前の誤表示を抑止。SSR+hydration時にも読み込み後の記録が一度も空状態を描かないE2Eを追加。
+- PWA/WebAPKの自動更新はVercel全体認証によるSSOの制約が残る。認証を外したり記録・同期・タイムラインを変更したりしない。
+
 # 2026-10-21 PWAアイコンの視認性とサイドバーロゴ即時表示
 
 - 前回の図柄幅47.5%では小さく見えるため、採用済みの紫→青→シアンの輪郭・配色をそのまま使用し、通常192/512px・Apple用アイコンを図柄幅75%、favicon32/48pxを約85〜87%に拡大。Android maskableは図柄幅71%で安全円（半径40%）内に収め、四隅は白背景とする。

@@ -12,7 +12,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(manifest.id).toBe('/');
  expect(manifest.start_url).toBe('/');
  expect(manifest.icons.map((i:{src:string})=>i.src)).toEqual([
-  '/icons/icon-192-v6.png','/icons/icon-512-v6.png','/icons/maskable-512-v6.png'
+  '/icons/icon-192-v7.png','/icons/icon-512-v7.png','/icons/maskable-512-v7.png'
  ]);
  for(const icon of manifest.icons){
   const dims=await page.evaluate(async(src)=>{
@@ -40,7 +40,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(pixels.corner).toEqual([255,255,255,255]);
  expect(pixels.maxRadius).toBeLessThan(512*.4);
  await expect(page.locator('link[rel="apple-touch-icon"]'))
-  .toHaveAttribute('href','/icons/apple-touch-icon-v6.png');
+  .toHaveAttribute('href','/icons/apple-touch-icon-v7.png');
 });
 
 test('PWAマニフェストは認証付きで認識される',async({page,context,baseURL})=>{
@@ -62,13 +62,13 @@ test('PWAマニフェストは認証付きで認識される',async({page,contex
  await cdp.detach();
 });
 
-test('透過ロゴの図柄を75%まで拡大しfaviconとサイドバーを即時表示する',async({page})=>{
+test('採用透過ロゴを61%に調整しfaviconとサイドバーを即時表示する',async({page})=>{
  await page.goto('/');
  const srcs=[
-  '/icons/icon-512-v6.png',
-  '/icons/icon-192-v6.png',
-  '/icons/apple-touch-icon-v6.png',
-  '/icons/favicon-32-v6.png'
+  '/icons/icon-512-v7.png',
+  '/icons/icon-192-v7.png',
+  '/icons/apple-touch-icon-v7.png',
+  '/icons/favicon-32-v7.png'
  ];
  const metrics=await page.evaluate(async urls=>Promise.all(urls.map(async url=>{
   const image=new Image();image.src=url;await image.decode();
@@ -82,11 +82,11 @@ test('透過ロゴの図柄を75%まで拡大しfaviconとサイドバーを即�
   return {width,contentWidth:max-min+1,corner:data[3]};
  })),srcs);
  expect(metrics.map(x=>x.corner)).toEqual([0,0,0,0]);
- expect(metrics[0].contentWidth).toBeGreaterThanOrEqual(378);
- expect(metrics[0].contentWidth).toBeLessThanOrEqual(390);
- expect(metrics[1].contentWidth).toBeGreaterThanOrEqual(139);
- expect(metrics[1].contentWidth).toBeLessThanOrEqual(148);
- expect(metrics[3].contentWidth).toBeGreaterThanOrEqual(26);
+ expect(metrics[0].contentWidth).toBeGreaterThanOrEqual(310);
+ expect(metrics[0].contentWidth).toBeLessThanOrEqual(319);
+ expect(metrics[1].contentWidth).toBeGreaterThanOrEqual(114);
+ expect(metrics[1].contentWidth).toBeLessThanOrEqual(122);
+ expect(metrics[3].contentWidth).toBeGreaterThanOrEqual(24);
  // faviconは画像の追加通信なし。優先アイコンに巨大なSVGを選ばせない。
  const headFavicon=page.locator('link[rel="icon"][sizes="32x32"]');
  await expect(headFavicon).toHaveAttribute('href',/^data:image\/png;base64,/);
@@ -97,7 +97,7 @@ test('透過ロゴの図柄を75%まで拡大しfaviconとサイドバーを即�
  await page.getByRole('button',{name:'メニューを開く'}).click();
  const logo=page.locator('.sidebar .brand-mark');
  await expect(logo).toHaveAttribute('src',/^data:image\/png;base64,/);
- await expect(logo).toHaveCSS('width','60px');
+ await expect(logo).toHaveCSS('width','32px');
  const loaded=await logo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth===128);
  expect(loaded).toBe(true);
 });
