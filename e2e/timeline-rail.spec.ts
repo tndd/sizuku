@@ -5,20 +5,22 @@ async function navigate(page:import('@playwright/test').Page,label:string){
  await page.getByRole('navigation').getByRole('button',{name:label,exact:true}).click();
 }
 
-test('3時間以内の記録は3.5pxで接続し、色の遷移を中央に寄せても画面からはみ出さない',async({page})=>{
+test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄せても画面からはみ出さない',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/');await navigate(page,'設定');
  const rows=[
   ['2026-10-19T22:00:00+09:00',5,'夜の記録'],
   ['2026-10-19T23:30:00+09:00',2,'1時間半後'],
   ['2026-10-20T00:30:00+09:00',4,'日付をまたぐ'],
-  ['2026-10-20T04:00:01+09:00',1,'3時間超'],
+  ['2026-10-20T06:00:00+09:00',1,'5時間半後'],
+  ['2026-10-20T12:00:00+09:00',3,'6時間ちょうど'],
+  ['2026-10-20T18:00:01+09:00',5,'6時間を1秒超過'],
  ] as const;
  const records=rows.map(([at,rating,note],i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,at,rating,ratingExplicit:true,note,tags:[]}));
  await page.locator('input[type=file]').setInputFiles({name:'timeline.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'sizuku-v1',records,tags:[]}))});
  await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
- await navigate(page,'記録');await expect(page.locator('.journal-entry')).toHaveCount(4);
+ await navigate(page,'記録');await expect(page.locator('.journal-entry')).toHaveCount(6);
  const lines=page.locator('.journal-timeline-overlay line');
- await expect(lines).toHaveCount(2);
+ await expect(lines).toHaveCount(4);
  const measurements=await page.locator('.chat').evaluate(root=>{
   const svg=root.querySelector<SVGSVGElement>('svg.journal-timeline-overlay')!;
   const lines=[...svg.querySelectorAll('line')],gradients=[...svg.querySelectorAll('linearGradient')];
@@ -32,8 +34,8 @@ test('3時間以内の記録は3.5pxで接続し、色の遷移を中央に寄�
  });
  expect(measurements.width).toBeCloseTo(measurements.rootWidth,0);
  expect(measurements.bubbles).toEqual(rows.map(x=>x[2]));
- expect(measurements.lines.map(x=>x.width)).toEqual(['3.5','3.5']);
- for(let i=0;i<2;i++){
+ expect(measurements.lines.map(x=>x.width)).toEqual(['3.5','3.5','3.5','3.5']);
+ for(let i=0;i<4;i++){
   const line=measurements.lines[i];
   expect(line.units).toBe('userSpaceOnUse');
   expect(line.y1).toBeCloseTo(measurements.dots[i].y,0);
@@ -46,7 +48,7 @@ test('3時間以内の記録は3.5pxで接続し、色の遷移を中央に寄�
  await page.setViewportSize({width:320,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expect.poll(async()=>page.locator('.journal-timeline-overlay').evaluate(el=>Math.round(el.getBoundingClientRect().width))).toBe(276);
- await expect(lines).toHaveCount(2);
+ await expect(lines).toHaveCount(4);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/timeline-320.png'});
 });

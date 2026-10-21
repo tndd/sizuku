@@ -15,7 +15,7 @@ export default function JournalTimeline({records,container}:{records:RecordItem[
    const segments:Segment[]=[];
    for(let i=1;i<Math.min(markers.length,records.length);i++){
     const elapsed=Date.parse(records[i].at)-Date.parse(records[i-1].at);
-    if(!Number.isFinite(elapsed)||elapsed<0||elapsed>3*60*60*1000)continue;
+    if(!Number.isFinite(elapsed)||elapsed<0||elapsed>6*60*60*1000)continue;
     const a=markers[i-1].getBoundingClientRect(),b=markers[i].getBoundingClientRect();
     const y1=a.top+a.height/2-bounds.top,y2=b.top+b.height/2-bounds.top;
     if(y2<=y1)continue;
