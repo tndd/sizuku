@@ -3,6 +3,7 @@ import {test,expect} from '@playwright/test';
 async function navigate(page:import('@playwright/test').Page,label:string){
  await page.getByRole('button',{name:'メニューを開く'}).click();
  await page.getByRole('navigation').getByRole('button',{name:label,exact:true}).click();
+ await expect(page.locator('.sidebar-layer')).toHaveCount(0);
 }
 
 test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄せても画面からはみ出さない',async({page})=>{
@@ -81,6 +82,7 @@ test('initial records, remount, rail/plus alignment, date layering and smaller t
   });
   expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe('var(--bg)');
   expect(layout.bubbleLeft).toBeGreaterThan(layout.timeRight+4);expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:`test-results/timeline-gaps-${width}.png`,fullPage:true});
  }
  // Remount with existing records catches a child layout effect reading an unattached parent ref.
