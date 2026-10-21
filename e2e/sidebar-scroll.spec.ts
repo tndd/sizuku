@@ -1,7 +1,34 @@
 import {test,expect} from '@playwright/test';
-test('logo, navigation, records, and settings all move in the same sidebar scroll container',async({page})=>{
- await page.setViewportSize({width:390,height:500});await page.goto('/');await page.getByRole('button',{name:'デモを見てみる',exact:true}).click();await page.getByRole('button',{name:'メニューを開く'}).click();const sidebar=page.locator('.sidebar');await sidebar.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));await sidebar.evaluate(el=>el.scrollTop=0);
- const read=()=>sidebar.evaluate(el=>({top:el.scrollTop,logo:el.querySelector('.sidebar-top')!.getBoundingClientRect().top,nav:el.querySelector('.sidebar-nav-links')!.getBoundingClientRect().top,records:el.querySelector('.sidebar-records')!.getBoundingClientRect().top,settings:el.querySelector('.sidebar-settings')!.getBoundingClientRect().top,body:document.documentElement.scrollTop}));const before=await read();await page.screenshot({path:'test-results/sidebar-scroll-top.png'});
- await page.mouse.move(80,130);await page.mouse.wheel(0,320);await expect.poll(async()=>(await read()).top).toBeGreaterThan(200);const after=await read();for(const part of ['logo','nav','records','settings'] as const)expect(Math.abs((before[part]-after[part])-(after.top-before.top))).toBeLessThan(1);expect(after.body).toBe(before.body);await expect(page.locator('.sidebar-records')).toHaveCSS('overflow-y','visible');await expect(page.locator('.sidebar-settings')).toHaveCSS('position','static');
- await sidebar.evaluate(el=>el.scrollTop=el.scrollHeight);await expect(sidebar.getByRole('button',{name:'設定',exact:true})).toBeInViewport();await page.screenshot({path:'test-results/sidebar-scroll-bottom.png'});await sidebar.getByRole('button',{name:'設定',exact:true}).click();await expect(page.getByRole('heading',{name:'あなたのしずく'})).toBeVisible();
-});
+
+for (const viewport of [{width:390,height:500},{width:320,height:480}]) {
+ test('設定ボタンは常に表示され、記録一覧だけがスクロールする '+viewport.width+'px',async({page})=>{
+  await page.setViewportSize(viewport);
+  await page.goto('/');
+  await page.getByRole('button',{name:'デモを見てみる',exact:true}).click();
+  await page.getByRole('button',{name:'メニューを開く'}).click();
+  const sidebar=page.locator('.sidebar');
+  await sidebar.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  const records=sidebar.locator('.sidebar-records');
+  const nav=sidebar.locator('.sidebar-nav-links');
+  const button=sidebar.getByRole('button',{name:'設定',exact:true});
+  await expect(button).toBeInViewport();
+  await expect(records).toHaveCSS('overflow-y','auto');
+  await expect(sidebar).toHaveCSS('overflow-y','hidden');
+  const startButton=await button.boundingBox();
+  const startNav=await nav.boundingBox();
+  const initialScroll=await records.evaluate(el=>el.scrollTop);
+  const scrollMetrics=await records.evaluate(el=>({height:el.clientHeight,total:el.scrollHeight}));
+  expect(scrollMetrics.total).toBeGreaterThan(scrollMetrics.height+100);
+  await page.screenshot({path:'test-results/sidebar-fixed-settings-'+viewport.width+'-top.png'});
+  await records.evaluate(el=>el.scrollTop=el.scrollHeight);
+  await expect.poll(async()=>records.evaluate(el=>el.scrollTop)).toBeGreaterThan(initialScroll+100);
+  const endButton=await button.boundingBox();
+  const endNav=await nav.boundingBox();
+  expect(Math.abs(endButton!.y-startButton!.y)).toBeLessThan(1);
+  expect(Math.abs(endNav!.y-startNav!.y)).toBeLessThan(1);
+  await expect(button).toBeInViewport();
+  await page.screenshot({path:'test-results/sidebar-fixed-settings-'+viewport.width+'-bottom.png'});
+  await button.click();
+  await expect(page.getByRole('heading',{name:'あなたのしずく'})).toBeVisible();
+ });
+}
