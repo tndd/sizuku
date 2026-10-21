@@ -1,11 +1,11 @@
-import type {RecordItem} from './model.ts';
+import {recordRating,type RecordItem} from './model.ts';
 import {shiftDay} from './journal.ts';
 
 export function ratingRange(rows: Pick<RecordItem, 'rating' | 'ratingExplicit'>[]) {
  let min = 5, max = 1, count = 0;
  for (const row of rows) {
-  if (!row.ratingExplicit) continue;
-  min = Math.min(min, row.rating); max = Math.max(max, row.rating); count++;
+  const value=recordRating(row);
+  min = Math.min(min, value); max = Math.max(max, value); count++;
  }
  return count ? {min, max, count} : null;
 }

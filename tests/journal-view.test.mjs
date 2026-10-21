@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {ratingRange,rangeMark,sidebarGroups,dayLabel} from '../lib/journal-view.ts';
 import {lightRatingColors} from '../lib/appearance.ts';
 const row=(rating,ratingExplicit=true)=>({rating,ratingExplicit});
-test('range excludes unrated records and distinguishes absence from neutral',()=>{
- assert.equal(ratingRange([row(3,false)]),null);
- assert.deepEqual(ratingRange([row(3),row(3),row(1,false)]),{min:3,max:3,count:2});
+test('range counts every post and treats legacy unset flags as neutral 3',()=>{
+ assert.deepEqual(ratingRange([row(3,false)]),{min:3,max:3,count:1});
+ assert.deepEqual(ratingRange([row(3),row(3),row(1,false)]),{min:3,max:3,count:3});
+ assert.equal(ratingRange([]),null);
  assert.deepEqual(ratingRange([row(1),row(5),row(5)]),{min:1,max:5,count:3});
 });
 test('range caps stay on the score positions and collapse to an 11px circle',()=>{

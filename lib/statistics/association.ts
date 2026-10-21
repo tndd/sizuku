@@ -7,6 +7,7 @@
  * Fixed 14-calendar-day cluster bootstrap re-fits those strata each draw.
  * Its pointwise percentile range is approximate, not simultaneous coverage.
  */
+// ratingExplicit は既存アーカイブとの互換性のためだけに残す。
 export interface AssociationRecord {
   id: string; at: string; rating: number; ratingExplicit: boolean; tags: string[];
   quantities?: Record<string, number>;
@@ -30,7 +31,7 @@ export interface AssociationResult {
     matchedComparisonDays: number; effectiveDays: number; missingRatingDays: number;
     missingBaselineDays: number; coverage: number; blocks: number;
     recordedDays: number; calendarDays: number; missingCalendarDays: number;
-    explicitRatings: number; unconfirmedRatings: number; duplicateRecords: number;
+    ratedRecords: number; invalidRatings: number; duplicateRecords: number;
     invalidRecords: number; overlapStrata: number; bootstrapSuccessful: number;
     firstHalfEstimatePp: number | null; secondHalfEstimatePp: number | null;
     ordinalCounts: number[]; observedTagPp: number | null; observedComparisonPp: number | null;
@@ -42,7 +43,7 @@ export interface AssociationResult {
 }
 interface Day { key: string; epoch: number; tags: Set<string>; ratings: number[]; outcome: number | null; baseline: number | null; stratum: string }
 const DAY = 86_400_000;
-const VERSION = 'recorded-day-matched-v1';
+const VERSION = 'recorded-day-matched-v2-default-neutral';
 const MAX_CALENDAR_DAYS = 3660;
 function validCalendarDate(at: string): boolean {
   const m=/^(\d{4})-(\d{2})-(\d{2})T/.exec(at);
@@ -79,7 +80,7 @@ export function analyzeTagAssociations(records: readonly AssociationRecord[], ta
   // Invalid timezone is an explicit caller error, never silently converted to JST.
   const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:options.timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
   const dateKey=(at:number)=>{const p=formatter.formatToParts(at);const get=(type:string)=>p.find(v=>v.type===type)!.value;return `${get('year')}-${get('month')}-${get('day')}`;};
-  let duplicates=0,invalid=0,explicit=0,unconfirmed=0;
+  let duplicates=0,invalid=0,rated=0,invalidRatings=0;
   const seen=new Map<string,string>();const grouped=new Map<string,Day>();const canonical:string[]=[];
   for(const r of records) {
     const serial=JSON.stringify([r.at,r.rating,r.ratingExplicit,[...r.tags].sort()]);
@@ -87,12 +88,13 @@ export function analyzeTagAssociations(records: readonly AssociationRecord[], ta
     seen.set(r.id,serial);
     const at=Date.parse(r.at);
     if(!Number.isFinite(at)||!validCalendarDate(r.at)||!/(Z|[+-]\d\d:\d\d)$/.test(r.at)){invalid++;continue;}
+    const score=r.ratingExplicit?r.rating:3;
     canonical.push(`${r.id}:${serial}`);
     const key=dateKey(at),epoch=Date.parse(key+'T00:00:00Z')/DAY;
     const d=grouped.get(key)??{key,epoch,tags:new Set<string>(),ratings:[],outcome:null,baseline:null,stratum:''};
     for(const tag of r.tags)d.tags.add(tag);
-    if(r.ratingExplicit&&Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5){d.ratings.push(r.rating);explicit++;}
-    else unconfirmed++;
+    if(Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5){d.ratings.push(score);rated++;}
+    else invalidRatings++;
     grouped.set(key,d);
   }
   const days=[...grouped.values()].sort((a,b)=>a.epoch-b.epoch);
@@ -122,7 +124,7 @@ export function analyzeTagAssociations(records: readonly AssociationRecord[], ta
       diagnostics:{tagDays:tagged.length,comparisonDays:days.length-tagged.length,matchedTagDays:point.n1,matchedComparisonDays:point.n0,
       effectiveDays:2*point.weight,missingRatingDays:days.filter(d=>d.outcome===null).length,
       missingBaselineDays:days.filter(d=>d.baseline===null).length,coverage:days.length?matchedEpochs.size/days.length:0,blocks,
-      recordedDays:days.length,calendarDays,missingCalendarDays:calendarDays-days.length,explicitRatings:explicit,unconfirmedRatings:unconfirmed,
+      recordedDays:days.length,calendarDays,missingCalendarDays:calendarDays-days.length,ratedRecords:rated,invalidRatings,
       duplicateRecords:duplicates,invalidRecords:invalid,overlapStrata:point.keys.length,bootstrapSuccessful:0,
       firstHalfEstimatePp:null,secondHalfEstimatePp:null,ordinalCounts:[...ordinalCounts],observedTagPp:observed(tagged),observedComparisonPp:observed(days.filter(d=>!d.tags.has(tag)))},
       modelVersion:VERSION,dataRevision:revision,targetWindow:'same_calendar_day',comparisonPopulationId:null};

@@ -10,9 +10,9 @@ Production starts with the real local archive; demo requires an explicit click. 
 
 - Window: 2024-10-19 through 2026-10-18, inclusive
 - 2,037 records; 662 recorded dates; 68 entirely missing dates
-- 1,558 explicit ratings: 81 at level 1, 299 at 2, 573 at 3, 497 at 4, 108 at 5
-- 479 unrated records, whose stored placeholder 3 is excluded from rating statistics
-- 91 all-unrated days, including 63 with no comments
+- 2,037 effective ratings: 81 at level 1, 299 at 2, 1,052 at 3, 497 at 4, 108 at 5
+- 479 legacy `ratingExplicit=false` fixtures count as normal 3 in UI and analytics; the legacy flag remains solely for archival compatibility
+- 91 days contain only legacy-default 3 records, including 63 with no comments
 - Medication: 64 records, quantity 77; sleep: 662 records, 4,345 hours; walk: 136 records, 164 km
 - Rare tags: travel 2; clinic 3 confined to a short window; stretch 4 introduced in the latest 21 days
 
@@ -21,8 +21,8 @@ Production starts with the real local archive; demo requires an explicit click. 
 | Generated situation | Intended check | Interpretation limit |
 | --- | --- | --- |
 | Five levels, 1–5 posts per day | Count-weighted distributions agree with independent counts | Not an average of daily percentages |
-| Empty days and unrated days | Distinguish no record, no rating, and a genuine neutral rating | Missing ratings are not filled with 3 |
-| Local low-state missingness | Loss of outcomes/baselines is visible in eligibility diagnostics | Missingness is not assumed random |
+| Empty days and legacy-default days | Only a day with no posts is empty; saved legacy defaults count as neutral 3 | Existing archive flags are retained without treating a post as unrated |
+| Local low-state default-value scenario | Historical default events are interpreted as neutral scores | Synthetic default 3 is not evidence of medical recovery or intervention benefit |
 | Low morning state, noon medication, later variable state | Preserve temporal order and avoid interpreting medication as the cause of prior low state | No medication efficacy ground truth is claimed |
 | Independent music assignment | No treatment term is inserted by the generator | Finite-sample association need not equal exactly zero |
 | Rare/recent/local-window tags | Insufficient comparable observations remain unevaluable | More total data does not fix a local lack of support |

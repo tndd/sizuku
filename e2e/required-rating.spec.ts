@@ -1,10 +1,60 @@
 import {test,expect} from '@playwright/test';
 test.use({hasTouch:true});
-test('new records require a five-step rating and editing never offers an unselected option',async({page})=>{
- await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.fill('体調を必ず選ぶ');await page.getByRole('button',{name:'記録を送信',exact:true}).tap();await expect(page.locator('.journal-entry')).toHaveCount(0);await expect(page.getByRole('status').filter({hasText:'体調を選んでから'})).toBeVisible();const slider=page.getByRole('slider',{name:'体調',exact:true});await expect(slider).toBeFocused();
- for(const [i,label] of ['最悪','低め','ふつう','良い','最高'].entries()){await slider.fill(String(i+1));await expect(slider).toHaveAttribute('aria-valuetext',label);}
- await page.getByRole('button',{name:'体調の選択を閉じる',exact:true}).tap();await page.getByRole('button',{name:'記録を送信',exact:true}).tap();await expect(page.locator('.journal-entry')).toHaveCount(1);await page.reload();await expect(page.locator('.journal-entry .sr-only')).toHaveText('最高');await page.locator('.journal-entry').getByRole('button',{name:'この記録を編集'}).tap();const select=page.getByRole('combobox',{name:'編集する体調'});await expect(select.locator('option')).toHaveText(['最悪','低め','ふつう','良い','最高']);await expect(select).toHaveValue('5');await select.selectOption('1');await page.getByRole('button',{name:'変更を保存',exact:true}).tap();await expect(page.getByRole('dialog',{name:'記録を編集'})).toHaveCount(0);await page.reload();await expect(page.locator('.journal-entry .sr-only')).toHaveText('最悪');
- await input.fill('次の投稿は再選択');await input.press('Enter');await expect(page.locator('.journal-entry')).toHaveCount(1);await expect(page.getByRole('slider',{name:'体調',exact:true})).toBeVisible();await expect(page.locator('.gauge-needle path')).toHaveAttribute('d',/Z$/);await page.screenshot({path:'test-results/rating-required.png'});
+test('体調を操作しなくても通常投稿と体調だけの投稿はふつう3になる',async({page})=>{
+ await page.goto('/');
+ const input=page.getByRole('textbox',{name:'記録するひとこと'}),send=page.getByRole('button',{name:'記録を送信',exact:true});
+ await expect(send).toBeEnabled();
+ await input.fill('そのまま記録');
+ await send.tap();
+ const entry=page.locator('.journal-entry').first();
+ await expect(entry.locator('.sr-only')).toHaveText('ふつう');
+ await expect(entry.locator('.timeline-dot')).toHaveCSS('background-color','rgb(225, 225, 225)');
+ await expect(entry.locator('.bubble')).toHaveCSS('background-color','rgb(238, 238, 238)');
+ await page.reload();
+ await expect(entry.locator('.sr-only')).toHaveText('ふつう');
+ await entry.getByRole('button',{name:'この記録を編集'}).tap();
+ const select=page.getByRole('combobox',{name:'編集する体調'});
+ await expect(select.locator('option')).toHaveText(['最悪','低め','ふつう','良い','最高']);
+ await expect(select).toHaveValue('3');
+ await select.selectOption('1');
+ await page.getByRole('button',{name:'変更を保存',exact:true}).tap();
+ await page.reload();
+ await expect(entry.locator('.sr-only')).toHaveText('最悪');
+ await expect(send).toBeEnabled();
+ await send.tap();
+ await expect(page.locator('.journal-entry')).toHaveCount(2);
+ await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');
+ await expect(page.locator('.entry-rating-bar')).toHaveCSS('background-color','rgb(225, 225, 225)');
+ await page.reload();
+ await expect(page.locator('.journal-entry')).toHaveCount(2);
+ await page.screenshot({path:'test-results/rating-default-neutral.png'});
+});
+test('古い未選択フラグも一貫してふつう3と描画・検索・集計する',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-10-21T12:00:00+09:00'));
+ await page.goto('/');
+ async function nav(label:string){
+  await page.getByRole('button',{name:'メニューを開く'}).click();
+  await page.getByRole('navigation').getByRole('button',{name:label,exact:true}).click();
+ }
+ await nav('設定');
+ const records=[
+  {id:'00000000-0000-4000-8000-000000000081',at:'2026-10-19T10:00:00+09:00',rating:3,ratingExplicit:false,note:'古い本文',tags:[]},
+  {id:'00000000-0000-4000-8000-000000000082',at:'2026-10-19T11:00:00+09:00',rating:5,ratingExplicit:false,note:'',tags:[]}
+ ];
+ await page.locator('input[type=file]').setInputFiles({name:'legacy-neutral.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'sizuku-v1',records,tags:[]}))});
+ await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
+ await nav('記録');
+ await expect(page.locator('.timeline-dot')).toHaveCount(2);
+ for(const dot of await page.locator('.timeline-dot').all())await expect(dot).toHaveCSS('background-color','rgb(225, 225, 225)');
+ await expect(page.locator('.journal-timeline-overlay line')).toHaveCount(1);
+ await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');
+ await nav('検索');
+ await expect(page.locator('.search-result-meta').first()).toContainText('ふつう');
+ await expect(page.getByText('未選択',{exact:true})).toHaveCount(0);
+ await nav('カレンダー');
+ const day=page.getByRole('button',{name:'2026-10-19 · 評価3のみ · 2件'});
+ await expect(day.locator('.range-circle')).toBeVisible();
+ await page.screenshot({path:'test-results/rating-legacy-neutral.png'});
 });
 test('keyboard follows delayed Android viewport changes, reopens, and does not mistake zoom for a keyboard',async({page})=>{
  await page.goto('/');await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content',/interactive-widget=resizes-content/);const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await input.fill('Androidの下書き');

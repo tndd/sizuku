@@ -7,12 +7,12 @@ import {mergeSyncedArchive,ArchiveConflict} from '../lib/sync-merge.ts';
 globalThis.indexedDB=indexedDB;
 const original={id:'00000000-0000-4000-8000-000000000061',at:'2026-10-19T10:00:00+09:00',rating:3,ratingExplicit:false,note:'編集前',tags:['散歩'],quantities:{散歩:2}};
 const base={...emptyArchive(),records:[original]};
-test('editing preserves identity, time and unrelated data; stale or empty edits cannot overwrite',()=>{
+test('editing preserves identity and allows neutral-only edits while rejecting stale changes',()=>{
  const edited={...original,note:'編集後',rating:5,ratingExplicit:true,tags:['散歩','読書'],quantities:{散歩:2,読書:1.5}};
  const result=replaceRecord(base,original,edited);assert.deepEqual(result.records,[edited]);assert.equal(base.records[0].note,'編集前');
  assert.throws(()=>replaceRecord(result,original,{...edited,note:'古い画面'}),/別の操作/);
  assert.throws(()=>replaceRecord(base,original,{...original,at:'2026-10-20T10:00:00+09:00'}),/日時/);
- assert.throws(()=>replaceRecord(base,original,{...original,note:'',tags:[],quantities:{}}),/いずれか/);
+ const neutralOnly=replaceRecord(base,original,{...original,note:'',tags:[],quantities:{},ratingExplicit:true});assert.equal(neutralOnly.records[0].rating,3);
  assert.throws(()=>replaceRecord(base,original,{...original,quantities:{散歩:NaN}}));
 });
 test('local edits survive three-way sync; simultaneous divergent edits require resolution',()=>{
