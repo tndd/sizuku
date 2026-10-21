@@ -11,6 +11,7 @@ import ImportedHistory from './ImportedHistory';
 import {localTodayKey} from '../lib/demo';
 import {TagPicker,TagManager} from './TagControls';
 import JournalEntry from './JournalEntry';
+import JournalTimeline from './JournalTimeline';
 import JournalEditor from './JournalEditor';
 import JournalSearch from './JournalSearch';
 import JournalComposer from './JournalComposer';
@@ -23,6 +24,7 @@ export default function Journal(){
  const [syncRevision,setSyncRevision]=useState(0),[syncMessage,setSyncMessage]=useState('');
  const [quantities,setQuantities]=useState<Record<string,number>>({}),[tagMetric,setTagMetric]=useState<'entries'|'quantity'>('entries');
  const menuTrigger=useRef<HTMLButtonElement>(null),drawer=useRef<HTMLDivElement>(null);
+ const timelineRef=useRef<HTMLElement>(null);
  const [sidebarPresent,setSidebarPresent]=useState(false),[query,setQuery]=useState(''),[searchTag,setSearchTag]=useState(''),[returnToSearch,setReturnToSearch]=useState(false),[focusedRecord,setFocusedRecord]=useState('');
  useEffect(()=>{if(sidebar){setSidebarPresent(true);return;}const timer=setTimeout(()=>setSidebarPresent(false),380);return()=>clearTimeout(timer);},[sidebar]);
  useEffect(()=>{if(sidebar&&sidebarPresent)drawer.current?.querySelector<HTMLButtonElement>('nav button')?.focus();},[sidebar,sidebarPresent]);
@@ -69,7 +71,7 @@ export default function Journal(){
  {error&&<div role="alert" className="error">{error}</div>}
  {notice&&<div role="status" className="notice">{notice}</div>}
  <main inert={sidebar||picker||!!details}>
- {screen==='記録'&&<section className="chat">
+ {screen==='記録'&&<section className="chat" ref={timelineRef}><JournalTimeline records={visible} container={timelineRef}/>
  {returnToSearch&&<button className="search-back" onClick={()=>{setReturnToSearch(false);navigate('検索');}}>‹ 検索結果に戻る</button>}
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {!visible.length&&<div className="welcome"><img className="drop" src="/icons/icon-512.png?v=3" alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
