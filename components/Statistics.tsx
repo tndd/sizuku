@@ -17,7 +17,7 @@ export default function Statistics({archive,demo}:{archive:Archive;demo:boolean}
  return <section className="statistics"><div className="section-heading"><h2>タグと体調の関連</h2><span className="pill">{info?.calendarDays}日間</span></div>
  <p className="association-notice">タグを記録した日と、記録しなかった日の比較です。行動・薬の効果や因果関係、良し悪しの順位ではありません。</p>
  <label className="small" htmlFor="association-method">集計方式</label><select id="association-method" className="method" value="matched" disabled><option value="matched">前日の体調・曜日・季節を揃えた比較</option></select>
- <p className="small">評価4・5の割合の差（ポイント）。1日を1単位として集計。{info?.recordedDays}記録日／{info?.missingCalendarDays}欠損日、評価未記録{info?.unconfirmedRatings}件。</p>
+ <p className="small">評価4・5の割合の差（ポイント）。1日を1単位として集計。{info?.recordedDays}記録日／{info?.missingCalendarDays}欠損日。</p>
  <label className="small" htmlFor="association-sort">表示順</label><select id="association-sort" value={order} onChange={e=>setOrder(e.target.value)}><option value="tags">タグ順</option><option value="days">タグ記録日数の多い順</option><option value="estimate">推定差の大きい順（探索用）</option></select>
  <p className="footnote">並べ替えは表示上の整理です。タグごとに比較できる日が異なるため、順位は付けません。灰色は不確実な推定です。未記録は「していない」の確認ではありません。</p>
  {displayed.map(row=><details className="association-row" key={row.tag} data-tag={row.tag} data-status={row.status}><summary><span className="association-name">{row.tag}</span><span>{row.status==='not_estimable'?'評価できません':row.status==='uncertain'?'不確実':`${number(row.estimatePp!)} pt`}</span>

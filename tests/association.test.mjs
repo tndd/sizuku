@@ -17,12 +17,14 @@ function synthetic(seed, shift=0) {
   }
   return rows;
 }
-test('empty, unmeasured default 3 and missing days are never neutral measurements',()=>{
+test('empty days are absent while legacy default 3 posts count as neutral observations',()=>{
   assert.equal(run([])[0].reasonCodes[0],'no_records');
   const r=run([row(1,day(0),3,['tag'],false),row(2,day(2),3,[],false)])[0];
-  assert.equal(r.estimatePp,null);assert.equal(r.diagnostics.explicitRatings,0);
-  assert.deepEqual(r.diagnostics.ordinalCounts,[0,0,0,0,0]);assert.equal(r.diagnostics.missingCalendarDays,1);
-  assert.equal(r.diagnostics.observedTagPp,null);
+  assert.equal(r.estimatePp,null);assert.equal(r.diagnostics.ratedRecords,2);
+  assert.deepEqual(r.diagnostics.ordinalCounts,[0,0,2,0,0]);assert.equal(r.diagnostics.missingCalendarDays,1);
+  assert.equal(r.diagnostics.observedTagPp,0);
+  const legacy=run([row(1,day(0),5,['tag'],false)])[0];
+  assert.deepEqual(legacy.diagnostics.ordinalCounts,[0,0,1,0,0]);
 });
 test('deduplicate events, reject conflicting IDs, ignore quantities in association',()=>{
   const records=synthetic(44,1);const a=run(records)[0];

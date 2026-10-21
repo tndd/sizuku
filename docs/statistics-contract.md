@@ -1,8 +1,16 @@
+# 2026-10-21 仕様更新：投稿時の体調は常に1〜5
+
+- 体調操作なしの投稿（本文・タグ・評価のみを含む）は評価3「ふつう」とする。保存済みの旧 `ratingExplicit=false` 記録も、表示・日別評価・分布・タグ関連分析では評価3として扱う。
+- 記録のない日は引き続き記録なし。旧フラグはJSONおよび同期の互換性維持のために残すだけで、評価の欠損状態を意味しない。既存の生データを一括書換えしない。
+- `recorded-day-matched-v2-default-neutral` はこの入力契約による再集計版。以下の2026-10-18記述のうち「未確認評価を除外」「初期3を観測としない」は廃止し、因果推定・服薬評価の保留条件は維持する。
+
+---
+
 # 2026-10-18 implementation update
 
 The implementation now provides recorded-day descriptive associations in `lib/statistics/association.ts`. See `statistics-validation.md` for tested scenarios and limitations. This supersedes the historical “not implemented” UI state below. It does not implement causal effects, confirmed non-exposure, within-day intervention timing, next-day effects, or an Elo-style ranking. Those remain deliberately unavailable.
 
-Production uses only the real archive, with its existing Tokyo date semantics. Explicit demo/Preview uses 730 rolling device-local days and never persists into the real archive. Missing/unconfirmed ratings are excluded, never imputed as neutral; the earlier draft's suggestion to include default 3 is not the implemented contract. A previous-day ordinal/weekday/calendar-quarter matched recorded-day comparison and 14-day block bootstrap provide exploratory estimates with sample/overlap diagnostics. Medication and medication-unit tags are withheld. No exact cross-tag ranking is displayed.
+Production uses only the real archive, with its existing Tokyo date semantics. Explicit demo/Preview uses 730 rolling device-local days and never persists into the real archive. この段落の「未確認評価を除外する」という旧仕様は2026-10-21に廃止。投稿時の既定値3は常に集計対象。何も投稿されていない日を3へ補完しない。 A previous-day ordinal/weekday/calendar-quarter matched recorded-day comparison and 14-day block bootstrap provide exploratory estimates with sample/overlap diagnostics. Medication and medication-unit tags are withheld. No exact cross-tag ranking is displayed.
 
 ---
 
@@ -20,7 +28,7 @@ Production uses only the real archive, with its existing Tokyo date semantics. E
 ## 2. 初版で確実に計算する記述統計
 
 - 共通のアカウント時刻帯で14暦日を列挙。日時不明の記録を今日へ割り当てない。端末のローカル時刻帯変更で集計日を変えない。
-- 14日の各日について保存された有効な整数評価1〜5の件数c1..c5、分母N、未確認評価数を集計。未確認の初期値3も保存値の分布には含め、その旨を表示する。欠損・不正値は3に補完しない。
+- 14日の各日について有効な整数評価1〜5の件数c1..c5と分母Nを集計。旧形式のフラグfalseは保存時に未選択でも評価3として扱うが、記録自体がない日は補完しない。不正な整数・日時を黙って補完しない。
 - N>0: pi=100*ci/N。発散積み上げは中心から上にp3/2,p4,p5、下にp3/2,p2,p1。各側を独立に100%へ再正規化しない。全体の合計は100%。3の分割は描画だけで、件数を二重加算しない。
 - N=0: 分母0、割合null、バーなし。「記録なし」。空の日を中立3として扱わない。
 - 14日全体の割合も表示するなら、日ごとの割合平均ではなく、14日間の全記録件数で重み付けする。
@@ -29,8 +37,8 @@ Production uses only the real archive, with its existing Tokyo date semantics. E
 
 ## 3. 分析のために保存する最小メタデータ
 
-- ratingValue（現状維持）、ratingOrigin: explicit/default/legacy_unknown、ratingObservedAt（不明ならnull）、createdAt。
-- 初期値3のままでも本人が評価を選択・明示確定したらexplicit。保存ボタン押下だけでは確定扱いにしない。毎回の評価入力を強制しない。旧記録を推測でexplicitへ移行しない。
+- 現行保存形式は `rating`（1〜5）と互換フラグ `ratingExplicit`。新しい投稿は常に `ratingExplicit=true` で、未操作なら `rating=3` とする。
+- 旧記録の `ratingExplicit=false` は保存データの互換性のため保持し、集計においては `rating=3` と解釈する。旧フラグだけを理由に記録を除外せず、異なる端末にある過去のデータも一括変換しない。
 - イベント発生時刻と記録保存時刻を別扱い。薬と評価が同じ投稿でも、評価が服薬前とは限らない。
 - 任意の事前/事後ラベルと対象イベントID。服用/未服用確認は対象タグと対象時間範囲を持つ三値（あり/なし確認済み/不明）。タグ不在から「なし確認済み」を生成しない。
 
@@ -74,7 +82,7 @@ status:
 3. [3,3,3]: N=3、中央の上50%/下50%。低調/好調の件数は各0。
 4. [5]: 上100%/下0%。[1]: 上0%/下100%。中心の配置でクリップしない。
 5. 1日目[5]、2日目[1,1,1]: 期間割合は5が25%、1が75%（50/50にしない）。
-6. default3が100件: 分布は3が100%。確認済みbaselineは0件、薬評価はbaseline_unconfirmed。
+6. 既定3の投稿が100件: 分布は3が100%。日別集計にも100件を加算する。ただし薬など状態反応性タグの効果は引き続き保留。
 7. 服薬とrating=1が同一投稿・前後不明: timing_unknown、赤棒なし。
 8. 全服薬前rating=1、タグなし日のrating=4、未服用確認なし: exposure_unknownまたはno_comparable_unexposed、低評価判定なし。
 9. 明示服薬ありはbaseline=1のみ、明示未服薬はbaseline=5のみ: no_overlap。件数を100倍にしても判定可能にしない。

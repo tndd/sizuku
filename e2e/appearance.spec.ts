@@ -25,12 +25,12 @@ test('approved light/dark colours apply by role and theme persists from settings
  await page.screenshot({path:'test-results/appearance-calendar-dark.png',fullPage:true});
  await navigate(page,'設定');await page.getByRole('button',{name:'端末に合わせる',exact:true}).click();await page.emulateMedia({colorScheme:'light'});await expect(page.locator('html')).toHaveAttribute('data-theme','light');await page.emulateMedia({colorScheme:'dark'});await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
 });
-test('range graph keeps a neutral-only day circular and no-rating day empty',async({page})=>{
+test('range graph includes legacy neutral posts and leaves genuinely empty days blank',async({page})=>{
  await seed(page);await navigate(page,'カレンダー');
  const neutral=page.getByRole('button',{name:'2026-10-20 · 評価3のみ · 2件'});await expect(neutral.locator('.range-circle')).toBeVisible();
  const box=(await neutral.locator('.range-mark').boundingBox())!;expect(box.width).toBe(11);expect(box.height).toBe(11);
  const spread=page.getByRole('button',{name:'2026-10-19 · 評価1〜5 · 2件'});expect((await spread.locator('.range-mark').boundingBox())!.height).toBe(91);
- await expect(page.getByRole('button',{name:'2026-10-18 · 評価の記録なし'}).locator('.range-mark')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'2026-10-18 · 評価3のみ · 1件'}).locator('.range-circle')).toBeVisible();
  await spread.click();await expect(page.locator('.range-detail')).toContainText('評価1〜5 · 2件');
  await page.setViewportSize({width:320,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/appearance-calendar-320.png',fullPage:true});

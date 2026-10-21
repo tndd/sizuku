@@ -9,6 +9,8 @@ export const ratingLabels=['最悪','低め','ふつう','良い','最高'];
 export const initialTags=['日常','散歩','読書','休憩','仕事','食事','睡眠','服薬'];
 export const RecordSchema=z.object({id:z.string().uuid(),at:z.string().datetime({offset:true}),rating:z.number().int().min(1).max(5),ratingExplicit:z.boolean(),note:z.string().max(4000),tags:z.array(z.string().min(1).max(30)).max(20),quantities:z.record(z.string().min(1).max(30),z.number().finite().positive().max(1000000)).optional()}).strict().refine(r=>Object.keys(r.quantities??{}).every(tag=>r.tags.includes(tag)),'数量は選択したタグにだけ設定できます');
 export type RecordItem=z.infer<typeof RecordSchema>;
+// 旧データの ratingExplicit=false は保存形式の互換フラグ。画面上の評価は常に3（ふつう）。
+export const recordRating=(record:Pick<RecordItem,'rating'|'ratingExplicit'>)=>record.ratingExplicit?record.rating:3;
 export const ArchiveSchema=z.object({format:z.literal('sizuku-v1'),records:z.array(RecordSchema).max(100000),tags:z.array(z.string().min(1).max(30)).max(1000),catalog:catalogSchema.optional(),sitesArchives:z.array(sitesArchiveSchema).max(20).optional()}).strict();
 export type Archive=z.infer<typeof ArchiveSchema>;
 export function validateArchive(value:unknown):Archive{const a=ArchiveSchema.parse(value);if(new TextEncoder().encode(JSON.stringify(a,null,2)).byteLength>16*1024*1024)throw Error('保存領域の上限16MBを超えます。元の記録は保持しました。');return a;}
@@ -16,8 +18,8 @@ export const emptyArchive=():Archive=>({format:'sizuku-v1',records:[],tags:[...i
 export const dateOf=(record:RecordItem)=>todayKey(new Date(record.at));
 export const localDateOf=(record:RecordItem)=>localTodayKey(new Date(record.at));
 export function dayRecords(records:RecordItem[],date:string,local=false){return records.filter(r=>(local?localDateOf(r):dateOf(r))===date).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));}
-export function distribution(records:RecordItem[]){records=records.filter(r=>r.ratingExplicit);const bins=[1,2,3,4,5].map(s=>records.filter(r=>r.rating===s).length),n=records.length;return {bins,n,shares:bins.map(v=>n?v/n:0),above:n?(bins[3]+bins[4]+bins[2]/2)/n:0,below:n?(bins[0]+bins[1]+bins[2]/2)/n:0};}
-export function dailyRating(records:RecordItem[],date:string,now=new Date(),local=false){const rows=dayRecords(records,date,local).filter(r=>r.ratingExplicit);if(!rows.length)return null;return automaticDayScore(date,rows.map(r=>({id:r.id,date,recordedAt:r.at,score:r.rating})),now,6,1,local).rounded;}
+export function distribution(records:RecordItem[]){const bins=[1,2,3,4,5].map(s=>records.filter(r=>recordRating(r)===s).length),n=records.length;return {bins,n,shares:bins.map(v=>n?v/n:0),above:n?(bins[3]+bins[4]+bins[2]/2)/n:0,below:n?(bins[0]+bins[1]+bins[2]/2)/n:0};}
+export function dailyRating(records:RecordItem[],date:string,now=new Date(),local=false){const rows=dayRecords(records,date,local);if(!rows.length)return null;return automaticDayScore(date,rows.map(r=>({id:r.id,date,recordedAt:r.at,score:recordRating(r)})),now,6,1,local).rounded;}
 export function sortedTags(tags:string[],records:RecordItem[]){const count=(tag:string)=>records.filter(r=>r.tags.includes(tag)).length;return [...tags].sort((a,b)=>count(b)-count(a)||a.localeCompare(b,'ja'));}
 export function catalogFor(archive:Archive):Catalog {
  const base=archive.catalog??{...defaultCatalog(),tags:defaultCatalog().tags.filter(t=>archive.tags.includes(t.name))};
@@ -81,6 +83,5 @@ export function replaceRecord(current:Archive,original:RecordItem,input:RecordIt
  const next=RecordSchema.parse(input),previous=current.records.find(r=>r.id===original.id);
  if(!previous||stable(previous)!==stable(original))throw Error('この記録は別の操作で更新されています。編集内容を控えて閉じ、記録を読み直してください。');
  if(next.id!==original.id||next.at!==original.at)throw Error('記録のIDと日時は変更できません。');
- if(!next.note.trim()&&!next.tags.length&&!next.ratingExplicit)throw Error('本文・タグ・体調のいずれかを残してください。');
  return validateArchive({...current,records:current.records.map(r=>r.id===next.id?next:r),tags:[...new Set([...current.tags,...next.tags])]});
 }

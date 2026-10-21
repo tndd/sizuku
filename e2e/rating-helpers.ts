@@ -1,10 +1,6 @@
-import type {Page} from '@playwright/test';
+import {expect,type Page} from '@playwright/test';
+
+// 体調を明示操作する必要はない。既に選ばれた評価を補助処理で上書きしない。
 export async function chooseRating(page:Page){
- if(await page.locator('.composer-wrap').getAttribute('data-rating-selected')==='true')return;
- const trigger=page.getByRole('button',{name:/体調を選択：/});
- if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();
- await page.getByRole('slider',{name:'体調',exact:true}).press('Home');
- await page.getByRole('slider',{name:'体調',exact:true}).press('ArrowRight');
- await page.getByRole('slider',{name:'体調',exact:true}).press('ArrowRight');
- await page.getByRole('button',{name:'体調の選択を閉じる',exact:true}).click();
+ await expect(page.getByRole('button',{name:/体調を選択：/})).toBeVisible();
 }
