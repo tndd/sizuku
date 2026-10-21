@@ -192,3 +192,11 @@
 .search-result-tags .tag-mark{padding:0;border:0;background:none;border-radius:0;font-size:12px;color:inherit}
 
 .rating-required{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
+
+/* Journal C timeline: only the left time rail changes; messages and tags retain their layout. */
+.chat{position:relative}
+.journal-timeline-overlay{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:0}
+.entry-wrap{position:relative;z-index:1}
+.entry-main{position:relative;min-height:22px}
+.entry-main .timeline-dot{position:absolute;left:0;top:50%;transform:translateY(-50%);width:9px;height:9px;border-radius:50%;z-index:2;box-shadow:0 0 0 2px var(--bg)}
+.entry-main>.entry-time,.entry-main>time{position:absolute;left:17px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;padding:0;z-index:2}
