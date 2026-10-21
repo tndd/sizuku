@@ -48,7 +48,7 @@ test('古い未選択フラグも一貫してふつう3と描画・検索・集�
  await nav('記録');
  await expect(page.locator('.timeline-dot')).toHaveCount(2);
  for(const dot of await page.locator('.timeline-dot').all())await expect(dot).toHaveCSS('background-color','rgb(225, 225, 225)');
- await expect(page.locator('.journal-timeline-overlay line')).toHaveCount(1);
+ await expect(page.locator('.journal-timeline-overlay [data-connection=solid] .timeline-connection')).toHaveCount(1);
  await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');
  await nav('検索');
  await expect(page.locator('.search-result-meta').first()).toContainText('ふつう');
@@ -65,3 +65,4 @@ test('keyboard follows delayed Android viewport changes, reopens, and does not m
  await page.locator('header').tap({position:{x:370,y:22}});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await input.tap();await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -270)');
  await page.evaluate(()=>{Object.defineProperty(visualViewport!,'scale',{configurable:true,value:1.5});visualViewport!.dispatchEvent(new Event('resize'));});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(input).toHaveValue('Androidの下書き');
 });
+

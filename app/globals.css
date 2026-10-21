@@ -165,7 +165,7 @@
 .composer-actions>.plus svg,.composer-actions .send svg{display:block}
 .composer-wrap>.chosen-tags{gap:6px;padding:0 2px 8px}
 .composer-wrap>.chosen-tags button{padding:0;min-height:28px;background:none}
-.composer-wrap>.chosen-tags .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border));border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--group-tone) 12%,var(--surface));color:var(--ink)}
+.composer-wrap>.chosen-tags .tag-mark,.tag-picker-sheet .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border));border-radius:999px;padding:3px 9px;background:color-mix(in srgb,var(--group-tone) 12%,var(--surface));color:var(--ink)}
 .composer-wrap>.chosen-tags .tag-label{text-decoration:none}
 .composer-wrap>.chosen-tags button>span:last-child{opacity:1}
 .sidebar{width:min(280px,82vw);padding:16px;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
@@ -193,10 +193,37 @@
 
 .rating-required{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
 
-/* Journal C timeline: only the left time rail changes; messages and tags retain their layout. */
-.chat{position:relative}
-.journal-timeline-overlay{position:absolute;inset:0;width:100%;height:100%;max-width:100%;pointer-events:none;overflow:hidden;z-index:0}
-.entry-wrap{position:relative;z-index:1}
+/* One shared coordinate for the composer plus and the journal rail. */
+.app{--journal-gutter:22px;--composer-gutter:16px;--composer-control-inset:12px;--composer-control-size:24px;--composer-border:1px;--timeline-x:calc(var(--composer-gutter) - var(--journal-gutter) + var(--composer-border) + var(--composer-control-inset) + var(--composer-control-size)/2);--entry-rail-reserve:calc(var(--timeline-x) + 70px)}
+.app main{padding-left:var(--journal-gutter);padding-right:var(--journal-gutter)}
+.composer-wrap{padding-left:var(--composer-gutter);padding-right:var(--composer-gutter)}
+.composer{border-width:var(--composer-border)}
+.composer-actions{left:var(--composer-control-inset);right:var(--composer-control-inset)}
+.composer-actions>.plus{width:var(--composer-control-size);min-width:var(--composer-control-size)}
+@media(min-width:600px){.app{--journal-gutter:45px;--composer-gutter:45px}}
+.chat{position:relative;isolation:isolate}
+.journal-timeline-overlay{position:absolute;inset:0;width:100%;height:100%;max-width:100%;pointer-events:none;overflow:hidden;z-index:2}
+.entry-wrap{position:relative}
+.journal-entry{position:relative;z-index:3}
+.day-heading>span{position:relative;z-index:3;background:var(--bg)}
 .entry-main{position:relative;min-height:22px}
-.entry-main .timeline-dot{position:absolute;left:0;top:50%;transform:translateY(-50%);width:9px;height:9px;border-radius:50%;z-index:2;box-shadow:0 0 0 2px var(--bg)}
-.entry-main>.entry-time,.entry-main>time{position:absolute;left:17px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;padding:0;z-index:2}
+.entry-main .timeline-dot{position:absolute;left:var(--timeline-x);top:50%;transform:translate(-50%,-50%);width:9px;height:9px;border-radius:50%;z-index:2;box-shadow:0 0 0 2px var(--bg)}
+.entry-main>.entry-time,.entry-main>time{position:absolute;left:calc(var(--timeline-x) + 12.5px);top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;padding:0;z-index:2}
+.journal-entry .bubble{max-width:calc(100% - var(--entry-rail-reserve))}
+.journal-entry .entry-tags{width:calc(100% - var(--entry-rail-reserve))}
+.journal-entry .entry-tags>button,.composer-wrap>.chosen-tags .tag-mark{font-size:12px}
+.entry-rating-bar{max-width:calc(100% - var(--entry-rail-reserve))}
+
+.tag-picker-heading{display:flex;justify-content:flex-end}
+.tag-picker-actions{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:20px}
+.tag-picker-actions>.pill{min-width:104px;min-height:44px;margin:0}
+.tag-picker-actions>.tag-picker-reset{border:1px solid var(--muted);background:transparent}
+
+/* Picker chips share the composer pill; journal tags remain plain links. */
+.tag-picker-sheet .tag-options button{border:0;border-radius:999px;padding:0;background:transparent;max-width:100%}
+.tag-picker-sheet .tag-options .tag-mark{padding:3px 9px}
+.tag-picker-sheet .tag-mark{max-width:100%}
+.tag-picker-sheet .tag-label{min-width:0;overflow-wrap:anywhere}
+.tag-picker-sheet .tag-options [aria-pressed=true]{outline:2px solid var(--muted);outline-offset:2px}
+.tag-picker-sheet .quantity-row>.tag-mark{flex:0 1 auto;min-width:0;margin-right:auto}
+.tag-picker-sheet .quantity-stepper{flex:none}
