@@ -18,6 +18,8 @@ test('体調を操作しなくても通常投稿と体調だけの投稿はふ�
  await expect(select).toHaveValue('3');
  await select.selectOption('1');
  await page.getByRole('button',{name:'変更を保存',exact:true}).tap();
+ await expect(page.getByRole('dialog',{name:'記録を編集'})).toHaveCount(0);
+ await expect(entry.locator('.sr-only')).toHaveText('最悪');
  await page.reload();
  await expect(entry.locator('.sr-only')).toHaveText('最悪');
  await expect(send).toBeEnabled();
