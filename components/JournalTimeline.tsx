@@ -32,8 +32,8 @@ export default function JournalTimeline({records,container}:{records:RecordItem[
   window.addEventListener('resize',schedule);
   return()=>{observer.disconnect();window.removeEventListener('resize',schedule);cancelAnimationFrame(frame.current);};
  },[records,container]);
- return <svg className="journal-timeline-overlay" width={geometry.width} height={geometry.height} viewBox={`0 0 ${Math.max(1,geometry.width)} ${Math.max(1,geometry.height)}`} aria-hidden="true">
-  <defs>{geometry.segments.map((line,i)=><linearGradient id={`journal-gradient-${i}`} key={line.id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={line.from}/><stop offset="38%" stopColor={line.from}/><stop offset="62%" stopColor={line.to}/><stop offset="100%" stopColor={line.to}/></linearGradient>)}</defs>
-  {geometry.segments.map((line,i)=><line key={line.id} x1={line.x} y1={line.y1} x2={line.x} y2={line.y2} stroke={`url(#journal-gradient-${i})`} strokeWidth="3.5" strokeLinecap="round"/>)}
+ return <svg className="journal-timeline-overlay" width="100%" height="100%" preserveAspectRatio="none" viewBox={`0 0 ${Math.max(1,geometry.width)} ${Math.max(1,geometry.height)}`} aria-hidden="true">
+  <defs>{geometry.segments.map((line,i)=><linearGradient id={`journal-gradient-${i}`} key={line.id} gradientUnits="userSpaceOnUse" x1={line.x} y1={line.y1} x2={line.x} y2={line.y2}><stop offset="0%" stopColor={line.from}/><stop offset="38%" stopColor={line.from}/><stop offset="62%" stopColor={line.to}/><stop offset="100%" stopColor={line.to}/></linearGradient>)}</defs>
+  {geometry.segments.map((line,i)=><line key={line.id} x1={line.x} y1={line.y1} x2={line.x} y2={line.y2} stroke={`url(#journal-gradient-${i})`} strokeWidth="3.5" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>)}
  </svg>;
 }

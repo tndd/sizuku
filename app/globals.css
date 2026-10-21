@@ -195,7 +195,7 @@
 
 /* Journal C timeline: only the left time rail changes; messages and tags retain their layout. */
 .chat{position:relative}
-.journal-timeline-overlay{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:0}
+.journal-timeline-overlay{position:absolute;inset:0;width:100%;height:100%;max-width:100%;pointer-events:none;overflow:hidden;z-index:0}
 .entry-wrap{position:relative;z-index:1}
 .entry-main{position:relative;min-height:22px}
 .entry-main .timeline-dot{position:absolute;left:0;top:50%;transform:translateY(-50%);width:9px;height:9px;border-radius:50%;z-index:2;box-shadow:0 0 0 2px var(--bg)}
