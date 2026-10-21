@@ -75,7 +75,7 @@ export default function Journal(){
  {screen==='記録'&&<section className="chat" ref={timelineRef}><JournalTimeline records={visible} container={timelineRef}/>
  {returnToSearch&&<button className="search-back" onClick={()=>{setReturnToSearch(false);navigate('検索');}}>‹ 検索結果に戻る</button>}
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
- {!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
+ {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
  {visible.map((r,i)=><div className="entry-wrap" key={r.id}>{(!i||recordDay(visible[i-1])!==recordDay(r))&&<button className="day-heading" onClick={()=>goDay(recordDay(r))}>{recordDay(r)}</button>}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onTag={searchFor} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}<div ref={tail}/>
  </section>}
