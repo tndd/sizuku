@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import ts from 'typescript';
+import {analyzeTagAssociations} from '../lib/statistics/association.ts';
+import {describeRecords} from '../lib/statistics/descriptive.ts';
+
+// Exercise the actual TSX component without a browser or user records.
+const require=createRequire(import.meta.url);
+const compiled=ts.transpileModule(readFileSync(new URL('../components/Statistics.tsx',import.meta.url),'utf8'),{
+ compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+}).outputText;
+const module={exports:{}};
+new Function('require','module','exports',compiled)(name=>name==='../lib/statistics/association'?{analyzeTagAssociations}:name==='../lib/statistics/descriptive'?{describeRecords}:require(name),module,module.exports);
+const Statistics=module.exports.default;
+const record={id:'00000000-0000-4000-8000-000000000001',at:'2026-10-21T00:00:00Z',rating:3,ratingExplicit:true,note:'synthetic',tags:[]};
+const render=(records,tags)=>renderToStaticMarkup(React.createElement(Statistics,{archive:{format:'sizuku-v1',records,tags},demo:false}));
+
+test('records without configured tags show a precise empty-analysis state, not blank diagnostics',()=>{
+ const html=render([record],[]);
+ assert.match(html,/比較するタグがありません/);
+ assert.match(html,/1件・1記録日/);
+ assert.doesNotMatch(html,/class="pill">日間|記録日／欠損日|まだ記録がありません|association-sort/);
+});
+test('no records remains distinct from no comparison tags',()=>{
+ const html=render([],[]);
+ assert.match(html,/まだ記録がありません/);
+ assert.doesNotMatch(html,/比較するタグがありません/);
+});
+test('configured tag retains its unrecorded status and actual calendar diagnostics',()=>{
+ const html=render([record],['散歩']);
+ assert.match(html,/data-tag="散歩"/);
+ assert.match(html,/このタグの記録がありません/);
+ assert.match(html,/class="pill">1日間/);
+});
+
+test('one tagged record is useful without producing an advanced estimate',()=>{const html=render([{...record,tags:['服薬']}],['服薬']);assert.match(html,/data-descriptive-tag="服薬"/);assert.match(html,/数量合計 1/);assert.match(html,/片側の記録がないため比較できません/);assert.match(html,/data-status="not_estimable"/);assert.doesNotMatch(html,/association-point/);});
+test('calculation exception is explicit, not a fake zero or an uncaught render error',()=>{const html=render([record,{...record,rating:5}],['散歩']);assert.match(html,/role="alert"/);assert.match(html,/統計を計算できませんでした/);assert.doesNotMatch(html,/平均評価 0/);});
+
+test('small valid quantities are never rounded to zero in the summary',()=>{const html=render([{...record,tags:['水'],quantities:{'水':0.000001}}],['水']);assert.match(html,/数量合計 0\.000001/);});
+test('a small nonzero high-rating proportion is not printed as zero percent',()=>{const records=Array.from({length:1000},(_,i)=>({...record,id:String(i),rating:i===0?5:3}));const html=render(records,[]);assert.match(html,/評価4・5 0\.1%/);});

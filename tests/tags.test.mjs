@@ -20,3 +20,16 @@ test('IndexedDB catalog revision CAS and failed import preserve existing records
 
 test('all-tag aggregate counts posts once and sums distinct tag quantities',()=>{const rows=[{tags:['a','a','b'],quantities:{a:.5,b:2}},{tags:['a']},{tags:[]}];assert.equal(tagValue(rows,'','entries'),3);assert.equal(tagValue(rows,'','quantity'),3.5);assert.equal(tagValue([],'' ,'quantity'),0);});
 test('synthetic demo shows groups and fractional and multiple quantities',()=>{assert.ok(demo.catalog);const q=demo.records.flatMap(r=>Object.values(r.quantities??{}));assert.ok(q.includes(.5));assert.ok(q.includes(2));assert.deepEqual(validateArchive(demo),demo);});
+
+test('group editing persists color and membership without changing record content',async()=>{
+ const before=await readArchive(),catalog=catalogFor(before),oldName=catalog.groups.find(g=>g!=='未分類');
+ const next=saveGroupAppearance(catalog,oldName,'保存後グループ',{color:'rose',icon:'heart'});
+ await saveCatalog(next);
+ const reloaded=await readArchive();
+ assert.deepEqual(reloaded.records,before.records);
+ assert.equal(reloaded.catalog.groups.includes(oldName),false);
+ assert.deepEqual(reloaded.catalog.groupStyles['保存後グループ'],{color:'rose',icon:'heart'});
+ for(const tag of catalog.tags.filter(t=>t.group===oldName))assert.equal(reloaded.catalog.tags.find(t=>t.name===tag.name).group,'保存後グループ');
+ const invalid={...reloaded.catalog,groups:[...reloaded.catalog.groups,'保存後グループ']};
+ await assert.rejects(saveCatalog(invalid));assert.deepEqual(await readArchive(),reloaded);
+});

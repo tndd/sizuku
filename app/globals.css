@@ -227,3 +227,54 @@
 .tag-picker-sheet .tag-options [aria-pressed=true]{outline:2px solid var(--muted);outline-offset:2px}
 .tag-picker-sheet .quantity-row>.tag-mark{flex:0 1 auto;min-width:0;margin-right:auto}
 .tag-picker-sheet .quantity-stepper{flex:none}
+
+/* Tag management actions stay legible and tappable on narrow screens. */
+.manager-actions{flex-wrap:wrap;gap:10px}
+.manager-add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:500}
+.manager-add svg{flex-shrink:0;color:var(--muted)}
+.manager-add:focus-visible,.tag-manager button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.tag-manager h3 svg,.tag-group-list h3 svg{color:var(--group-tone);flex-shrink:0}
+.tag-edit{scroll-margin:24px}
+@media(max-width:480px){.manager-actions .manager-add{flex:1 1 140px}}
+
+/* Calendar tag charts: independent cards and labels above each bar. */
+.calendar-tag-filter{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:13px}.calendar-tag-filter select{min-width:0;max-width:70%}
+.tag-charts{display:grid;gap:16px;margin-top:24px}.tag-charts>.footnote{margin:0}.tag-chart-add{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.tag-chart-add label{display:grid;gap:7px;min-width:0;flex:1;font-size:13px}.tag-chart-add select{min-width:0;width:100%}.tag-chart-add button{display:inline-flex;align-items:center;gap:6px;min-height:42px}
+.tag-chart-card{min-width:0}.tag-chart-card>.tag-chart-heading{border:0;padding:0;margin:0 0 8px}.tag-chart-card>.tag-chart-heading h3{overflow-wrap:anywhere}.tag-chart-card>select{max-width:100%;width:100%}.tag-chart-period{font-size:11px}.tag-chart-scroll{overflow-x:auto;padding-top:4px}.tag-chart-card .tag-counts{min-width:420px;padding-left:0;gap:8px}.tag-chart-card .count-track{height:100px}.tag-bar-stack{width:100%;position:relative;display:flex;justify-content:center}.tag-chart-card .count-bar{height:100%;width:70%;border-radius:4px 4px 0 0}.tag-chart-card .chart-count{position:absolute;bottom:100%;line-height:1.4;padding-bottom:4px;white-space:nowrap;font-variant-numeric:tabular-nums}.tag-chart-card .chart-date{margin-top:4px}
+
+/* Measure the composer instead of reserving an unrelated fixed 160px. */
+main.journal-main{padding-bottom:0}
+.chat{display:flex;flex-direction:column;min-height:0;padding-bottom:100px;overflow-anchor:none}
+.chat::before{content:'';flex:1 0 0px}
+.chat>.entry-wrap{flex:none}
+.chat>.entry-wrap:has(+.journal-tail) .journal-entry{margin-bottom:0}
+.composer-wrap{transition:none}
+
+/* Composer suggestions reuse tag pills; bounded panel is part of measured composer. */
+.composer-suggestions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:144px;overflow:auto;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:18px;margin-bottom:6px}
+.composer-suggestions .suggestion-caption{font-size:12px;opacity:.65;width:100%}
+.composer-suggestions button{min-height:44px;max-width:100%;border:1px solid var(--border);border-radius:999px;background:transparent;padding:6px 10px;color:inherit;overflow-wrap:anywhere}
+.composer-suggestions button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.composer-suggestions .suggestion-dismiss{margin-left:auto;min-width:44px}
+
+.composer-suggestions .tag-mark{border:0;border-radius:999px;background:transparent;padding:0}
+
+/* Keep time beside the rail; the independent edit target follows the bubble. */
+.entry-content{display:flex;align-items:center;justify-content:flex-end;gap:4px;width:calc(100% - var(--entry-rail-reserve));min-width:0}
+.journal-entry .entry-content>.bubble,.entry-content>.entry-rating-bar{max-width:100%}
+.journal-entry .is-editable .entry-content>.bubble,.is-editable .entry-content>.entry-rating-bar{max-width:calc(100% - 48px)}
+.entry-content>.entry-edit{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;padding:0;border-radius:999px;color:var(--muted)}
+.entry-edit:hover{background:var(--soft)}
+.entry-content .bubble p{overflow-wrap:anywhere}
+
+/* Rounded tag shape only: retain each context's color, selected state and disabled state. */
+.journal-editor .tag-mark,.tag-manager .tag-mark,.tag-browser .tag-mark,.quantity-row>.tag-mark,.search-filter .tag-mark,.tag-suggestions .tag-mark{border-radius:999px}
+.journal-editor .tag-options>button{min-height:44px}
+.search-filter>button,.tag-suggestions>button{border-radius:999px}
+.journal-editor .editor-rating{display:flex;flex-direction:column;gap:8px}
+.editor-rating-value{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.editor-rating-dot{width:12px;height:12px;flex:none;border-radius:50%;box-shadow:0 0 0 1px var(--border)}
+.editor-rating input[type=range]{width:100%;min-height:44px;margin:0;cursor:pointer}
+/* Search-result badges were plain (not underlined), so add a pill outline in their existing text color. */
+.search-result-tags .tag-mark{border:1px solid currentColor;border-radius:999px;padding:3px 9px}
+.tag-suggestions .tag-mark{border:1px solid currentColor;padding:3px 9px}
