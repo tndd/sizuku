@@ -12,7 +12,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(manifest.id).toBe('/');
  expect(manifest.start_url).toBe('/');
  expect(manifest.icons.map((i:{src:string})=>i.src)).toEqual([
-  '/icons/icon-192-v7.png','/icons/icon-512-v7.png','/icons/maskable-512-v7.png'
+  '/icons/icon-192-v8.png','/icons/icon-512-v8.png','/icons/maskable-512-v8.png'
  ]);
  for(const icon of manifest.icons){
   const dims=await page.evaluate(async(src)=>{
@@ -40,7 +40,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(pixels.corner).toEqual([255,255,255,255]);
  expect(pixels.maxRadius).toBeLessThan(512*.4);
  await expect(page.locator('link[rel="apple-touch-icon"]'))
-  .toHaveAttribute('href','/icons/apple-touch-icon-v7.png');
+  .toHaveAttribute('href','/icons/apple-touch-icon-v8.png');
 });
 
 test('PWAマニフェストは認証付きで認識される',async({page,context,baseURL})=>{
@@ -65,10 +65,10 @@ test('PWAマニフェストは認証付きで認識される',async({page,contex
 test('採用透過ロゴを61%に調整しfaviconとサイドバーを即時表示する',async({page})=>{
  await page.goto('/');
  const srcs=[
-  '/icons/icon-512-v7.png',
-  '/icons/icon-192-v7.png',
-  '/icons/apple-touch-icon-v7.png',
-  '/icons/favicon-32-v7.png'
+  '/icons/icon-512-v8.png',
+  '/icons/icon-192-v8.png',
+  '/icons/apple-touch-icon-v8.png',
+  '/icons/favicon-32-v8.png'
  ];
  const metrics=await page.evaluate(async urls=>Promise.all(urls.map(async url=>{
   const image=new Image();image.src=url;await image.decode();
@@ -76,12 +76,16 @@ test('採用透過ロゴを61%に調整しfaviconとサイドバーを即時表�
   const canvas=document.createElement('canvas');canvas.width=canvas.height=width;
   const context=canvas.getContext('2d')!;context.drawImage(image,0,0);
   const data=context.getImageData(0,0,width,width).data;
-  let min=width,max=-1;
+  let min=width,max=-1,minY=width,maxY=-1;
   for(let y=0;y<width;y++)for(let x=0;x<width;x++)
-   if(data[(y*width+x)*4+3]>128){min=Math.min(min,x);max=Math.max(max,x);}
-  return {width,contentWidth:max-min+1,corner:data[3]};
+   if(data[(y*width+x)*4+3]>128){min=Math.min(min,x);max=Math.max(max,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+  return {width,contentWidth:max-min+1,corner:data[3],offsetX:(min+max+1-width)/2,offsetY:(minY+maxY+1-width)/2};
  })),srcs);
  expect(metrics.map(x=>x.corner)).toEqual([0,0,0,0]);
+ for(const metric of metrics){
+  expect(Math.abs(metric.offsetX)).toBeLessThanOrEqual(1);
+  expect(Math.abs(metric.offsetY)).toBeLessThanOrEqual(1);
+ }
  expect(metrics[0].contentWidth).toBeGreaterThanOrEqual(310);
  expect(metrics[0].contentWidth).toBeLessThanOrEqual(319);
  expect(metrics[1].contentWidth).toBeGreaterThanOrEqual(114);
