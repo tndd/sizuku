@@ -22,7 +22,7 @@ test('採用ロゴは白背景に水色と青紫のグラデーションを持�
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
   const ctx=canvas.getContext('2d')!;ctx.drawImage(image,0,0);
   const get=(x:number,y:number)=>Array.from(ctx.getImageData(x,y,1,1).data);
-  return {corner:get(0,0),cyan:get(160,200),purple:get(360,340)};
+  return {corner:get(0,0),cyan:get(165,235),purple:get(310,326)};
  });
  expect(colors.corner).toEqual([255,255,255,255]);
  expect(colors.cyan[2]-colors.cyan[0]).toBeGreaterThan(40);
