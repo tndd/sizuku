@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import ts from 'typescript';
+import {ratingLabels,recordRating} from '../lib/model.ts';
+const require=createRequire(import.meta.url),module={exports:{}};
+const compiled=ts.transpileModule(readFileSync(new URL('../components/JournalEntry.tsx',import.meta.url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+new Function('require','module','exports',compiled)(name=>name==='../lib/model'?{ratingLabels,recordRating}:name==='./TagControls'?{TagMark:()=>null,quantityOf:()=>1}:require(name),module,module.exports);
+const record={id:'synthetic',at:'2026-10-21T00:00:00Z',rating:3,ratingExplicit:true,note:'長い本文',tags:[]};
+const render=(note,onEdit)=>renderToStaticMarkup(React.createElement(module.exports.default,{record:{...record,note},catalog:{tags:[]},colors:Array(5).fill('#888888'),bubbleColors:Array(5).fill('#eeeeee'),onEdit}));
+test('time is non-interactive and edit target precedes bubble within content wrapper',()=>{const html=render('本文',()=>{});assert.match(html,/<time class="entry-time"/);assert.match(html,/<div class="entry-content"><button[^>]*class="entry-edit"/);assert.ok(html.indexOf('class="entry-edit"')<html.indexOf('class="bubble"'));assert.equal((html.match(/aria-label="この記録を編集"/g)||[]).length,1);});
+test('empty note retains accessible edit target while read-only entries have none',()=>{assert.match(render('',()=>{}),/class="entry-rating-bar"/);assert.match(render('',()=>{}),/class="entry-edit"/);assert.doesNotMatch(render('本文',undefined),/class="entry-edit"/);});

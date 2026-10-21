@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readTagCharts,renameChartTag,tagChartDays,formatTagChartValue} from '../lib/tag-charts.ts';
+import {dateOf,localDateOf} from '../lib/model.ts';
+const row=(id,at,tags,quantities)=>({id,at,tags,quantities,note:'',rating:3});
+test('chart preferences preserve zero cards and default quantity; malformed/duplicate values are safe',()=>{
+ assert.deepEqual(readTagCharts(null),[]);assert.deepEqual(readTagCharts('[]'),[]);assert.deepEqual(readTagCharts('{'),[]);
+ assert.deepEqual(readTagCharts(JSON.stringify([{tag:'散歩'},{tag:'散歩',metric:'entries'},null,{tag:''},{tag:'睡眠',metric:'entries'}])),[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'entries'}]);
+ const cards=[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'entries'}];
+ assert.deepEqual(readTagCharts(JSON.stringify(cards)),cards);
+ assert.deepEqual(renameChartTag(cards,'散歩','朝の散歩'),[{tag:'朝の散歩',metric:'quantity'},cards[1]]);assert.equal(cards[0].tag,'散歩');
+});
+test('counts and quantities differ; missing quantity counts as one and zero differs from no records',()=>{
+ const days=['2026-10-19','2026-10-20','2026-10-21'];
+ const records=[row('1','2026-10-19T03:00:00Z',['散歩'],{散歩:2.5}),row('2','2026-10-19T04:00:00Z',['散歩'],{}),row('3','2026-10-20T03:00:00Z',['睡眠'],{})];
+ const rowsFor=day=>records.filter(record=>dateOf(record)===day);
+ assert.deepEqual(tagChartDays(days,rowsFor,'散歩','quantity').map(x=>[x.value,x.hasRecords]),[[3.5,true],[0,true],[0,false]]);
+ assert.deepEqual(tagChartDays(days,rowsFor,'散歩','entries').map(x=>x.value),[2,0,0]);
+ assert.deepEqual(tagChartDays(days,rowsFor,'睡眠','entries').map(x=>x.value),[0,1,0]);
+});
+test('tag charts use supplied display-day boundaries, including UTC midnight crossing',()=>{
+ const record=row('1','2026-10-20T16:00:00Z',['散歩'],{散歩:4});
+ const days=['2026-10-20','2026-10-21'];
+ for(const dayOf of [dateOf,localDateOf]){
+  const values=tagChartDays(days,day=>dayOf(record)===day?[record]:[],'散歩','quantity');
+  assert.equal(values.find(v=>v.day===dayOf(record)).value,4);
+  assert.equal(values.reduce((n,v)=>n+v.value,0),4);
+ }
+ assert.equal(dateOf(record),'2026-10-21');
+});
+
+test('display keeps tiny positive quantities distinct from zero and ordinary fractions readable',()=>{
+ assert.equal(formatTagChartValue(0),'0');assert.equal(formatTagChartValue(1000.5),'1,000.5');
+ assert.equal(formatTagChartValue(1e-7),'1E-7');assert.notEqual(formatTagChartValue(1e-300),'0');
+ assert.equal(formatTagChartValue(0.1+0.2),'0.3');
+});

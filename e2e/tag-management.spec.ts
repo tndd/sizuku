@@ -1,0 +1,60 @@
+import {test,expect,type Page} from '@playwright/test';
+
+async function openManager(page:Page){
+ await page.getByRole('button',{name:'メニューを開く'}).click();
+ await page.getByRole('navigation').getByRole('button',{name:'タグ',exact:true}).click();
+}
+
+test('group editor receives focus, survives an empty name, and saves appearance and membership',async({page})=>{
+ await page.goto('/');await openManager(page);
+ await page.getByRole('button',{name:'生活を編集',exact:true}).click();
+ const form=page.getByRole('form',{name:'グループの編集'}),name=form.getByRole('textbox',{name:'グループ名',exact:true});
+ await expect(name).toBeFocused();await expect(name).toBeInViewport();
+ await name.fill('');await expect(form).toBeVisible();await expect(name).toHaveValue('');
+ await name.fill('暮らし');await form.getByRole('combobox',{name:'グループの色'}).selectOption('rose');
+ await form.getByRole('combobox',{name:'グループのアイコン'}).selectOption('heart');
+ await form.getByRole('button',{name:'グループを保存'}).click();await expect(form).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('svg')).toHaveCSS('color','rgb(189, 137, 149)');
+ const group=page.locator('.tag-manager>section').filter({has:page.getByRole('heading',{name:'暮らし',exact:true})});
+ await expect(group.getByRole('button',{name:'散歩',exact:true})).toBeVisible();
+ await page.reload();await openManager(page);
+ await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('svg')).toHaveCSS('color','rgb(189, 137, 149)');
+ await expect(page.getByRole('button',{name:'生活を編集',exact:true})).toHaveCount(0);
+});
+
+test('tag edit focuses visible input, preserves invalid drafts, and cancel does not save',async({page})=>{
+ await page.goto('/');await openManager(page);
+ await page.locator('.tag-manager').getByRole('button',{name:'散歩',exact:true}).click();
+ const form=page.getByRole('form',{name:'タグの編集'}),name=form.getByRole('textbox',{name:'タグ名',exact:true});
+ await expect(name).toBeFocused();await expect(name).toBeInViewport();
+ await name.fill('読書');await form.getByRole('button',{name:'タグを保存'}).click();
+ await expect(form.getByRole('alert')).toContainText('同じ名前');await expect(name).toHaveValue('読書');
+ await form.getByRole('button',{name:'キャンセル'}).click();await expect(form).toHaveCount(0);
+ await page.locator('.tag-manager').getByRole('button',{name:'散歩',exact:true}).click();await expect(name).toHaveValue('散歩');
+ await name.fill('朝の散歩');await form.getByRole('combobox',{name:'所属グループ'}).selectOption('薬・運動');
+ await form.getByRole('textbox',{name:'タグの単位'}).fill('分');await form.getByRole('button',{name:'タグを保存'}).click();
+ await expect(form).toHaveCount(0);await page.reload();await openManager(page);
+ await page.locator('.tag-manager').getByRole('button',{name:'朝の散歩',exact:true}).click();
+ await expect(form.getByRole('combobox',{name:'所属グループ'})).toHaveValue('薬・運動');await expect(form.getByRole('textbox',{name:'タグの単位'})).toHaveValue('分');
+});
+
+test('group duplicate validation and cancel leave original groups intact',async({page})=>{
+ await page.goto('/');await openManager(page);await page.getByRole('button',{name:'生活を編集',exact:true}).click();
+ const form=page.getByRole('form',{name:'グループの編集'});
+ await form.getByRole('textbox',{name:'グループ名'}).fill('症状');await form.getByRole('button',{name:'グループを保存'}).click();
+ await expect(form.getByRole('alert')).toContainText('重複');await expect(form).toBeVisible();
+ await form.getByRole('textbox',{name:'グループ名'}).fill('未分類');await form.getByRole('button',{name:'グループを保存'}).click();await expect(form.getByRole('alert')).toContainText('予約');
+ await form.getByRole('button',{name:'キャンセル'}).click();await page.reload();await openManager(page);
+ await expect(page.getByRole('heading',{name:'生活',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'症状',exact:true})).toBeVisible();
+});
+
+test('mobile add controls have icons and usable non-overlapping targets; only one editor opens',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await page.goto('/');await openManager(page);
+ for(const label of ['タグを追加','グループを追加']){
+  const button=page.getByRole('button',{name:label,exact:true});await expect(button.locator('svg')).toHaveCount(1);
+  await page.keyboard.press('Tab');await button.focus();await expect(button).toHaveCSS('outline-style','solid');const box=await button.boundingBox();expect(box).not.toBeNull();expect(box!.height).toBeGreaterThanOrEqual(44);expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(320);
+ }
+ await page.getByRole('button',{name:'タグを追加',exact:true}).click();await expect(page.getByRole('form',{name:'タグの編集'})).toBeVisible();
+ await page.getByRole('button',{name:'グループを追加',exact:true}).click();await expect(page.getByRole('form',{name:'タグの編集'})).toHaveCount(0);await expect(page.getByRole('form',{name:'グループの編集'})).toBeVisible();
+ await page.getByRole('button',{name:'キャンセル',exact:true}).click();await expect(page.locator('.tag-edit')).toHaveCount(0);
+});

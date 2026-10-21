@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import ts from 'typescript';
+import {ratingLabels,recordRating} from '../lib/model.ts';
+const require=createRequire(import.meta.url),module={exports:{}};
+const compiled=ts.transpileModule(readFileSync(new URL('../components/JournalEditor.tsx',import.meta.url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+new Function('require','module','exports',compiled)(name=>name==='../lib/model'?{ratingLabels,recordRating}:name==='./TagControls'?{TagPicker:()=>null}:require(name),module,module.exports);
+const colors=['#110000','#220000','#330000','#440000','#550000'];
+const render=(rating,ratingExplicit=true)=>renderToStaticMarkup(React.createElement(module.exports.default,{record:{id:'synthetic',at:'2026-10-21T00:00:00Z',rating,ratingExplicit,note:'本文',tags:[]},catalog:{tags:[]},usage:{},colors,onSave:async()=>{},onClose:()=>{}}));
+test('editor displays each existing rating label and corresponding colored dot with integral range',()=>{for(let i=1;i<=5;i++){const html=render(i);assert.match(html,/type="range" min="1" max="5" step="1"/);assert.ok(html.includes(`aria-valuetext="${ratingLabels[i-1]}"`));assert.ok(html.includes(`background-color:${colors[i-1]}`));assert.ok(html.includes(`value="${i}"`));assert.doesNotMatch(html,/<select/);}});
+test('legacy implicit rating is shown as normal3, consistent with displayed records',()=>{const html=render(5,false);assert.match(html,/aria-valuetext="ふつう"/);assert.match(html,/value="3"/);});

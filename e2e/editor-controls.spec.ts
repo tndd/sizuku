@@ -1,0 +1,14 @@
+import {test,expect} from '@playwright/test';
+test('editor range, colored label, pills, cancel and persistence',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('編集対象');await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ const entry=page.locator('.journal-entry').last();await entry.getByRole('button',{name:'この記録を編集'}).click();const dialog=page.getByRole('dialog',{name:'記録を編集'}),slider=dialog.getByRole('slider',{name:'編集する体調'});
+ await expect(slider).toHaveValue('3');await expect(slider).toHaveAttribute('step','1');await slider.focus();await slider.press('ArrowLeft');await expect(slider).toHaveValue('2');await expect(slider).toHaveAttribute('aria-valuetext','低め');await expect(dialog.locator('.editor-rating-value')).toContainText('低め');const dotColor=await dialog.locator('.editor-rating-dot').evaluate(e=>getComputedStyle(e).backgroundColor);expect(dotColor).not.toBe('rgba(0, 0, 0, 0)');
+ expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(44);await dialog.locator('.editor-tags>summary').click();await dialog.getByRole('button',{name:'散歩',exact:true}).click();for(const tag of await dialog.locator('.tag-mark').all())await expect(tag).toHaveCSS('border-radius','999px');
+ await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();await entry.getByRole('button',{name:'この記録を編集'}).click();await expect(slider).toHaveValue('3');await slider.fill('2');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(entry.locator('.sr-only')).toHaveText('低め');await page.reload();await page.locator('.journal-entry').last().getByRole('button',{name:'この記録を編集'}).click();await expect(slider).toHaveValue('2');await expect(dialog.locator('.editor-rating-dot')).toHaveCSS('background-color',dotColor);
+});
+test('manager and search tag badges are pills while recorded underlined tags remain unchanged',async({page})=>{
+ await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('散歩');await page.getByRole('button',{name:'散歩を追加',exact:true}).click();await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ await expect(page.locator('.entry-tags .tag-label')).toHaveCSS('text-decoration-line','underline');
+ for(const screen of ['タグ','検索']){await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:screen,exact:true}).click();const badges=page.locator(screen==='タグ'?'.tag-manager .tag-mark':'.tag-browser .tag-mark');expect(await badges.count()).toBeGreaterThan(0);for(const tag of await badges.all())await expect(tag).toHaveCSS('border-radius','999px');}
+ await expect(page.locator('.search-result-tags .tag-mark')).toHaveCSS('border-radius','999px');
+});
