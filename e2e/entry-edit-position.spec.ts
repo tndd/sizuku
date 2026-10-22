@@ -27,6 +27,10 @@ test('edit reveal expires after one second, repeated taps reset it, and focus ke
  await page.emulateMedia({reducedMotion:'reduce'});await page.clock.install({time:new Date('2026-10-21T12:00:00Z')});await page.goto('/');
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('再タップとフォーカスの確認');await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
+ // Sending leaves the composer expanded. Settle that independent 96→44px
+ // transition before measuring edit-marker layout stability.
+ await page.keyboard.press('Escape');await expect(page.locator('.composer-wrap')).not.toHaveClass(/is-editing/);await expect(page.locator('.composer')).toHaveCSS('height','44px');
+ await expect.poll(()=>page.locator('.chat').evaluate(chat=>Math.abs(parseFloat(getComputedStyle(chat).paddingBottom)-(innerHeight-document.querySelector('.composer-wrap')!.getBoundingClientRect().top+12)))).toBeLessThan(.5);
  await expect(edit).toHaveCSS('opacity','0');await page.clock.pauseAt(new Date('2026-10-21T12:01:00Z'));const hidden=await bubble.boundingBox();
  await bubble.click();await expect(edit).toHaveCSS('opacity','1');expect(await bubble.boundingBox()).toEqual(hidden);
  await page.clock.runFor(800);await expect(edit).toHaveCSS('opacity','1');await bubble.click();await page.clock.runFor(800);await expect(edit).toHaveCSS('opacity','1');

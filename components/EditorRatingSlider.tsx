@@ -14,12 +14,12 @@ export function useAnimatedRating(target:number,enabled=true){
  return value;
 }
 
-// Keep the browser-native solid track, circular thumb and rating accent. Only
-// the decorative range animates; the accessible range and saved value update immediately.
+// Preserve the editor's solid accent and circular thumb, with an explicit 22px
+// painted track. Only decoration animates; the native input updates immediately.
 export default function EditorRatingSlider({value,onChange,colors,disabled=false}:{value:number;onChange:(value:number)=>void;colors:string[];disabled?:boolean}){
- const visual=useAnimatedRating(value);
+ const visual=useAnimatedRating(value),position=`calc(11px + (100% - 22px) * ${(visual-1)/4})`;
  return <span className="editor-native-slider">
-  <input className="editor-range-visual" aria-hidden="true" tabIndex={-1} type="range" min="1" max="5" step="any" value={visual} readOnly style={{accentColor:colors[value-1]}}/>
+  <span className="editor-range-visual" aria-hidden="true"><span className="editor-range-fill" style={{width:position,backgroundColor:colors[value-1]}}/><span className="editor-range-thumb" style={{left:position,backgroundColor:colors[value-1]}}/></span>
   <input id="editor-rating-input" className="editor-range-input" type="range" min="1" max="5" step="1" aria-label="編集する体調" aria-valuetext={ratingLabels[value-1]} disabled={disabled} value={value} style={{accentColor:colors[value-1]}} onChange={e=>{const next=e.currentTarget.valueAsNumber;if(!disabled&&Number.isInteger(next)&&next>=1&&next<=5)onChange(next);}}/>
  </span>;
 }

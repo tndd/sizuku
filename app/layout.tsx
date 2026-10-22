@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import {themeBackground,themeBootstrap} from '../lib/browser-theme';
+import {themeBootstrap} from '../lib/browser-theme';
 
 // タブアイコンはデータURLで配信し、認証付きリソースの追加要求をなくす。
 export const metadata: Metadata = {
@@ -13,5 +13,5 @@ export const metadata: Metadata = {
 };
 export const viewport:Viewport={width:'device-width',initialScale:1,interactiveWidget:'resizes-content'};
 export default function RootLayout({children}:{children:React.ReactNode}) {
- return <html lang="ja" suppressHydrationWarning><head><meta name="theme-color" content={themeBackground.light} suppressHydrationWarning/><script dangerouslySetInnerHTML={{__html:themeBootstrap}}/><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/></head><body>{children}</body></html>;
+ return <html lang="ja" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:themeBootstrap}}/><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/></head><body>{children}</body></html>;
 }

@@ -5,9 +5,13 @@ export function syncBrowserTheme(dark:boolean) {
  const theme=dark?'dark':'light';
  document.documentElement.dataset.theme=theme;
  const background=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||themeBackground[theme];
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',background);
+ let meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+ if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta);}
+ meta.setAttribute('content',background);
 }
 
+// This meta is exclusively script-owned. React 19 matches hoisted meta by content;
+// mutating a React-owned light meta before hydration would create a second meta.
 // Runs in the head, before React starts. A manual choice takes precedence over the OS.
 // Storage may be unavailable; that must not prevent the OS fallback or app startup.
 export const themeBootstrap = `(function(){
@@ -16,5 +20,6 @@ export const themeBootstrap = `(function(){
  var dark=theme==='dark'||(theme==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
  document.documentElement.dataset.theme=dark?'dark':'light';
  var meta=document.querySelector('meta[name="theme-color"]');
- if(meta) meta.setAttribute('content',dark?'${themeBackground.dark}':'${themeBackground.light}');
+ if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta);}
+ meta.setAttribute('content',dark?'${themeBackground.dark}':'${themeBackground.light}');
 })();`;

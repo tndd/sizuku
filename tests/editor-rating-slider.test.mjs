@@ -14,12 +14,12 @@ function load(react=React,globals={}){const exports={};vm.runInNewContext(code,{
 const colors=['#110000','#220000','#330000','#440000','#550000'];
 const slider=load();
 
-test('editor preserves native solid accent ranges with one accessible integral control',()=>{
+test('editor preserves solid accent and round thumb with one accessible integral control',()=>{
  for(let value=1;value<=5;value++){
   const html=renderToStaticMarkup(React.createElement(slider.default,{value,onChange:()=>{},colors}));
-  assert.match(html,/class="editor-native-slider"/);assert.match(html,/aria-hidden="true" tabIndex="-1"/i);
+  assert.match(html,/class="editor-native-slider"/);assert.match(html,/class="editor-range-visual" aria-hidden="true"/);
   assert.ok(html.includes(`accent-color:${colors[value-1]}`));assert.ok(html.includes(`aria-valuetext="${ratingLabels[value-1]}"`));
-  assert.match(html,/step="1"/);assert.match(html,/step="any"/);assert.doesNotMatch(html,/mood-track|gradient/);
+  assert.match(html,/step="1"/);assert.equal((html.match(/type="range"/g)||[]).length,1);assert.ok(html.includes(`left:calc(11px + (100% - 22px) * ${(value-1)/4})`));assert.doesNotMatch(html,/mood-track|gradient/);
  }
 });
 const eventReact={useState:value=>[value,()=>{}],useRef:value=>({current:value}),useEffect:()=>{}};
@@ -47,4 +47,4 @@ test('reduced motion applies target immediately and externally synchronized slid
 });
 
 
-test('editor specifies 22px native tracks without replacing composer styling',()=>{const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');assert.ok(css.includes('.editor-range-visual::-webkit-slider-runnable-track{height:22px}'));assert.ok(css.includes('.editor-range-visual::-moz-range-track{height:22px}'));});
+test('explicit painted track and circular thumb are 22px without composer gradient',()=>{const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');assert.match(css,/\.editor-native-slider \.editor-range-visual\{[^}]*height:22px/);assert.match(css,/\.editor-range-thumb\{[^}]*width:22px;height:22px;border-radius:50%/);assert.doesNotMatch(css,/editor-range-visual::/);});
