@@ -368,7 +368,7 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .entry-main>.entry-time,.entry-main>time{position:static;grid-column:2;transform:none;align-self:center}
 .entry-content{grid-column:3;width:auto;margin-left:10px}
 .journal-entry .is-editable .entry-content>.bubble{position:relative;min-width:0;max-width:calc(100% - 48px);width:fit-content;display:block;padding-block:6px;min-height:44px}
-.bubble>.entry-edit{position:absolute;left:-48px;top:0;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:0;border-radius:999px;color:inherit}
+.bubble>.entry-edit{position:absolute;left:-48px;top:0;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:0;border-radius:999px;color:var(--muted)}
 .bubble>.entry-edit{opacity:0;pointer-events:none}
 .bubble>.entry-edit.is-revealed,.bubble>.entry-edit:focus-visible{opacity:1;pointer-events:auto}
 
