@@ -285,8 +285,8 @@ main.journal-main{padding-bottom:0}
 .search-result-tags .tag-mark{border:1px solid currentColor;border-radius:999px;padding:3px 9px}
 .tag-suggestions .tag-mark{border:1px solid currentColor;padding:3px 9px}
 
-/* Requested fixed right margin; preserve a larger device safe area when necessary. */
-.app main.journal-main{padding-right:max(30px,env(safe-area-inset-right))}
+/* Align the journal right edge with the composer input box. */
+.app main.journal-main{padding-right:var(--composer-gutter)}
 
 /* Search's tag browser has an outer button: round/reset it as well as its mark. */
 .search-screen .tag-browser .tag-options button{border:0;border-radius:999px;padding:0;min-height:44px;max-width:100%;background:transparent}
@@ -362,3 +362,16 @@ html[data-theme=dark] .compact-tag-chart .chart-count{color:#acb7b0}
 html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:#DEBF65;--mood-3:#A8B0AD;--mood-4:#72CCA6;--mood-5:#62AEF5}
 @keyframes mood-popover-enter{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.composer-actions .dial-popover{animation:none}}
+
+/* Let the actual timestamp width, rather than an empty edit column, bound long bubbles. */
+.entry-main{display:grid;grid-template-columns:calc(var(--timeline-x) + 12.5px) max-content minmax(0,1fr);column-gap:0}
+.entry-main>.entry-time,.entry-main>time{position:static;grid-column:2;transform:none;align-self:center}
+.entry-content{grid-column:3;width:auto;margin-left:10px}
+.journal-entry .is-editable .entry-content>.bubble{min-width:min(100%,calc(72px + 2em));max-width:100%;display:flow-root;padding-block:0}
+.bubble>.entry-edit{float:right;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:0 0 0 4px;border-radius:999px;color:inherit}
+.bubble>.entry-edit{opacity:0;pointer-events:none}
+.bubble>.entry-edit.is-revealed,.bubble>.entry-edit:focus-visible{opacity:1;pointer-events:auto}
+
+.journal-entry .is-editable .entry-content>.bubble>p{margin-block:6px}
+
+.bubble>.entry-edit:hover{background:#ffffff40}

@@ -21,13 +21,14 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
   onPointerLeave:()=>{gesture.current=null;},
   onPointerUp:(e:React.PointerEvent<HTMLElement>)=>{const tap=gesture.current;gesture.current=null;if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8&&Date.now()-tap.at<500&&!window.getSelection()?.toString())reveal();},
  };
+ const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" onFocus={()=>{clearHide();setEditVisible(true);}} onBlur={reveal} onPointerDown={clearHide} onClick={onEdit}><Pencil size={14} aria-hidden="true"/></button>:null;
  return <article className="journal-entry" data-record-id={r.id}>
   <div className={`entry-main ${onEdit?'is-editable':''}`}>
    <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
    <time className="entry-time" dateTime={r.at}>{new Intl.DateTimeFormat('ja',{timeZone:local?undefined:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}).format(new Date(r.at))}</time>
    <div className="entry-content">
-    {onEdit&&<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" onFocus={()=>{clearHide();setEditVisible(true);}} onBlur={reveal} onPointerDown={clearHide} onClick={onEdit}><Pencil size={14} aria-hidden="true"/></button>}
-   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{background:bubbleColors[score-1],color:'#242824'}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
+    {!r.note.trim()&&editControl}
+   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{background:bubbleColors[score-1],color:'#242824'}}>{editControl}<p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
    </div>
   </div>
   {r.tags.length>0&&<div className="entry-tags">{r.tags.map(tag=><button type="button" key={tag} onClick={()=>onTag?.(tag)} aria-label={`${tag}で検索`}><TagMark catalog={catalog} name={tag} quantity={quantityOf(r.quantities,tag)}/></button>)}</div>}

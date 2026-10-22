@@ -51,8 +51,10 @@ test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄�
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expect.poll(()=>page.locator('.chat').evaluate(root=>{
   const chat=root.getBoundingClientRect(),overlay=root.querySelector('.journal-timeline-overlay')!.getBoundingClientRect();
-  return {left:chat.left,right:innerWidth-chat.right,width:chat.width,overlayWidth:overlay.width,overlayLeft:overlay.left-chat.left};
- })).toEqual({left:22,right:20.5,width:277.5,overlayWidth:277.5,overlayLeft:0});
+  return {left:chat.left,right:document.documentElement.clientWidth-chat.right,width:chat.width,overlayWidth:overlay.width,overlayLeft:overlay.left-chat.left,inputRight:document.querySelector('.composer')!.getBoundingClientRect().right,chatRight:chat.right};
+ })).toMatchObject({left:22,right:16,overlayLeft:0});
+ const edge=await page.locator('.chat').evaluate(root=>{const r=root.getBoundingClientRect(),overlay=root.querySelector('.journal-timeline-overlay')!.getBoundingClientRect();return {width:r.width,overlayWidth:overlay.width,chatRight:r.right,inputRight:document.querySelector('.composer')!.getBoundingClientRect().right,available:document.documentElement.clientWidth-38};});
+ expect(edge.width).toBe(edge.available);expect(edge.overlayWidth).toBe(edge.width);expect(edge.chatRight).toBe(edge.inputRight);
  await expect(lines).toHaveCount(4);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/timeline-320.png'});

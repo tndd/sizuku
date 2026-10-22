@@ -127,3 +127,11 @@ Initial revision a1852e3 passed GitHub Actions run 39153489678 including all fou
 - 本番の実保存・取得の最終結果はPRの配信後報告に記載します。認証保護の確認と、保護内での保存・取得の確認を分けています。
 
 - 新方式も実際の非公開リポジトリの検証用ブランチ `connection-check-20261020-shared` で、合成記録の保存・独立したブラウザーへの復元・再読み込み後の保持を確認。ページエラー0件。本番mainへ合成記録は書いていません。
+
+## Journal bubble width follow-on (2026-10-22)
+
+Latest requested geometry supersedes PR44's fixed30px outer margin: long bubbles begin10px after the actual timestamp and end at the composer input's right edge. Timestamp width is a max-content grid column. The edit button moves inside the bubble as a44px float, so only its initial lines reserve space. Short notes retain intrinsic width with a bounded minimum of72px+2em, capped at100%; they are not forced full-width. Paragraph margins preserve text inset without reducing float exclusion. In-bubble edit foreground and hover remain legible in dark theme.
+
+Verification: typecheck and175 unit tests passed; production build passed.20 unique actual Brave browser tests passed with sandbox enabled: five geometry widths320/390/599/600/1280;1-character/2-character/emoji/long text at320/390/600/1280;44px hitbox containment and glyph nonoverlap at15px/21px; editor keyboard/persistence/cancel/delete, reveal timeout, selection/swipe, search pills, rating-only edges and timeline overlays. Classic-scrollbar geometry uses clientWidth and direct composer-edge comparison instead of a hardcoded viewport width. Helpers explicitly tap bubble content rather than the relocated edit button. The initial short-bubble74.75px regression was detected and corrected before publishing.
+
+This layout change does not implement the pending tag-modal viewport-stability work and does not establish real Android/iOS keyboard acceptance.
