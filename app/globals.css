@@ -194,7 +194,7 @@
 .rating-required{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
 
 /* One shared coordinate for the composer plus and the journal rail. */
-.app{--journal-gutter:22px;--composer-gutter:16px;--composer-control-inset:12px;--composer-control-size:24px;--composer-border:1px;--timeline-x:calc(var(--composer-gutter) - var(--journal-gutter) + var(--composer-border) + var(--composer-control-inset) + var(--composer-control-size)/2);--entry-rail-reserve:calc(var(--timeline-x) + 70px)}
+.app{--journal-gutter:22px;--composer-gutter:16px;--composer-control-inset:12px;--composer-control-size:24px;--composer-border:1px;--timeline-x:calc(var(--composer-gutter) - var(--journal-gutter) + var(--composer-border) + var(--composer-control-inset) + var(--composer-control-size)/2);--entry-rail-reserve:calc(var(--timeline-x) + 50px)}
 .app main{padding-left:var(--journal-gutter);padding-right:var(--journal-gutter)}
 .composer-wrap{padding-left:var(--composer-gutter);padding-right:var(--composer-gutter)}
 .composer{border-width:var(--composer-border)}
@@ -285,8 +285,8 @@ main.journal-main{padding-bottom:0}
 .search-result-tags .tag-mark{border:1px solid currentColor;border-radius:999px;padding:3px 9px}
 .tag-suggestions .tag-mark{border:1px solid currentColor;padding:3px 9px}
 
-/* Keep half the app-edge-to-rail distance on the right, without moving the rail. */
-.app main.journal-main{padding-right:max(calc((var(--journal-gutter) + var(--timeline-x))/2),env(safe-area-inset-right))}
+/* Requested fixed right margin; preserve a larger device safe area when necessary. */
+.app main.journal-main{padding-right:max(30px,env(safe-area-inset-right))}
 
 /* Search's tag browser has an outer button: round/reset it as well as its mark. */
 .search-screen .tag-browser .tag-options button{border:0;border-radius:999px;padding:0;min-height:44px;max-width:100%;background:transparent}
