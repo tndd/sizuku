@@ -91,16 +91,16 @@ test('採用透過ロゴを54.15%に調整しfaviconとサイドバーを即時�
  expect(metrics[1].contentWidth).toBeGreaterThanOrEqual(101);
  expect(metrics[1].contentWidth).toBeLessThanOrEqual(107);
  expect(metrics[3].contentWidth).toBeGreaterThanOrEqual(24);
- // faviconは画像の追加通信なし。優先アイコンに巨大なSVGを選ばせない。
+ // faviconは小さな既存32px画像を内包した青単色SVG。追加通信なし。
  const headFavicon=page.locator('link[rel="icon"][sizes="32x32"]');
- await expect(headFavicon).toHaveAttribute('href',/^data:image\/png;base64,/);
+ await expect(headFavicon).toHaveAttribute('href',/^data:image\/svg\+xml,/);
  await expect(page.locator('link[rel="icon"]')).toHaveCount(1);
 
  // アイコン配信用のリクエストが失敗しても、サイドバーだけは必ず描画できる。
  await page.route('**/icons/**',route=>route.abort());
  await page.getByRole('button',{name:'メニューを開く'}).click();
  const logo=page.locator('.sidebar .brand-mark');
- await expect(logo).toHaveAttribute('src',/^data:image\/png;base64,/);
+ await expect(logo).toHaveAttribute('src',/^data:image\/svg\+xml,/);
  await expect(logo).toHaveCSS('width','32px');
  const loaded=await logo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth===128);
  expect(loaded).toBe(true);
