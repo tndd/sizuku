@@ -356,3 +356,9 @@ html[data-theme=dark] .compact-tag-chart .chart-count{color:#acb7b0}
 
 .compact-tag-chart .count-track{position:relative}.compact-tag-chart .chart-count[data-dense]{font-size:8px}.compact-tag-chart .chart-count[data-long]{bottom:auto;line-height:1.2;padding:0}
 .compact-tag-chart .daily-column:first-child .chart-count[data-long]{left:0;translate:0 0}.compact-tag-chart .daily-column:last-child .chart-count[data-long]{left:auto;right:0;translate:0 0}
+
+/* Composer-only B palette and soft entrance. Keep the popup's horizontal anchor. */
+.composer-actions .dial-popover{--mood-1:#EE536B;--mood-2:#EDCB66;--mood-3:#D7DADC;--mood-4:#78D6A6;--mood-5:#4299EF;animation:mood-popover-enter 180ms cubic-bezier(.22,1,.36,1) both}
+html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:#DEBF65;--mood-3:#A8B0AD;--mood-4:#72CCA6;--mood-5:#62AEF5}
+@keyframes mood-popover-enter{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.composer-actions .dial-popover{animation:none}}
