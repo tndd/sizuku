@@ -9,11 +9,11 @@ const require=createRequire(import.meta.url);
 const nodes=tree=>!tree||typeof tree!=='object'?[]:[tree,...React.Children.toArray(tree.props?.children).flatMap(nodes)];
 function harness(file,props){
  const slots=[],effects=[];let cursor=0,mounted=false,tree;
- const hooks={...React,useRef:value=>{const i=cursor++;return slots[i]??(slots[i]={current:value});},useState:value=>{const i=cursor++;if(!(i in slots))slots[i]=value;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next;}];},useEffect:fn=>{cursor++;if(!mounted)effects.push(fn);}};
+ const hooks={...React,useId:()=>`test-${cursor++}`,useRef:value=>{const i=cursor++;return slots[i]??(slots[i]={current:value});},useState:value=>{const i=cursor++;if(!(i in slots))slots[i]=value;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next;}];},useEffect:fn=>{cursor++;if(!mounted)effects.push(fn);}};
  const module={exports:{}};const code=ts.transpileModule(readFileSync(new URL(`../components/${file}.tsx`,import.meta.url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  new Function('require','module','exports',code)(name=>name==='react'?hooks:name==='../lib/model'?{ratingLabels,recordRating}:name==='./TagControls'?{TagMark:()=>null,quantityOf:()=>1,TagPicker:()=>null}:name==='./EditorRatingSlider'?{default:()=>null}:require(name),module,module.exports);
  const render=()=>{cursor=0;tree=module.exports.default(props);return tree;};render();
- const cleanup=[];for(const node of nodes(tree))if(node.props?.ref)node.props.ref.current={showModal(){},close(){}};
+ const cleanup=[];for(const node of nodes(tree))if(node.props?.ref)node.props.ref.current={showModal(){},close(){},blur(){},getBoundingClientRect(){return {left:100,right:374,top:150,bottom:194};}};
  effects.forEach(fn=>cleanup.push(fn()));mounted=true;
  return {render,find:predicate=>nodes(tree).find(predicate),dispose:()=>cleanup.forEach(fn=>fn?.())};
 }
@@ -21,7 +21,7 @@ const record={id:'00000000-0000-4000-8000-000000000081',at:'2026-10-21T00:00:00Z
 const entryProps={record,catalog:{tags:[]},bubbleColors:Array(5).fill('#eeeeee'),colors:Array(5).fill('#888888'),onEdit:()=>{}};
 const pointer=(x=0,y=0,target={closest:()=>null})=>({button:0,isPrimary:true,clientX:x,clientY:y,target});
 test('tap reveals for one second, repeated tap renews, focus protects action and cleanup clears timer',t=>{
- t.mock.timers.enable({apis:['setTimeout','Date'],now:0});globalThis.window={getSelection:()=>({toString:()=>''})};globalThis.document={activeElement:null};
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:0});globalThis.window=Object.assign(new EventTarget(),{getSelection:()=>({toString:()=>''}),visualViewport:{offsetLeft:0,offsetTop:0,width:390,height:844}});globalThis.document={activeElement:null};
  const h=harness('JournalEntry',entryProps),button=()=>h.find(n=>n.type==='button'&&n.props['aria-label']==='この記録を編集'),bubble=()=>h.find(n=>n.props?.className==='bubble');
  const tap=()=>{bubble().props.onPointerDown(pointer());bubble().props.onPointerUp(pointer());h.render();};
  assert.equal(button().props.className,'entry-edit');tap();assert.match(button().props.className,/is-revealed/);
@@ -31,7 +31,7 @@ test('tap reveals for one second, repeated tap renews, focus protects action and
  tap();h.dispose();t.mock.timers.tick(2000);h.render();assert.match(button().props.className,/is-revealed/); // no timer mutates state after disposal
 });
 test('swipe, long press, selection and embedded controls do not reveal or open editor',t=>{
- t.mock.timers.enable({apis:['setTimeout','Date'],now:0});globalThis.window={getSelection:()=>({toString:()=>''})};globalThis.document={activeElement:null};let opened=0;
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:0});globalThis.window=Object.assign(new EventTarget(),{getSelection:()=>({toString:()=>''}),visualViewport:{offsetLeft:0,offsetTop:0,width:390,height:844}});globalThis.document={activeElement:null};let opened=0;
  const h=harness('JournalEntry',{...entryProps,onEdit:()=>opened++}),bubble=h.find(n=>n.props?.className==='bubble');
  bubble.props.onPointerDown(pointer());bubble.props.onPointerMove(pointer(20));bubble.props.onPointerUp(pointer(20));
  bubble.props.onPointerDown(pointer());t.mock.timers.tick(600);bubble.props.onPointerUp(pointer());

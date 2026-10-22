@@ -1,0 +1,10 @@
+import {test,expect} from '@playwright/test';
+for(const width of [320,390])test(`popup viewport placement and viewport-event dismissal (${width}px)`,async({page})=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});
+ for(let n=0;n<8;n++){const note=`位置確認の合成記録 ${n}`;await input.fill(note);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry').last().locator('.bubble')).toHaveText(note);}
+ await page.keyboard.press('Escape');await expect(page.locator('.composer')).toHaveCSS('height','44px');
+ const reveal=async(entry:import('@playwright/test').Locator,height:number,label:string)=>{await entry.locator('.bubble').scrollIntoViewIfNeeded();await entry.locator('.bubble').click({position:{x:8,y:8}});const button=entry.locator('.entry-edit');await expect(button).toHaveCSS('opacity','1');const b=await button.boundingBox();expect(b!.x).toBeGreaterThanOrEqual(8);expect(b!.x+44).toBeLessThanOrEqual(width-8);expect(b!.y).toBeGreaterThanOrEqual(52);expect(b!.y+44).toBeLessThanOrEqual(height-8);
+  const containingBlocks=await button.evaluate(el=>{const bad=[];for(let p=el.parentElement;p;p=p.parentElement){const s=getComputedStyle(p);if(s.transform!=='none'||s.filter!=='none'||s.contain!=='none')bad.push(p.className);}return bad;});expect(containingBlocks).toEqual([]);await page.screenshot({path:test.info().outputPath(`${label}.png`)});return button;};
+ await page.evaluate(()=>window.scrollTo(0,0));let button=await reveal(page.locator('.journal-entry').first(),844,'near-top');await page.evaluate(()=>visualViewport!.dispatchEvent(new Event('resize')));await expect(button).toHaveCSS('opacity','0');
+ await page.setViewportSize({width,height:400});button=await reveal(page.locator('.journal-entry').last(),400,'reduced-viewport');await page.evaluate(()=>visualViewport!.dispatchEvent(new Event('scroll')));await expect(button).toHaveCSS('opacity','0');
+});

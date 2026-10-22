@@ -1,25 +1,15 @@
 import {test,expect} from '@playwright/test';
-for(const width of [320,390,600,1280])test(`編集ボタンが吹き出しの左にあり時刻と本文に重ならない (${width}px)`,async({page})=>{
- await page.setViewportSize({width,height:844});await page.goto('/');
+for(const width of [320,390,600,1280])test(`floating edit target preserves content width and stays within viewport (${width}px)`,async({page})=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'});
- for(const note of ['短','短文','🙂','改行を含む長い記録\n'+('LongUnbrokenText'.repeat(30))]){
-  await input.fill(note);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
-  const entry=page.locator('.journal-entry').last();await expect(entry.locator('.bubble')).toContainText(note);
-  const geometry=await entry.evaluate(root=>{const rect=(selector:string)=>{const b=root.querySelector(selector)!.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width,height:b.height,top:b.top,bottom:b.bottom,cy:(b.top+b.bottom)/2};};return {button:rect('.entry-edit'),bubble:rect('.bubble'),time:rect('time'),dot:rect('.timeline-dot'),overflow:document.documentElement.scrollWidth>innerWidth};});
-  if(['短','短文','🙂'].includes(note))expect(geometry.bubble.height).toBeLessThanOrEqual(45);
-  expect(geometry.button.width).toBeGreaterThanOrEqual(44);expect(geometry.button.height).toBeGreaterThanOrEqual(44);
-  expect(geometry.button.left).toBeGreaterThanOrEqual(geometry.time.right);expect(geometry.button.right).toBeCloseTo(geometry.bubble.left-4,1);expect(geometry.button.top).toBeGreaterThanOrEqual(geometry.bubble.top);expect(geometry.button.bottom).toBeLessThanOrEqual(geometry.bubble.bottom);
-  expect(geometry.bubble.left-geometry.time.right).toBeGreaterThanOrEqual(9.9);
-  expect(await entry.evaluate(root=>{const button=root.querySelector('.entry-edit')!.getBoundingClientRect(),node=root.querySelector('.bubble p')!.firstChild!;const range=document.createRange();range.selectNodeContents(node);return [...range.getClientRects()].some(r=>r.left<button.right&&r.right>button.left&&r.top<button.bottom&&r.bottom>button.top);})).toBe(false);
-  await entry.locator('.bubble p').evaluate(e=>{(e as HTMLElement).style.fontSize='21px';});
-  expect(await entry.evaluate(root=>{const button=root.querySelector('.entry-edit')!.getBoundingClientRect(),node=root.querySelector('.bubble p')!.firstChild!;const range=document.createRange();range.selectNodeContents(node);return [...range.getClientRects()].some(r=>r.left<button.right&&r.right>button.left&&r.top<button.bottom&&r.bottom>button.top);})).toBe(false);
-  await entry.locator('.bubble p').evaluate(e=>{(e as HTMLElement).style.removeProperty('font-size');});
-  expect(geometry.dot.right).toBeLessThan(geometry.button.left);expect(geometry.overflow).toBe(false);
-  await expect(entry.locator('time')).toHaveAttribute('datetime',/.+/);await openEntryEditor(entry);
-  const dialog=page.getByRole('dialog',{name:'記録を編集'});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'編集を閉じる',exact:true}).click();await expect(entry.locator('.bubble')).toContainText(note);
+ for(const note of ['短','短文','🙂','改行を含む長い記録\n'+('LongUnbrokenText'.repeat(12))]){
+  await input.fill(note);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await page.keyboard.press('Escape');
+  const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.locator('.entry-edit');await expect(bubble).toHaveText(note);await bubble.scrollIntoViewIfNeeded();
+  await expect(page.locator('.composer')).toHaveCSS('height','44px');await expect.poll(()=>page.locator('.chat').evaluate(chat=>Math.abs(parseFloat(getComputedStyle(chat).paddingBottom)-(innerHeight-document.querySelector('.composer-wrap')!.getBoundingClientRect().top+12)))).toBeLessThan(.5);const before=await bubble.boundingBox();await bubble.click({position:{x:8,y:8}});await expect(edit).toHaveCSS('opacity','1');expect(await bubble.boundingBox()).toEqual(before);
+  const rect=await edit.boundingBox();expect(rect!.width).toBe(44);expect(rect!.height).toBe(44);expect(rect!.x).toBeGreaterThanOrEqual(8);expect(rect!.x+44).toBeLessThanOrEqual(width-8);expect(rect!.y).toBeGreaterThanOrEqual(52);expect(rect!.y+44).toBeLessThanOrEqual(836);
+  await edit.click();const dialog=page.getByRole('dialog',{name:'記録を編集'});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'編集を閉じる',exact:true}).click();await expect(dialog).toHaveCount(0);
  }
- await page.getByRole('button',{name:'記録を送信',exact:true}).click();const empty=page.locator('.journal-entry').last();await expect(empty.locator('.entry-rating-bar')).toBeVisible();
- await empty.getByRole('button',{name:'この記録を編集'}).focus();await page.keyboard.press('Enter');await expect(page.getByRole('dialog',{name:'記録を編集'})).toBeVisible();
+ await page.getByRole('button',{name:'記録を送信',exact:true}).click();const empty=page.locator('.journal-entry').last();await expect(empty.locator('.entry-rating-bar')).toBeVisible();expect(await empty.locator('.entry-rating-bar').evaluate(e=>e.getBoundingClientRect().width)).toBeCloseTo(Math.min(width/3,240),0);await openEntryEditor(empty);await expect(page.getByRole('dialog',{name:'記録を編集'})).toBeVisible();
 });
 
 async function openEntryEditor(entry:import('@playwright/test').Locator){
