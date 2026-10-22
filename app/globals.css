@@ -363,18 +363,17 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 @keyframes mood-popover-enter{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.composer-actions .dial-popover{animation:none}}
 
-/* Let the actual timestamp width, rather than an empty edit column, bound long bubbles. */
+/* 本文の幅を編集ボタンから切り離す。時刻の右には編集操作用の44pxを確保する。 */
 .entry-main{display:grid;grid-template-columns:calc(var(--timeline-x) + 12.5px) max-content minmax(0,1fr);column-gap:0}
 .entry-main>.entry-time,.entry-main>time{position:static;grid-column:2;transform:none;align-self:center}
 .entry-content{grid-column:3;width:auto;margin-left:10px}
-.journal-entry .is-editable .entry-content>.bubble{min-width:min(100%,calc(72px + 2em));max-width:100%;display:flow-root;padding-block:6px;min-height:44px}
-.bubble>.entry-edit{float:right;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:-6px 0 -6px 4px;border-radius:999px;color:inherit}
+.journal-entry .is-editable .entry-content>.bubble{position:relative;min-width:0;max-width:calc(100% - 48px);width:fit-content;display:block;padding-block:6px;min-height:44px}
+.bubble>.entry-edit{position:absolute;left:-48px;top:0;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:0;border-radius:999px;color:inherit}
 .bubble>.entry-edit{opacity:0;pointer-events:none}
 .bubble>.entry-edit.is-revealed,.bubble>.entry-edit:focus-visible{opacity:1;pointer-events:auto}
 
-/* Inline prose includes the edit float in intrinsic width, while long text
-   still flows beneath the button instead of losing a full-width column. */
-.journal-entry .is-editable .entry-content>.bubble>p{display:inline;margin:0}
+/* 編集ボタンと無関係に本文の自然幅・改行を決める。 */
+.journal-entry .is-editable .entry-content>.bubble>p{display:block;margin:0}
 
 /* The backdrop covers the screen; only the sheet follows the usable visual viewport. */
 .tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:var(--picker-height,calc(100dvh - 16px));overscroll-behavior:contain;touch-action:pan-y}
