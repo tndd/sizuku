@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-for(const width of [320,390,599,600,1280])test(`journal bubbles align to composer with a 10px timestamp gap (${width}px)`,async({page})=>{
+for(const width of [320,390,599,600,1280])test(`吹き出しの右端と編集ボタンの時刻からの10px間隔を維持 (${width}px)`,async({page})=>{
  await page.setViewportSize({width,height:844});await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'});
  await input.fill('折り返しを確認する長い合成記録。'.repeat(12));
@@ -15,13 +15,12 @@ for(const width of [320,390,599,600,1280])test(`journal bubbles align to compose
  const geometry=await measure();
  expect(geometry.rail).toBe(width<600?41:70);
  expect(geometry.chatRight).toBe(geometry.inputRight);
- expect(geometry.bubbleLeft-geometry.timeRight).toBeCloseTo(10,1);
+ expect(geometry.editLeft-geometry.timeRight).toBeCloseTo(10,1);expect(geometry.bubbleLeft-geometry.editRight).toBeCloseTo(4,1);
  expect(geometry.left).toBe(width<600?22:45);
  expect(geometry.plus).toBe(geometry.rail);
  expect(geometry.timeLeft).toBe(geometry.rail+12.5);
  expect(geometry.editWidth).toBe(44);expect(geometry.editHeight).toBe(44);
- expect(geometry.editLeft).toBeGreaterThanOrEqual(geometry.bubbleLeft);
- expect(geometry.editRight).toBeLessThanOrEqual(geometry.bubbleRight);
+ expect(geometry.editRight).toBeLessThan(geometry.bubbleLeft);
  expect(geometry.bubbleRight).toBe(geometry.chatRight);
  expect(geometry.composerWidth).toBe(geometry.appWidth);
  expect(geometry.overflow).toBe(false);
