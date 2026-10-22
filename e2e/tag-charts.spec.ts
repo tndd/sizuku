@@ -60,6 +60,10 @@ for(const width of [320,390,1280])test(`compact cards fit all fourteen days and 
  expect(await card.locator('.tag-chart-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  const box=(await card.boundingBox())!;expect(box.height).toBeLessThanOrEqual(120);
  const first=(await card.locator('.daily-column').first().boundingBox())!,last=(await card.locator('.daily-column').last().boundingBox())!;expect(first.x).toBeGreaterThanOrEqual(box.x);expect(last.x+last.width).toBeLessThanOrEqual(box.x+box.width+1);
+ const decimals=card.locator('.chart-count').filter({hasText:/^0\.5$/});expect(await decimals.count()).toBeGreaterThan(0);
+ for(const label of await decimals.all()){await expect(label).not.toHaveAttribute('data-long','true');const distance=await label.evaluate(el=>{const bar=el.parentElement!.querySelector('.count-bar')!;return bar.getBoundingClientRect().top-el.getBoundingClientRect().bottom;});expect(Math.abs(distance)).toBeLessThanOrEqual(1);}
+ const normalRects=await card.locator('.chart-count').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
+ for(let i=0;i<normalRects.length;i++)for(let j=i+1;j<normalRects.length;j++){const a=normalRects[i],b=normalRects[j];expect(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top).toBe(true);}
  await edit(page,'散歩');await card.getByLabel('散歩のグラフの色',{exact:true}).fill('#aabbcc');await card.getByRole('slider',{name:'散歩のグラフの高さ'}).fill('112');await card.getByRole('button',{name:'完了',exact:true}).click();
  await expect(card).toHaveCSS('--tag-chart-color','#aabbcc');await expect(card).toHaveCSS('--tag-chart-height','112px');
  await page.reload();await page.getByRole('button',{name:'デモを見てみる'}).click();await calendar(page);await expect(card).toHaveCSS('--tag-chart-color','#aabbcc');await expect(card).toHaveCSS('--tag-chart-height','112px');
@@ -81,6 +85,7 @@ test('fourteen extreme small values remain nonzero and label rectangles do not o
  const records=Array.from({length:14},(_,i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,at:new Date(Date.now()-(13-i)*86400000).toISOString(),rating:3,ratingExplicit:true,note:'合成グラフ検証',tags:['散歩'],quantities:{散歩:1e-300}}));
  await page.locator('input[type=file]').setInputFiles({name:'graph-extreme.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'sizuku-v1',records,tags:['散歩']}))});await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
  await calendar(page);await add(page,'散歩');const labels=page.locator('.tag-counts .chart-count');await expect(labels).toHaveCount(14);expect(await labels.allTextContents()).toEqual(Array(14).fill('1e-300'));
+ for(const label of await labels.all())await expect(label).toHaveAttribute('data-long','true');
  const boxes=await labels.evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};}));
  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];expect(a.right<=b.x||b.right<=a.x||a.bottom<=b.y||b.bottom<=a.y).toBe(true);}
  await page.screenshot({path:'test-results/compact-tag-charts-extreme.png',fullPage:true});

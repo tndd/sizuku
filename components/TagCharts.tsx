@@ -37,15 +37,29 @@ function TagChartCard({chart,index,total,ready,days,rowsFor,unit,onUpdate,onMove
  const cardRef=useRef<HTMLElement>(null),editRef=useRef<HTMLButtonElement>(null);const id=useId();
  useEffect(()=>{if(!editing)return;function outside(event:PointerEvent){if(!cardRef.current?.contains(event.target as Node))setEditing(false);}document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[editing]);
  const values=tagChartDays(days,rowsFor,chart.tag,'quantity'),max=Math.max(...values.map(value=>value.value),0)||1;
- const hasLongLabels=values.some(({value,hasRecords})=>hasRecords&&compactTagChartValue(value).length>2);
+ const [laneDays,setLaneDays]=useState<string[]>([]);
+ const labelSignature=values.map(({day,value,hasRecords})=>`${day}:${hasRecords?compactTagChartValue(value):'—'}`).join('|');
+ useEffect(()=>{
+  const card=cardRef.current,graph=card?.querySelector('.tag-chart-scroll');if(!card||!graph)return;
+  const measure=()=>{
+   const columns=Array.from(card.querySelectorAll<HTMLElement>('.daily-column'));
+   const pitch=columns.length>1?columns[1].getBoundingClientRect().x-columns[0].getBoundingClientRect().x:graph.getBoundingClientRect().width;
+   if(pitch<=0)return;
+   const next=columns.filter(column=>(column.querySelector('.chart-count')?.getBoundingClientRect().width??0)>pitch).map(column=>column.dataset.day!);
+   setLaneDays(previous=>previous.join('|')===next.join('|')?previous:next);
+  };
+  measure();const observer=new ResizeObserver(measure);observer.observe(graph);return()=>observer.disconnect();
+ },[labelSignature]);
+ const hasLongLabels=laneDays.length>0;
  const close=()=>{setEditing(false);editRef.current?.focus();};
  const selected=values.find(value=>value.day===selectedDay);
  return <article ref={cardRef} className="chart-card tag-chart-card compact-tag-chart" aria-label={`${chart.tag}のグラフ`} style={{'--tag-chart-color':tagChartColor(chart),'--tag-chart-height':`${tagChartHeight(chart)}px`} as CSSProperties} onKeyDown={event=>{if(event.key==='Escape'){setSelectedDay(null);if(editing){event.stopPropagation();close();}}}}>
   <div className="tag-chart-heading"><h3><i className="tag-chart-color-dot" aria-hidden="true"/>{chart.tag}</h3><button ref={editRef} type="button" className="icon tag-chart-edit" aria-label={`${chart.tag}のグラフを編集`} aria-expanded={editing} aria-controls={id} disabled={!ready} onClick={()=>setEditing(!editing)}><Pencil size={14} aria-hidden="true"/></button></div>
   <div className="tag-chart-scroll"><div className="tag-counts fourteen-columns">{values.map(({day,value,hasRecords},dayIndex)=>{
    const label=hasRecords?compactTagChartValue(value):'—',exact=hasRecords?`${formatTagChartValue(value)}${unit??''}`:'記録なし';
-   const labelElement=<span className="chart-count" data-long={label.length>2||undefined} style={label.length>2?{top:`${dayIndex%3*11}px`}:undefined} title={exact}>{label}</span>;
-   return <button type="button" className="daily-column" key={day} aria-label={`${day}: ${hasRecords?`${value}${unit??''}`:'記録なし'}`} aria-expanded={selectedDay===day} onClick={()=>setSelectedDay(selectedDay===day?null:day)}><span className="count-track">{label.length>2&&labelElement}<span className="tag-bar-stack" style={{height:`${value/max*(hasLongLabels?40:60)}%`}}>{label.length<=2&&labelElement}<span className="count-bar"/></span></span></button>;
+   const needsLane=laneDays.includes(day);
+   const labelElement=<span className="chart-count" data-dense={label.length>2||undefined} data-long={needsLane||undefined} style={needsLane?{top:`${dayIndex%3*11}px`}:undefined} title={exact}>{label}</span>;
+   return <button type="button" className="daily-column" key={day} data-day={day} aria-label={`${day}: ${hasRecords?`${value}${unit??''}`:'記録なし'}`} aria-expanded={selectedDay===day} onClick={()=>setSelectedDay(selectedDay===day?null:day)}><span className="count-track">{needsLane&&labelElement}<span className="tag-bar-stack" style={{height:`${value/max*(hasLongLabels?40:60)}%`}}>{!needsLane&&labelElement}<span className="count-bar"/></span></span></button>;
   })}</div></div>
   {selected&&<div className="tag-chart-value" role="status">{selected.day}: {selected.hasRecords?`${formatTagChartValue(selected.value)}${unit??''}`:'記録なし'}<button type="button" className="icon" aria-label="数量の詳細を閉じる" onClick={()=>setSelectedDay(null)}><X size={16} aria-hidden="true"/></button></div>}
   {editing&&<div id={id} className="tag-chart-settings" role="group" aria-label={`${chart.tag}のグラフ設定`}>
