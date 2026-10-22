@@ -363,17 +363,18 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 @keyframes mood-popover-enter{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.composer-actions .dial-popover{animation:none}}
 
-/* Let the actual timestamp width, rather than an empty edit column, bound long bubbles. */
+/* Text and rating-only records use different widths. The edit control sits
+   outside the text bubble, so one-character notes have no hidden edit gutter. */
 .entry-main{display:grid;grid-template-columns:calc(var(--timeline-x) + 12.5px) max-content minmax(0,1fr);column-gap:0}
 .entry-main>.entry-time,.entry-main>time{position:static;grid-column:2;transform:none;align-self:center}
 .entry-content{grid-column:3;width:auto;margin-left:10px}
-.journal-entry .is-editable .entry-content>.bubble{min-width:min(100%,calc(72px + 2em));max-width:100%;display:flow-root;padding-block:6px;min-height:44px}
-.bubble>.entry-edit{float:right;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:-6px 0 -6px 4px;border-radius:999px;color:inherit}
+.journal-entry .is-editable .entry-content>.bubble{position:relative;min-width:0;max-width:calc(100% - 48px);display:flow-root;padding-block:6px;min-height:44px}
+.bubble>.entry-edit{position:absolute;left:-48px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:0;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ink)}
 .bubble>.entry-edit{opacity:0;pointer-events:none}
 .bubble>.entry-edit.is-revealed,.bubble>.entry-edit:focus-visible{opacity:1;pointer-events:auto}
 
-/* Inline prose includes the edit float in intrinsic width, while long text
-   still flows beneath the button instead of losing a full-width column. */
+/* Keep short notes content-sized; reserve room for the exterior edit target
+   only when a long note reaches its maximum available width. */
 .journal-entry .is-editable .entry-content>.bubble>p{display:inline;margin:0}
 
 /* The backdrop covers the screen; only the sheet follows the usable visual viewport. */
@@ -381,4 +382,4 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .tag-picker-layer .tag-picker-sheet.is-settling{transition:bottom 180ms ease-out,max-height 180ms ease-out}
 @media(prefers-reduced-motion:reduce){.tag-picker-layer .tag-picker-sheet.is-settling{transition:none}}
 
-.bubble>.entry-edit:hover{background:#ffffff40}
+.bubble>.entry-edit:hover{background:var(--soft)}

@@ -15,13 +15,13 @@ for(const width of [320,390,599,600,1280])test(`journal bubbles align to compose
  const geometry=await measure();
  expect(geometry.rail).toBe(width<600?41:70);
  expect(geometry.chatRight).toBe(geometry.inputRight);
- expect(geometry.bubbleLeft-geometry.timeRight).toBeCloseTo(10,1);
+ expect(geometry.editLeft-geometry.timeRight).toBeCloseTo(10,1);
+ expect(geometry.bubbleLeft-geometry.editRight).toBeCloseTo(4,1);
  expect(geometry.left).toBe(width<600?22:45);
  expect(geometry.plus).toBe(geometry.rail);
  expect(geometry.timeLeft).toBe(geometry.rail+12.5);
  expect(geometry.editWidth).toBe(44);expect(geometry.editHeight).toBe(44);
- expect(geometry.editLeft).toBeGreaterThanOrEqual(geometry.bubbleLeft);
- expect(geometry.editRight).toBeLessThanOrEqual(geometry.bubbleRight);
+ expect(geometry.editRight).toBeLessThanOrEqual(geometry.bubbleLeft);
  expect(geometry.bubbleRight).toBe(geometry.chatRight);
  expect(geometry.composerWidth).toBe(geometry.appWidth);
  expect(geometry.overflow).toBe(false);
