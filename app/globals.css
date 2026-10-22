@@ -252,6 +252,12 @@ main.journal-main{padding-bottom:0}
 
 /* Composer suggestions reuse tag pills; bounded panel is part of measured composer. */
 .composer-suggestions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:144px;overflow:auto;padding:8px 12px;background:var(--surface);border:1px solid var(--border);border-radius:18px;margin-bottom:6px}
+/* Candidate counts remain provisional until the adjacent tag is selected. */
+.composer-suggestions .suggestion-option{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(2ch,auto) 44px;align-items:center;gap:4px;width:100%;min-width:0}
+.composer-suggestions .suggestion-option output{min-width:2ch;max-width:7em;text-align:center;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.composer-suggestions .suggestion-option button{min-width:0;padding:6px}
+.composer-suggestions .suggestion-option button:first-child{text-align:left}
+.composer-suggestions .suggestion-option .tag-mark{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .composer-suggestions .suggestion-caption{font-size:12px;opacity:.65;width:100%}
 .composer-suggestions button{min-height:44px;max-width:100%;border:1px solid var(--border);border-radius:999px;background:transparent;padding:6px 10px;color:inherit;overflow-wrap:anywhere}
 .composer-suggestions button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -279,8 +285,8 @@ main.journal-main{padding-bottom:0}
 .search-result-tags .tag-mark{border:1px solid currentColor;border-radius:999px;padding:3px 9px}
 .tag-suggestions .tag-mark{border:1px solid currentColor;padding:3px 9px}
 
-/* Use the journal's right edge without stealing space from its rail or edit target. */
-.app main.journal-main{padding-right:max(8px,env(safe-area-inset-right))}
+/* Keep half the app-edge-to-rail distance on the right, without moving the rail. */
+.app main.journal-main{padding-right:max(calc((var(--journal-gutter) + var(--timeline-x))/2),env(safe-area-inset-right))}
 
 /* Search's tag browser has an outer button: round/reset it as well as its mark. */
 .search-screen .tag-browser .tag-options button{border:0;border-radius:999px;padding:0;min-height:44px;max-width:100%;background:transparent}

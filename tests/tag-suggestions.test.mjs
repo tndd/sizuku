@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {suggestTags,normalizeTagQuery,tagSuggestions,consumeTagSuggestion} from '../lib/tag-suggestions.ts';
+import {suggestTags,normalizeTagQuery,tagSuggestions,consumeTagSuggestion,stepSuggestionQuantity} from '../lib/tag-suggestions.ts';
 const catalog={tags:['散歩','朝の散歩','読書','Coffee','コーヒー'].map(name=>({name,archived:false}))};
 test('matches literal mentions, prefix and substring without changing input',()=>{
  assert.deepEqual(suggestTags('散',catalog,[]),['散歩','朝の散歩']);
@@ -103,4 +103,9 @@ test('browsers without Segmenter can still select tags without risking draft tex
   const next=consumeTagSuggestion('散歩',catalog,[],match);
   assert.equal(next.note,'散歩');assert.deepEqual(next.chosen,['散歩']);
  }finally{Intl.Segmenter=original;}
+});
+
+test('suggestion quantities follow the existing picker step and limits',()=>{
+ for(const [value,change,expected] of [[1,-1,1],[1,1,2],[3,-1,2],[0.5,-1,0.5],[0.5,1,1.5],[1.5,-1,1],[999999.5,1,1000000],[1000000,1,1000000]])assert.equal(stepSuggestionQuantity(value,change),expected);
+ for(const invalid of [NaN,Infinity,0,-1,1000001])assert.ok(Object.is(stepSuggestionQuantity(invalid,1),invalid));
 });

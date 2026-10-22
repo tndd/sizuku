@@ -58,3 +58,10 @@ export function consumeTagSuggestion(note:string,catalog:Catalog,chosen:readonly
  const position=(value:number)=>{const cursor=Math.max(0,Math.min(note.length,value));return cursor<=start?cursor:cursor<end?start:cursor-(end-start);};
  return {note:note.slice(0,start)+note.slice(end),chosen:[...chosen,suggestion.name],selectionStart:position(selectionStart),selectionEnd:position(selectionEnd)};
 }
+
+/** Match the existing picker: +/- one, decrement floor one, preserve valid fractions. */
+export function stepSuggestionQuantity(quantity:number,change:-1|1):number {
+ if(!Number.isFinite(quantity)||quantity<=0||quantity>1000000)return quantity;
+ if(change===-1&&quantity<=1)return quantity;
+ return Math.max(1,Math.min(1000000,quantity+change));
+}
