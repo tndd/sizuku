@@ -62,7 +62,7 @@ for(const selector of ['.day-heading span','.bubble p','.entry-tags button'])tes
 test('button taps still activate; descendant event stopping does not hide a swipe',async({page})=>{
  await page.goto('/');await expect(page.getByRole('textbox',{name:'記録するひとこと'})).toBeVisible();
  await page.evaluate(()=>{
-  const button=document.createElement('button');button.id='swipe-action';button.innerHTML='<span>操作</span>';button.dataset.clicks='0';
+  const button=document.createElement('button');button.id='swipe-action';button.style.cssText='position:fixed;top:150px;left:80px;width:120px;height:44px;z-index:20';button.innerHTML='<span>操作</span>';button.dataset.clicks='0';
   button.addEventListener('click',()=>button.dataset.clicks=String(Number(button.dataset.clicks)+1));
   for(const name of ['touchstart','touchmove','touchend'])button.addEventListener(name,event=>event.stopPropagation());
   document.querySelector('main')!.append(button);
