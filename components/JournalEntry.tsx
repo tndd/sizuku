@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {Pencil} from 'lucide-react';
 import type {RecordItem} from '../lib/model';
 import {ratingLabels,recordRating} from '../lib/model';
@@ -8,11 +8,30 @@ import {TagMark,quantityOf} from './TagControls';
 
 export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,onTag,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;onTag?:(tag:string)=>void;onEdit?:()=>void}) {
  const score=recordRating(r);
+ const menuId=useId(),anchor=useRef<HTMLDivElement>(null);
+ const [position,setPosition]=useState({left:0,top:0});
  const [editVisible,setEditVisible]=useState(false);
  const editButton=useRef<HTMLButtonElement>(null),hideTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const gesture=useRef<{x:number;y:number;at:number}|null>(null);
  const clearHide=()=>{if(hideTimer.current!==null)clearTimeout(hideTimer.current);hideTimer.current=null;};
- const reveal=()=>{clearHide();setEditVisible(true);hideTimer.current=setTimeout(()=>{hideTimer.current=null;if(document.activeElement!==editButton.current)setEditVisible(false);},1000);};
+ const hide=()=>{clearHide();setEditVisible(false);if(document.activeElement===editButton.current)editButton.current?.blur();};
+ const reveal=(keepFocused=false)=>{
+  const rect=anchor.current?.getBoundingClientRect();if(!rect)return;
+  const viewport=window.visualViewport,left=viewport?.offsetLeft??0,top=viewport?.offsetTop??0,width=viewport?.width??innerWidth,height=viewport?.height??innerHeight;
+  const minTop=top+52,maxTop=Math.max(minTop,top+height-52);
+  setPosition({left:Math.max(left+8,Math.min(rect.right-44,left+width-52)),top:Math.max(minTop,Math.min(rect.top-48>=minTop?rect.top-48:rect.bottom+4,maxTop))});
+  window.dispatchEvent(new CustomEvent('sizuku:entry-edit-reveal',{detail:menuId}));
+  clearHide();setEditVisible(true);if(!keepFocused)hideTimer.current=setTimeout(()=>{hideTimer.current=null;if(document.activeElement!==editButton.current)setEditVisible(false);},1000);
+ };
+ useEffect(()=>{const peer=(event:Event)=>{if((event as CustomEvent<string>).detail!==menuId)hide();};window.addEventListener('sizuku:entry-edit-reveal',peer);return()=>window.removeEventListener('sizuku:entry-edit-reveal',peer);},[menuId]);
+ useEffect(()=>{
+  if(!editVisible)return;
+  const outside=(event:PointerEvent)=>{if(!anchor.current?.contains(event.target as Node)&&!editButton.current?.contains(event.target as Node))hide();};
+  const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')hide();};
+  document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape);
+  window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);window.visualViewport?.addEventListener('resize',hide);window.visualViewport?.addEventListener('scroll',hide);
+  return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape);window.removeEventListener('scroll',hide,true);window.removeEventListener('resize',hide);window.visualViewport?.removeEventListener('resize',hide);window.visualViewport?.removeEventListener('scroll',hide);};
+ },[editVisible]);
  useEffect(()=>()=>{if(hideTimer.current!==null)clearTimeout(hideTimer.current);gesture.current=null;},[]);
  const tapHandlers={
   onPointerDown:(e:React.PointerEvent<HTMLElement>)=>{gesture.current=null;if(!onEdit||e.button!==0||!e.isPrimary||(e.target as Element).closest('a,button,input,textarea,select,[contenteditable="true"],[role="button"]'))return;gesture.current={x:e.clientX,y:e.clientY,at:Date.now()};},
@@ -21,14 +40,14 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
   onPointerLeave:()=>{gesture.current=null;},
   onPointerUp:(e:React.PointerEvent<HTMLElement>)=>{const tap=gesture.current;gesture.current=null;if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8&&Date.now()-tap.at<500&&!window.getSelection()?.toString())reveal();},
  };
- const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" onFocus={()=>{clearHide();setEditVisible(true);}} onBlur={reveal} onPointerDown={clearHide} onClick={onEdit}><Pencil size={14} aria-hidden="true"/></button>:null;
+ const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" style={position} onFocus={()=>reveal(true)} onBlur={hide} onPointerDown={clearHide} onClick={()=>{hide();onEdit();}}><Pencil size={14} aria-hidden="true"/></button>:null;
  return <article className="journal-entry" data-record-id={r.id}>
   <div className={`entry-main ${onEdit?'is-editable':''}`}>
    <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
    <time className="entry-time" dateTime={r.at}>{new Intl.DateTimeFormat('ja',{timeZone:local?undefined:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}).format(new Date(r.at))}</time>
-   <div className="entry-content">
-    {!r.note.trim()&&editControl}
-   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{background:bubbleColors[score-1],color:'#242824'}}>{editControl}<p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
+   <div ref={anchor} className="entry-content">
+    {editControl}
+   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{background:bubbleColors[score-1],color:'#242824'}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
    </div>
   </div>
   {r.tags.length>0&&<div className="entry-tags">{r.tags.map(tag=><button type="button" key={tag} onClick={()=>onTag?.(tag)} aria-label={`${tag}で検索`}><TagMark catalog={catalog} name={tag} quantity={quantityOf(r.quantities,tag)}/></button>)}</div>}

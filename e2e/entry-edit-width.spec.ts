@@ -2,7 +2,7 @@ import {test,expect,type Locator} from '@playwright/test';
 
 async function geometry(entry:Locator){
  return entry.evaluate(root=>{
-  const bubble=root.querySelector('.bubble')!,paragraph=bubble.querySelector('p')!,button=bubble.querySelector('button')!;
+  const bubble=root.querySelector('.bubble')!,paragraph=bubble.querySelector('p')!,button=root.querySelector('.entry-edit')!;
   const rect=bubble.getBoundingClientRect(),edit=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(paragraph);
   const lines=[...range.getClientRects()].filter(r=>r.width>0);
   return {width:rect.width,height:rect.height,right:rect.right,lines:lines.length,overlap:lines.some(r=>r.left<edit.right&&r.right>edit.left&&r.top<edit.bottom&&r.bottom>edit.top),overflow:document.documentElement.scrollWidth>innerWidth};
@@ -32,14 +32,15 @@ for(const width of [320,390,600,1280])test(`one- and two-character bubbles follo
  for(const note of ['酒','短文','🙂']){
   await input.fill(note);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await page.keyboard.press('Escape');
   const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
+  await expect(bubble).toHaveText(note);
   const measure=()=>entry.evaluate(root=>{
-   const bubble=root.querySelector('.bubble')!,text=bubble.querySelector('p')!,button=bubble.querySelector('button')!;
+   const bubble=root.querySelector('.bubble')!,text=bubble.querySelector('p')!,button=root.querySelector('.entry-edit')!;
    const b=bubble.getBoundingClientRect(),e=button.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(text);
-   return {bubbleWidth:b.width,textWidth:r.getBoundingClientRect().width,editRight:e.right,bubbleLeft:b.left,overflow:document.documentElement.scrollWidth>innerWidth};
+   return {bubbleWidth:b.width,textWidth:r.getBoundingClientRect().width,bubbleLeft:b.left,overflow:document.documentElement.scrollWidth>innerWidth};
   });
   const before=await measure();
   expect(before.bubbleWidth).toBeCloseTo(before.textWidth+24,0);expect(before.bubbleWidth).toBeLessThan(70);
-  expect(before.editRight).toBeCloseTo(before.bubbleLeft-4,1);expect(before.overflow).toBe(false);
+  expect(before.overflow).toBe(false);
   await bubble.click({position:{x:8,y:8}});await expect(edit).toHaveCSS('opacity','1');expect(await measure()).toEqual(before);
   if(width===390&&note==='酒')await page.screenshot({path:'test-results/journal-compact-single-character-390.png'});
  }
