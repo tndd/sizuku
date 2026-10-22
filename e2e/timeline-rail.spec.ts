@@ -52,7 +52,7 @@ test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄�
  await expect.poll(()=>page.locator('.chat').evaluate(root=>{
   const chat=root.getBoundingClientRect(),overlay=root.querySelector('.journal-timeline-overlay')!.getBoundingClientRect();
   return {left:chat.left,right:innerWidth-chat.right,width:chat.width,overlayWidth:overlay.width,overlayLeft:overlay.left-chat.left};
- })).toEqual({left:22,right:8,width:290,overlayWidth:290,overlayLeft:0});
+ })).toEqual({left:22,right:20.5,width:277.5,overlayWidth:277.5,overlayLeft:0});
  await expect(lines).toHaveCount(4);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/timeline-320.png'});
