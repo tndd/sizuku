@@ -13,17 +13,14 @@ const render=(charts,ready=true)=>renderToStaticMarkup(React.createElement(modul
 test('actual chart markup keeps add selection but removes each card selector and puts move before remove',()=>{
  const html=render([{tag:'散歩',metric:'entries'},{tag:'睡眠',metric:'quantity'}]);
  assert.equal((html.match(/<select/g)||[]).length,1);assert.match(html,/aria-label="グラフに追加するタグ"/);
- assert.match(html,/<h3>散歩<\/h3>/);assert.match(html,/<h3>睡眠<\/h3>/);
- assert.match(html,/aria-label="散歩のグラフを上へ"[^>]*disabled=""/);
- assert.match(html,/aria-label="睡眠のグラフを下へ"[^>]*disabled=""/);
- assert.doesNotMatch(html,/aria-label="睡眠のグラフを上へ"[^>]*disabled/);
- for(const tag of ['散歩','睡眠'])assert.ok(html.indexOf(`${tag}のグラフを下へ`)<html.indexOf(`${tag}のグラフを削除`));
+ assert.match(html,/aria-label="散歩のグラフを編集"[^>]*aria-expanded="false"/);assert.match(html,/aria-label="睡眠のグラフを編集"/);
+ assert.doesNotMatch(html,/のグラフを上へ|のグラフを下へ|のグラフを削除/);
  assert.doesNotMatch(html,/metric-options|の集計方法/);
 });
 test('zero cards retain add UI and loading state disables every reorder control',()=>{
  const empty=render([]);assert.doesNotMatch(empty,/<article/);assert.match(empty,/タグ別グラフはありません/);assert.match(empty,/aria-label="グラフに追加するタグ"/);
  const loading=render([{tag:'散歩',metric:'entries'},{tag:'睡眠',metric:'quantity'}],false);
- for(const tag of ['散歩','睡眠'])for(const direction of ['上','下'])assert.match(loading,new RegExp(`aria-label="${tag}のグラフを${direction}へ"[^>]*disabled=""`));
+ for(const tag of ['散歩','睡眠'])assert.match(loading,new RegExp(`aria-label="${tag}のグラフを編集"[^>]*disabled=""`));
 });
 
 test('actual component always renders quantity even with legacy count props; omitted quantity remains one',()=>{
@@ -36,7 +33,7 @@ test('actual component always renders quantity even with legacy count props; omi
  const props={charts:[{tag:'散歩',metric:'entries'}],ready:true,onChange:()=>{},error:'',tags:['散歩'],catalog:{tags:[{name:'散歩',unit:'km'}]},days:Object.keys(rows),rowsFor:day=>rows[day]};
  const html=renderToStaticMarkup(React.createElement(module.exports.default,props));
  assert.match(html,/2026-10-19: 1km/);assert.match(html,/2026-10-20: 7km/);assert.match(html,/2026-10-21: 0.5km/);assert.match(html,/2026-10-22: 記録なし/);
- assert.match(html,/class="tag-chart-unit">（km）/);assert.match(html,/数量合計/);assert.doesNotMatch(html,/metric-options|記録回数|の集計方法/);
+ assert.doesNotMatch(html,/class="tag-chart-unit"/);assert.match(html,/title="7km"/);assert.match(html,/数量合計/);assert.doesNotMatch(html,/metric-options|記録回数|の集計方法/);
 });
 
 test('common date range is rendered once above cards and explanations are collapsed once above cards',()=>{
@@ -48,5 +45,5 @@ test('common date range is rendered once above cards and explanations are collap
  assert.ok(html.indexOf('tag-charts-help')<html.indexOf('<article'));
  assert.equal((html.match(/数量未指定のタグは1/g)||[]).length,1);
  assert.doesNotMatch(html.slice(html.indexOf('<article')),/数量未指定のタグは1|このブラウザーに保存/);
- assert.equal((html.match(/class="chart-date"/g)||[]).length,2);
+ assert.equal((html.match(/class="chart-date"/g)||[]).length,1);
 });

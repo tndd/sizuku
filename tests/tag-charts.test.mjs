@@ -51,3 +51,14 @@ test('legacy entry-count preferences normalize to quantity without losing order 
  assert.deepEqual(readTagCharts(JSON.stringify(legacy)),[{tag:'睡眠',metric:'quantity'},{tag:'散歩',metric:'quantity'}]);
  assert.deepEqual(readTagCharts('[]'),[]);
 });
+
+test('compact presentation preferences preserve legacy cards and validate optional color and height',async()=>{
+ const {tagChartColor,tagChartHeight,compactTagChartValue}=await import('../lib/tag-charts.ts');
+ const original=[{tag:'散歩',metric:'quantity',color:'#78a99a',height:96},{tag:'睡眠',metric:'quantity'}];
+ assert.deepEqual(readTagCharts(JSON.stringify(original)),original);
+ assert.deepEqual(readTagCharts(JSON.stringify([{tag:'散歩',color:'url(evil)',height:999}])),[{tag:'散歩',metric:'quantity'}]);
+ assert.equal(tagChartHeight({tag:'x',metric:'quantity'}),64);
+ assert.match(tagChartColor(original[1]),/^#[0-9a-f]{6}$/);assert.equal(tagChartColor(original[1]),tagChartColor(original[1]));
+ assert.equal(renameChartTag(original,'散歩','朝の散歩')[0].color,'#78a99a');assert.equal(renameChartTag(original,'散歩','朝の散歩')[0].height,96);
+ assert.equal(compactTagChartValue(3.5),'3.5');assert.equal(compactTagChartValue(12.5),'12.5');assert.equal(compactTagChartValue(1000.5),'1k');assert.equal(compactTagChartValue(1e-7),'1e-7');assert.notEqual(compactTagChartValue(1e-300),'0');
+});
