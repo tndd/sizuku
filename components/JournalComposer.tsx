@@ -3,6 +3,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Plus,ArrowUp} from 'lucide-react';
 import {tagSuggestions,consumeTagSuggestion,stepSuggestionQuantity,type TagSuggestion} from '../lib/tag-suggestions';
 import {keyboardInset} from '../lib/journal-scroll';
+import {ratingAtPointer} from '../lib/mood-pointer';
 import type {Catalog} from '../lib/tags';
 import {ratingLabels} from '../lib/model';
 import {moodSliderGradient,moodSliderColor} from '../lib/mood-slider';
@@ -68,6 +69,20 @@ export default function JournalComposer({note,onNote,chosen,onChosen,quantities,
    return {source:note,quantities:{...q,[action.suggestion.name]:stepSuggestionQuantity(quantityOf(q,action.suggestion.name),action.change as -1|1)}};
   });
  }
+ const pointerRating=useRef<number|null>(null);
+ useLayoutEffect(()=>{if(!dial)pointerRating.current=null;},[dial]);
+ // Pointer users can adjust the popover without dismissing an already-open keyboard.
+ // Tab/keyboard users retain the native button and range focus behavior.
+ function keepInputFocus(e:React.PointerEvent<HTMLElement>){if(document.activeElement===input.current)e.preventDefault();}
+ function moveRating(e:React.PointerEvent<HTMLInputElement>){
+  const rect=e.currentTarget.getBoundingClientRect();
+  onRating(ratingAtPointer(e.clientX,rect.left+12,rect.width-24));
+ }
+ function startRating(e:React.PointerEvent<HTMLInputElement>){
+  if(disabled||e.button!==0||!e.isPrimary||document.activeElement!==input.current)return;
+  e.preventDefault();pointerRating.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);moveRating(e);
+ }
+ function closeDial(){setDial(false);if(document.activeElement!==input.current)trigger.current?.focus({preventScroll:true});}
  const value=useAnimatedRating(rating),color=blend(colors,value);
  function submit(){if(!canSend)return;setSuggestionDraft({source:'',quantities:{}});setDial(false);onSend();}
  useEffect(()=>{
@@ -89,7 +104,7 @@ export default function JournalComposer({note,onNote,chosen,onChosen,quantities,
    const inDial=origin?.dial??((!!popover.current&&path.includes(popover.current))|| (!!trigger.current&&path.includes(trigger.current)));
    if(!inDial)setDial(false);if(!inComposer){input.current?.blur();setEditing(false);}
   }
-  function escape(e:KeyboardEvent){if(e.key==='Escape'){input.current?.blur();setEditing(false);if(dial){setDial(false);trigger.current?.focus();}}}
+  function escape(e:KeyboardEvent){if(e.key!=='Escape'||composingNow.current||e.isComposing||e.keyCode===229)return;if(dial){setDial(false);if(document.activeElement!==input.current)trigger.current?.focus({preventScroll:true});return;}input.current?.blur();setEditing(false);}
   document.addEventListener('pointerdown',rememberPointer,true);document.addEventListener('pointercancel',cancelPointer,true);document.addEventListener('click',outside);input.current?.addEventListener('focus',follow);input.current?.addEventListener('blur',follow);
   const textarea=input.current;window.addEventListener('keydown',escape);
   return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener('resize',follow);viewport?.removeEventListener('scroll',follow);window.removeEventListener('resize',follow);document.removeEventListener('pointerdown',rememberPointer,true);document.removeEventListener('pointercancel',cancelPointer,true);document.removeEventListener('click',outside);textarea?.removeEventListener('focus',follow);textarea?.removeEventListener('blur',follow);window.removeEventListener('keydown',escape);};
@@ -107,11 +122,11 @@ export default function JournalComposer({note,onNote,chosen,onChosen,quantities,
    <button type="button" className="suggestion-dismiss" aria-label="タグ候補を閉じる" onClick={()=>{setDismissed(true);input.current?.focus({preventScroll:true});}}>×</button>
   </div>}
   <div className="composer">
-   <textarea ref={input} rows={1} maxLength={4000} placeholder="ひとことを記録" aria-label="記録するひとこと" disabled={disabled} value={note} onFocus={()=>setEditing(true)} onBlur={e=>{if(!wrap.current?.contains(e.relatedTarget))setEditing(false);}} onCompositionStart={()=>{composingNow.current=true;pointerSuggestion.current=null;setComposing(true);}} onCompositionEnd={()=>{composingNow.current=false;setComposing(false);}} onChange={e=>{setSuggestionDraft({source:e.target.value,quantities:{}});onNote(e.target.value);setDismissed(false);}} onKeyDown={e=>{if(e.key==='Escape'&&suggestions.length){e.preventDefault();e.stopPropagation();setDismissed(true);return;}if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();submit();}}}/>
+   <textarea ref={input} rows={1} maxLength={4000} placeholder="ひとことを記録" aria-label="記録するひとこと" disabled={disabled} value={note} onFocus={()=>setEditing(true)} onBlur={e=>{if(!wrap.current?.contains(e.relatedTarget))setEditing(false);}} onCompositionStart={()=>{composingNow.current=true;pointerSuggestion.current=null;setComposing(true);}} onCompositionEnd={()=>{composingNow.current=false;setComposing(false);}} onChange={e=>{setSuggestionDraft({source:e.target.value,quantities:{}});onNote(e.target.value);setDismissed(false);}} onKeyDown={e=>{if(e.key==='Escape'&&!dial&&!composingNow.current&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&suggestions.length){e.preventDefault();e.stopPropagation();setDismissed(true);return;}if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();submit();}}}/>
    <div className="composer-actions"><button type="button" className="icon plus" disabled={disabled} aria-label="タグを選択" onClick={()=>{input.current?.blur();setEditing(false);setDial(false);onPicker();}}><Plus size={18} strokeWidth={2} aria-hidden="true"/></button><div className="right-actions">
-    <div className="dial-container"><button type="button" ref={trigger} className="dial-button" disabled={disabled} aria-label={`体調を選択：${ratingLabels[rating-1]}`} aria-expanded={dial} aria-controls="mood-picker" onClick={()=>setDial(!dial)}><Gauge value={value} color={color}/></button>
-     {dial&&<div ref={popover} id="mood-picker" className="dial-popover" style={{'--mood-gradient':moodSliderGradient} as React.CSSProperties} role="group" aria-label="体調の選択"><div className="mood-heading"><strong aria-live="polite">{ratingLabels[rating-1]}</strong><button className="mood-close" aria-label="体調の選択を閉じる" onClick={()=>{setDial(false);trigger.current?.focus();}}>×</button></div>
-      <div className="mood-track"><div className="mood-track-visual"><span className="mood-thumb" style={{left:`${(value-1)/4*100}%`,background:moodSliderColor(value)}}/></div><input className="mood-range" disabled={disabled} aria-label="体調" aria-valuetext={ratingLabels[rating-1]} type="range" min="1" max="5" step="1" value={rating} onChange={e=>onRating(Number(e.target.value))} onPointerUp={e=>onRating(Number(e.currentTarget.value))} onKeyUp={e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown','Enter'].includes(e.key))onRating(Number(e.currentTarget.value));}}/></div>
+    <div className="dial-container"><button type="button" ref={trigger} className="dial-button" disabled={disabled} aria-label={`体調を選択：${ratingLabels[rating-1]}`} aria-expanded={dial} aria-controls="mood-picker" onPointerDown={keepInputFocus} onClick={()=>setDial(!dial)}><Gauge value={value} color={color}/></button>
+     {dial&&<div ref={popover} id="mood-picker" className="dial-popover" style={{'--mood-gradient':moodSliderGradient} as React.CSSProperties} role="group" aria-label="体調の選択"><div className="mood-heading"><strong aria-live="polite">{ratingLabels[rating-1]}</strong><button className="mood-close" aria-label="体調の選択を閉じる" onPointerDown={keepInputFocus} onClick={closeDial}>×</button></div>
+      <div className="mood-track"><div className="mood-track-visual"><span className="mood-thumb" style={{left:`${(value-1)/4*100}%`,background:moodSliderColor(value)}}/></div><input className="mood-range" disabled={disabled} aria-label="体調" aria-valuetext={ratingLabels[rating-1]} type="range" min="1" max="5" step="1" value={rating} onChange={e=>onRating(Number(e.target.value))} onPointerDown={startRating} onPointerMove={e=>{if(pointerRating.current===e.pointerId)moveRating(e);}} onPointerUp={e=>{if(pointerRating.current===e.pointerId){moveRating(e);pointerRating.current=null;}else onRating(Number(e.currentTarget.value));}} onPointerCancel={e=>{if(pointerRating.current===e.pointerId)pointerRating.current=null;}} onLostPointerCapture={e=>{if(pointerRating.current===e.pointerId)pointerRating.current=null;}} onKeyUp={e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown','Enter'].includes(e.key))onRating(Number(e.currentTarget.value));}}/></div>
      </div>}
     </div><button type="button" className="send" aria-label="記録を送信" disabled={!canSend} onClick={e=>{e.stopPropagation();submit();}}><ArrowUp size={18} strokeWidth={2.5} aria-hidden="true"/></button>
    </div></div>
