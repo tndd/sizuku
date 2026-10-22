@@ -25,7 +25,7 @@ function Gauge({value,color}:{value:number;color:string}){
  return <svg className="mood-gauge" viewBox="0 0 40 40" aria-hidden="true" data-value={value} data-angle={angle}>
   <circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" strokeOpacity=".2" strokeWidth="3.5" pathLength="360" strokeDasharray="270 360" transform="rotate(135 20 20)"/>
   <circle className="gauge-fill" cx="20" cy="20" r="16" fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" pathLength="360" strokeDasharray={`${arc} 360`} transform="rotate(135 20 20)"/>
-  <g className="gauge-needle" transform={`rotate(${angle+90} 20 20)`} fill="currentColor"><path d="M20 10.5L22.4 20.5L17.6 20.5Z"/><circle cx="20" cy="20" r="2" fill="currentColor" stroke="none"/></g>
+  <g className="gauge-needle" transform={`rotate(${angle+90} 20 20)`} fill="none" stroke="currentColor" strokeWidth="2.8"><path d="M20 15.8V9.5" strokeLinecap="round"/><circle cx="20" cy="20" r="3.6"/></g>
  </svg>;
 }
 
