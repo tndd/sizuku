@@ -86,7 +86,7 @@ test('editing an existing record publishes its changes without duplicating it an
 });
 
 async function openEntryEditor(entry:import('@playwright/test').Locator){
- await entry.locator('.bubble,.entry-rating-bar').click();
+ await entry.locator('.bubble,.entry-rating-bar').click({position:{x:8,y:8}});
  await expect(entry.locator('.entry-edit')).toHaveCSS('opacity','1');
  await entry.locator('.entry-edit').click();
 }
