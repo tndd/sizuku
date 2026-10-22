@@ -374,4 +374,9 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 
 .journal-entry .is-editable .entry-content>.bubble>p{margin-block:6px}
 
+/* The backdrop covers the screen; only the sheet follows the usable visual viewport. */
+.tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:var(--picker-height,calc(100dvh - 16px));overscroll-behavior:contain;touch-action:pan-y}
+.tag-picker-layer .tag-picker-sheet.is-settling{transition:bottom 180ms ease-out,max-height 180ms ease-out}
+@media(prefers-reduced-motion:reduce){.tag-picker-layer .tag-picker-sheet.is-settling{transition:none}}
+
 .bubble>.entry-edit:hover{background:#ffffff40}

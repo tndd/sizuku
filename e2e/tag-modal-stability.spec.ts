@@ -1,0 +1,109 @@
+import {test,expect,type Page} from '@playwright/test';
+
+// These exercise our layout/focus contract, not a physical Android/iOS keyboard.
+test.beforeEach(async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  const viewport=new EventTarget();Object.assign(viewport,{height:844,width:390,offsetTop:0,offsetLeft:0,scale:1});
+  Object.defineProperty(window,'visualViewport',{value:viewport,configurable:true});
+ });
+ await page.goto('/');
+});
+async function viewport(page:Page,width:number,height:number){
+ await page.evaluate(({width,height})=>{Object.assign(window.visualViewport!,{width,height,offsetTop:0,offsetLeft:0});window.visualViewport!.dispatchEvent(new Event('resize'));},{width,height});
+}
+async function history(page:Page,count=40){
+ await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'設定',exact:true}).click();
+ const records=Array.from({length:count},(_,i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,at:new Date(Date.UTC(2026,9,20,0,i*10)).toISOString(),rating:3,ratingExplicit:true,note:`履歴 ${i+1}`,tags:[]}));
+ await page.locator('input[type=file]').setInputFiles({name:'modal-history.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'sizuku-v1',records,tags:[]}))});
+ await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'記録',exact:true}).click();
+ await expect(page.locator('.sidebar-layer')).toHaveCount(0);await expect(page.locator('.journal-entry')).toHaveCount(count);
+}
+
+for(const mode of ['overlay','resize-content'] as const)test(`tag opening holds older-history position during ${mode} keyboard dismissal`,async({page})=>{
+ await history(page);
+ const input=page.getByRole('textbox',{name:'記録するひとこと'}),plus=page.getByRole('button',{name:'タグを選択',exact:true});
+ await input.fill('残す下書き');await input.evaluate((el:HTMLTextAreaElement)=>el.setSelectionRange(1,3,'backward'));
+ if(mode==='resize-content')await page.setViewportSize({width:390,height:544});await viewport(page,390,544);
+ await page.waitForTimeout(750);await page.evaluate(()=>window.scrollTo({top:400,behavior:'instant'}));
+ const before=await page.evaluate(()=>window.scrollY);
+ const anchor=await page.locator('.journal-entry').evaluateAll(nodes=>{const node=nodes.find(el=>el.getBoundingClientRect().bottom>100)!;return {id:(node as HTMLElement).dataset.recordId!,top:node.getBoundingClientRect().top};});
+ await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ await expect(dialog.getByRole('button',{name:'閉じる',exact:true})).toBeFocused();await expect(input).not.toBeFocused();await expect(input).toHaveValue('残す下書き');
+ expect(await input.evaluate((el:HTMLTextAreaElement)=>[el.selectionStart,el.selectionEnd,el.selectionDirection])).toEqual([1,3,'backward']);
+ if(mode==='resize-content')await page.setViewportSize({width:390,height:844});await viewport(page,390,844);
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeCloseTo(before,0);
+ await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(844,0);
+ await dialog.getByRole('button',{name:'完了',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(plus).toBeFocused();
+ await expect.poll(()=>page.locator(`[data-record-id="${anchor.id}"]`).evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(anchor.top,0);
+ expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY)).toBeGreaterThan(100);
+});
+
+test('tag modal traps focus, respects IME Escape and restores plus through every close path',async({page})=>{
+ const input=page.getByRole('textbox',{name:'記録するひとこと'}),plus=page.getByRole('button',{name:'タグを選択',exact:true});
+ await input.fill('保存しない下書き');
+ for(const action of ['close','done','escape','backdrop']){
+  await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+  const close=dialog.getByRole('button',{name:'閉じる',exact:true}),done=dialog.getByRole('button',{name:'完了',exact:true});
+  await expect(close).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(done).toBeFocused();await page.keyboard.press('Tab');await expect(close).toBeFocused();
+  await dialog.dispatchEvent('compositionstart');await close.dispatchEvent('keydown',{key:'Escape',isComposing:true,keyCode:229,bubbles:true});await expect(dialog).toBeVisible();await dialog.dispatchEvent('compositionend');
+  if(action==='close')await close.click();else if(action==='done')await done.click();else if(action==='escape')await page.keyboard.press('Escape');else await page.locator('.tag-picker-layer').click({position:{x:2,y:2}});
+  await expect(dialog).toHaveCount(0);await expect(plus).toBeFocused();await expect(input).toHaveValue('保存しない下書き');
+ }
+});
+
+test('quantity keyboard and rotation use live viewport without a permanent dead band',async({page})=>{
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ await dialog.getByRole('button',{name:'散歩',exact:true}).first().click();const quantity=dialog.getByRole('spinbutton',{name:'散歩の数量・強度'});
+ await quantity.focus();await viewport(page,390,544);await quantity.fill('2');
+ await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(544,0);
+ await page.setViewportSize({width:844,height:390});await viewport(page,844,390);
+ await expect.poll(()=>dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;})).toBe(true);
+ await dialog.getByRole('button',{name:'完了',exact:true}).click();await expect(page.locator('.chosen-tags')).toContainText('×2');await expect(page.getByRole('button',{name:'タグを選択',exact:true})).toBeFocused();
+});
+
+for(const activation of ['pointer','keyboard'] as const)test(`${activation} activation holds a single record and pinned close returns to the end`,async({page})=>{
+ await history(page,1);const input=page.getByRole('textbox',{name:'記録するひとこと'}),plus=page.getByRole('button',{name:'タグを選択',exact:true});
+ await input.fill('キーボード操作の下書き');await viewport(page,390,544);await page.waitForTimeout(750);
+ if(activation==='keyboard'){
+  // Tab/focus is allowed to dismiss the keyboard before modal activation. Measure
+  // after that native focus change settles, not while the textarea owns its inset.
+  await plus.focus();
+  await expect.poll(()=>page.locator('.composer-wrap').evaluate(el=>parseFloat((el as HTMLElement).style.getPropertyValue('--keyboard-offset')))).toBe(0);
+  await expect.poll(()=>page.evaluate(()=>{
+   const chat=document.querySelector('.chat')!,composer=document.querySelector('.composer-wrap')!;
+   return parseFloat(getComputedStyle(chat).paddingBottom)-(Math.max(0,innerHeight-composer.getBoundingClientRect().top)+12);
+  })).toBeCloseTo(0,0);
+ }else await expect(input).toBeFocused();
+ const heldBottom=await page.locator('.journal-entry').evaluate(el=>el.getBoundingClientRect().bottom);
+ if(activation==='keyboard')await plus.press('Enter');else await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ await expect(dialog.getByRole('button',{name:'閉じる',exact:true})).toBeFocused();await expect(page.locator('.composer-wrap')).not.toHaveClass(/is-editing/);
+ await viewport(page,390,844);await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(844,0);
+ await expect.poll(()=>page.locator('.journal-entry').evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(heldBottom,0);
+ await page.keyboard.press('Escape');await expect(plus).toBeFocused();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY)).toBeLessThan(2);
+ const endGap=()=>page.evaluate(()=>document.querySelector('.composer-wrap')!.getBoundingClientRect().top-[...document.querySelectorAll('.journal-entry')].at(-1)!.getBoundingClientRect().bottom);
+ await expect.poll(endGap).toBeGreaterThanOrEqual(8);await expect.poll(endGap).toBeLessThan(20);
+});
+
+test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{
+ await page.clock.install();await page.clock.pauseAt(new Date());
+ await page.setViewportSize({width:390,height:544});await viewport(page,390,544);
+ await page.getByRole('textbox',{name:'記録するひとこと'}).fill('位置確認');
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ expect(await dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBe(544);
+ await page.setViewportSize({width:390,height:844});await viewport(page,390,844);await page.clock.runFor(16);
+ expect(await dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBe(544);
+ await page.clock.runFor(900);expect(await dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBe(844);
+});
+
+test('normal motion settles once to the live bottom rather than keeping a keyboard-sized gap',async({page})=>{
+ await page.emulateMedia({reducedMotion:'no-preference'});await page.getByRole('textbox',{name:'記録するひとこと'}).fill('移動の確認');await viewport(page,390,544);
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ await dialog.evaluate(el=>{(window as unknown as {pickerTransitions:string[]}).pickerTransitions=[];el.addEventListener('transitionend',event=>{(window as unknown as {pickerTransitions:string[]}).pickerTransitions.push((event as TransitionEvent).propertyName);});});
+ await viewport(page,390,844);
+ await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(844,0);
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {pickerTransitions:string[]}).pickerTransitions.filter(name=>name==='bottom').length)).toBe(1);
+ await expect(dialog).not.toHaveClass(/is-settling/);
+});
