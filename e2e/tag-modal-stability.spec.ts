@@ -100,9 +100,20 @@ test('resize-content opening keeps captured sheet edge until its bounded settle 
 
 test('normal motion settles once to the live bottom rather than keeping a keyboard-sized gap',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});await page.getByRole('textbox',{name:'記録するひとこと'}).fill('移動の確認');await viewport(page,390,544);
- await page.getByRole('button',{name:'タグを選択',exact:true}).click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- await dialog.evaluate(el=>{(window as unknown as {pickerTransitions:string[]}).pickerTransitions=[];el.addEventListener('transitionend',event=>{(window as unknown as {pickerTransitions:string[]}).pickerTransitions.push((event as TransitionEvent).propertyName);});});
- await viewport(page,390,844);
+ const plus=page.getByRole('button',{name:'タグを選択',exact:true});
+ await plus.evaluate(button=>{
+  const state=window as unknown as {pickerTransitions:string[];pickerOpeningBottom:number|null};state.pickerTransitions=[];state.pickerOpeningBottom=null;
+  document.addEventListener('transitionend',event=>{if(event.target instanceof Element&&event.target.matches('.tag-picker-sheet'))state.pickerTransitions.push((event as TransitionEvent).propertyName);},true);
+  // Start dismissal immediately after React's click commit, not after multiple
+  // browser round trips that can outlast the 250ms opening window on a busy host.
+  button.addEventListener('click',()=>setTimeout(()=>{
+   const sheet=document.querySelector('.tag-picker-sheet');if(!sheet)return;
+   state.pickerOpeningBottom=sheet.getBoundingClientRect().bottom;
+   Object.assign(window.visualViewport!,{width:390,height:844,offsetTop:0,offsetLeft:0});window.visualViewport!.dispatchEvent(new Event('resize'));
+  },0),{once:true,capture:true});
+ });
+ await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {pickerOpeningBottom:number|null}).pickerOpeningBottom)).toBe(544);
  await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(844,0);
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {pickerTransitions:string[]}).pickerTransitions.filter(name=>name==='bottom').length)).toBe(1);
  await expect(dialog).not.toHaveClass(/is-settling/);
