@@ -81,6 +81,12 @@ test('unknown commit followed by another device reverting a setting never silent
 
 test('editing an existing record publishes its changes without duplicating it and restores on another browser',async({page,context,browser})=>{
  const f=githubFixture();await wire(context,f);await start(page);await nav(page,'記録');await send(page,'同期する編集前');await expect.poll(()=>contains(f,'同期する編集前'),{timeout:15000}).toBe(true);
- await page.getByRole('button',{name:'この記録を編集'}).click();const dialog=page.getByRole('dialog',{name:'記録を編集'});await dialog.getByRole('textbox').fill('同期した編集後');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect.poll(()=>contains(f,'同期した編集後'),{timeout:15000}).toBe(true);expect(published(f).records).toHaveLength(1);
+ await openEntryEditor(page.locator('.journal-entry'));const dialog=page.getByRole('dialog',{name:'記録を編集'});await dialog.getByRole('textbox').fill('同期した編集後');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect.poll(()=>contains(f,'同期した編集後'),{timeout:15000}).toBe(true);expect(published(f).records).toHaveLength(1);
  const second=await browser.newContext();try{await wire(second,f);const other=await second.newPage();await start(other);await nav(other,'記録');await expect(other.locator('.bubble')).toContainText('同期した編集後');}finally{await second.close();}
 });
+
+async function openEntryEditor(entry:import('@playwright/test').Locator){
+ await entry.locator('.bubble,.entry-rating-bar').click();
+ await expect(entry.locator('.entry-edit')).toHaveCSS('opacity','1');
+ await entry.locator('.entry-edit').click();
+}

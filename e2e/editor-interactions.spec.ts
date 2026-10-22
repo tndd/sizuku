@@ -1,0 +1,17 @@
+import {test,expect} from '@playwright/test';
+test('swipe and text selection do not reveal; close and Escape discard unsaved changes',async({page})=>{
+ await page.emulateMedia({colorScheme:'light'});await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('選択できる合成本文');await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
+ const box=(await bubble.boundingBox())!;await page.mouse.move(box.x+10,box.y+10);await page.mouse.down();await page.mouse.move(box.x+35,box.y+10);await page.mouse.up();await expect(edit).toHaveCSS('opacity','0');
+ await bubble.evaluate(el=>{const selection=window.getSelection()!;selection.removeAllRanges();const range=document.createRange();range.selectNodeContents(el);selection.addRange(range);});
+ expect(await page.evaluate(()=>window.getSelection()?.toString())).toContain('選択できる');await expect(edit).toHaveCSS('opacity','0');await page.evaluate(()=>window.getSelection()?.removeAllRanges());
+ await bubble.click();await edit.click();const dialog=page.getByRole('dialog',{name:'記録を編集'});await expect(dialog.getByRole('button',{name:'キャンセル',exact:true})).toHaveCount(0);
+ await dialog.getByRole('textbox').fill('破棄する本文');const close=dialog.getByRole('button',{name:'編集を閉じる'});await expect(close).toHaveCSS('border-top-style','solid');await expect(close).toHaveCSS('color','rgb(179, 64, 64)');await close.click();await expect(bubble).toHaveText('選択できる合成本文');
+ await bubble.click();await edit.click();await dialog.getByRole('textbox').fill('Escで破棄');await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(bubble).toHaveText('選択できる合成本文');
+});
+test('delete confirmation cancellation preserves draft and confirmed synthetic deletion survives reload',async({page})=>{
+ await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('削除専用の合成本文');await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ const entry=page.locator('.journal-entry').last();await entry.locator('.bubble').click();await entry.getByRole('button',{name:'この記録を編集'}).click();const dialog=page.getByRole('dialog',{name:'記録を編集'});await dialog.getByRole('textbox').fill('キャンセル後も保持');
+ page.once('dialog',async confirmation=>{expect(confirmation.type()).toBe('confirm');expect(confirmation.message()).toContain('元に戻せません');await confirmation.dismiss();});await dialog.getByRole('button',{name:'この記録を削除',exact:true}).click();await expect(dialog.getByRole('textbox')).toHaveValue('キャンセル後も保持');await expect(entry).toHaveCount(1);
+ page.once('dialog',confirmation=>confirmation.accept());await dialog.getByRole('button',{name:'この記録を削除',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(page.locator('.journal-entry')).toHaveCount(0);await page.reload();await expect(page.locator('.journal-entry')).toHaveCount(0);
+});

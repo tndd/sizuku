@@ -10,9 +10,30 @@ for(const width of [320,390,1280])test(`edit target stays next to bubble, separa
   expect(geometry.button.left).toBeGreaterThanOrEqual(geometry.time.right);expect(geometry.button.right).toBeLessThanOrEqual(geometry.bubble.left);
   expect(geometry.bubble.left-geometry.button.right).toBeLessThanOrEqual(5);expect(Math.abs(geometry.button.cy-geometry.bubble.cy)).toBeLessThan(1);
   expect(geometry.dot.right).toBeLessThan(geometry.button.left);expect(geometry.overflow).toBe(false);
-  await expect(entry.locator('time')).toHaveAttribute('datetime',/.+/);await entry.getByRole('button',{name:'この記録を編集'}).click();
-  const dialog=page.getByRole('dialog',{name:'記録を編集'});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'キャンセル',exact:true}).click();await expect(entry.locator('.bubble')).toContainText(note);
+  await expect(entry.locator('time')).toHaveAttribute('datetime',/.+/);await openEntryEditor(entry);
+  const dialog=page.getByRole('dialog',{name:'記録を編集'});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'編集を閉じる',exact:true}).click();await expect(entry.locator('.bubble')).toContainText(note);
  }
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();const empty=page.locator('.journal-entry').last();await expect(empty.locator('.entry-rating-bar')).toBeVisible();
  await empty.getByRole('button',{name:'この記録を編集'}).focus();await page.keyboard.press('Enter');await expect(page.getByRole('dialog',{name:'記録を編集'})).toBeVisible();
+});
+
+async function openEntryEditor(entry:import('@playwright/test').Locator){
+ await entry.locator('.bubble,.entry-rating-bar').click();
+ await expect(entry.locator('.entry-edit')).toHaveCSS('opacity','1');
+ await entry.locator('.entry-edit').click();
+}
+
+test('edit reveal expires after one second, repeated taps reset it, and focus keeps it available',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.clock.install({time:new Date('2026-10-21T12:00:00Z')});await page.goto('/');
+ await page.getByRole('textbox',{name:'記録するひとこと'}).fill('再タップとフォーカスの確認');await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
+ // Sending leaves the composer expanded. Settle that independent 96→44px
+ // transition before measuring edit-marker layout stability.
+ await page.keyboard.press('Escape');await expect(page.locator('.composer-wrap')).not.toHaveClass(/is-editing/);await expect(page.locator('.composer')).toHaveCSS('height','44px');
+ await expect.poll(()=>page.locator('.chat').evaluate(chat=>Math.abs(parseFloat(getComputedStyle(chat).paddingBottom)-(innerHeight-document.querySelector('.composer-wrap')!.getBoundingClientRect().top+12)))).toBeLessThan(.5);
+ await expect(edit).toHaveCSS('opacity','0');await page.clock.pauseAt(new Date('2026-10-21T12:01:00Z'));const hidden=await bubble.boundingBox();
+ await bubble.click();await expect(edit).toHaveCSS('opacity','1');expect(await bubble.boundingBox()).toEqual(hidden);
+ await page.clock.runFor(800);await expect(edit).toHaveCSS('opacity','1');await bubble.click();await page.clock.runFor(800);await expect(edit).toHaveCSS('opacity','1');
+ await page.clock.runFor(250);await expect(edit).toHaveCSS('opacity','0');expect(await bubble.boundingBox()).toEqual(hidden);
+ await edit.focus();await page.clock.runFor(2000);await expect(edit).toBeFocused();await expect(edit).toHaveCSS('opacity','1');await edit.press('Enter');await expect(page.getByRole('dialog',{name:'記録を編集'})).toBeVisible();
 });

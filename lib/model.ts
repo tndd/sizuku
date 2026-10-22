@@ -85,3 +85,11 @@ export function replaceRecord(current:Archive,original:RecordItem,input:RecordIt
  if(next.id!==original.id||next.at!==original.at)throw Error('記録のIDと日時は変更できません。');
  return validateArchive({...current,records:current.records.map(r=>r.id===next.id?next:r),tags:[...new Set([...current.tags,...next.tags])]});
 }
+
+
+/** Native archives use record absence for deletion in the existing three-way sync. */
+export function removeRecord(current:Archive,original:RecordItem):Archive {
+ const previous=current.records.find(r=>r.id===original.id);
+ if(!previous||stable(previous)!==stable(original))throw Error('この記録は別の操作で更新されています。編集内容を控えて閉じ、記録を読み直してください。');
+ return validateArchive({...current,records:current.records.filter(r=>r.id!==original.id)});
+}

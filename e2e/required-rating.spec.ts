@@ -12,7 +12,7 @@ test('体調を操作しなくても通常投稿と体調だけの投稿はふ�
  await expect(entry.locator('.bubble')).toHaveCSS('background-color','rgb(238, 238, 238)');
  await page.reload();
  await expect(entry.locator('.sr-only')).toHaveText('ふつう');
- await entry.getByRole('button',{name:'この記録を編集'}).tap();
+ await openEntryEditor(entry);
  const slider=page.getByRole('slider',{name:'編集する体調'});
  await expect(slider).toHaveAttribute('min','1');await expect(slider).toHaveAttribute('max','5');await expect(slider).toHaveAttribute('step','1');
  await expect(slider).toHaveValue('3');await expect(slider).toHaveAttribute('aria-valuetext','ふつう');
@@ -66,3 +66,9 @@ test('keyboard follows delayed Android viewport changes, reopens, and does not m
  await page.evaluate(()=>{Object.defineProperty(visualViewport!,'scale',{configurable:true,value:1.5});visualViewport!.dispatchEvent(new Event('resize'));});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(input).toHaveValue('Androidの下書き');
 });
 
+
+async function openEntryEditor(entry:import('@playwright/test').Locator){
+ await entry.locator('.bubble,.entry-rating-bar').tap();
+ await expect(entry.locator('.entry-edit')).toHaveCSS('opacity','1');
+ await entry.locator('.entry-edit').tap();
+}
