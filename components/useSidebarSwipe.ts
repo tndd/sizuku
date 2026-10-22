@@ -2,7 +2,7 @@
 import {useEffect} from 'react';
 import {createSidebarSwipe,sidebarSwipeMedia} from '../lib/sidebar-swipe';
 
-const interactive = 'input,textarea,select,button,a,summary,label,[contenteditable]:not([contenteditable="false"]),[role="slider"],[role="button"],[role="dialog"],dialog,[data-no-sidebar-swipe]';
+const reservedGesture = 'input,textarea,select,label,[contenteditable]:not([contenteditable="false"]),[role="slider"],[role="dialog"],dialog,[data-no-sidebar-swipe]';
 
 function inHorizontalScroller(target: Element) {
   for (let node: Element | null = target; node && node !== document.documentElement; node = node.parentElement) {
@@ -11,7 +11,7 @@ function inHorizontalScroller(target: Element) {
   return false;
 }
 
-/** Passive listeners deliberately leave scrolling and browser gestures untouched. */
+/** Observe descendants in capture phase; only a completed sidebar swipe cancels activation. */
 export function useSidebarSwipe(blocked: boolean, open: () => void) {
   useEffect(() => {
     if (blocked) return;
@@ -23,7 +23,7 @@ export function useSidebarSwipe(blocked: boolean, open: () => void) {
     const start = (event: TouchEvent) => {
       cancel();
       const target = event.target;
-      if (event.touches.length !== 1 || !available() || !(target instanceof Element) || target.closest(interactive) || inHorizontalScroller(target)) return;
+      if (event.touches.length !== 1 || !available() || !(target instanceof Element) || target.closest(reservedGesture) || inHorizontalScroller(target)) return;
       identifier = event.touches[0].identifier;
       gesture.start(point(event.touches[0],event),true);
     };
@@ -36,19 +36,24 @@ export function useSidebarSwipe(blocked: boolean, open: () => void) {
       const touch = [...event.changedTouches].find(t => t.identifier === identifier);
       const shouldOpen = touch && event.touches.length === 0 && available() && gesture.end(point(touch,event));
       cancel();
-      if (shouldOpen) open();
+      if (shouldOpen) {
+        // A button/link can be the start target. Consume only the completed swipe,
+        // not taps or scrolls, so its synthetic click cannot activate underneath.
+        if (event.cancelable) event.preventDefault();
+        open();
+      }
     };
-    document.addEventListener('touchstart',start,{passive:true});
-    document.addEventListener('touchmove',move,{passive:true});
-    document.addEventListener('touchend',end,{passive:true});
-    document.addEventListener('touchcancel',cancel,{passive:true});
+    document.addEventListener('touchstart',start,{passive:true,capture:true});
+    document.addEventListener('touchmove',move,{passive:true,capture:true});
+    document.addEventListener('touchend',end,{passive:false,capture:true});
+    document.addEventListener('touchcancel',cancel,{passive:true,capture:true});
     window.addEventListener('blur',cancel);
     media.addEventListener('change',cancel);
     return () => {
-      document.removeEventListener('touchstart',start);
-      document.removeEventListener('touchmove',move);
-      document.removeEventListener('touchend',end);
-      document.removeEventListener('touchcancel',cancel);
+      document.removeEventListener('touchstart',start,true);
+      document.removeEventListener('touchmove',move,true);
+      document.removeEventListener('touchend',end,true);
+      document.removeEventListener('touchcancel',cancel,true);
       window.removeEventListener('blur',cancel);
       media.removeEventListener('change',cancel);
     };
