@@ -6,7 +6,7 @@ import {ratingLabels,recordRating} from '../lib/model';
 import type {Catalog} from '../lib/tags';
 import {TagMark,quantityOf} from './TagControls';
 
-export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,onTag,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;onTag?:(tag:string)=>void;onEdit?:()=>void}) {
+export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;onEdit?:()=>void}) {
  const score=recordRating(r);
  const menuId=useId(),anchor=useRef<HTMLDivElement>(null);
  const [position,setPosition]=useState({left:0,top:0});
@@ -50,7 +50,7 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
    {r.note.trim()?<div className="bubble" {...tapHandlers} style={{background:bubbleColors[score-1],color:'#242824'}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
    </div>
   </div>
-  {r.tags.length>0&&<div className="entry-tags">{r.tags.map(tag=><button type="button" key={tag} onClick={()=>onTag?.(tag)} aria-label={`${tag}で検索`}><TagMark catalog={catalog} name={tag} quantity={quantityOf(r.quantities,tag)}/></button>)}</div>}
+  {r.tags.length>0&&<div className="entry-tags">{r.tags.map(tag=><button type="button" key={tag} onClick={()=>{if(onEdit)reveal();}}><TagMark catalog={catalog} name={tag} quantity={quantityOf(r.quantities,tag)}/></button>)}</div>}
   {r.note.trim()&&<span className="sr-only">{ratingLabels[score-1]}</span>}
  </article>;
 }

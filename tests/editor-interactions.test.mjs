@@ -39,6 +39,21 @@ test('swipe, long press, selection and embedded controls do not reveal or open e
  window.getSelection=()=>({toString:()=>''});bubble.props.onPointerDown(pointer(0,0,{closest:()=>({})}));bubble.props.onPointerUp(pointer());h.render();
  assert.equal(h.find(n=>n.props?.['aria-label']==='この記録を編集').props.className,'entry-edit');assert.equal(opened,0);h.dispose();
 });
+test('tag tap reveals the edit button like a bubble tap, and does nothing without onEdit',t=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:0});globalThis.window=Object.assign(new EventTarget(),{getSelection:()=>({toString:()=>''}),visualViewport:{offsetLeft:0,offsetTop:0,width:390,height:844}});globalThis.document={activeElement:null};
+ const tagged={...record,tags:['散歩']};
+ const h=harness('JournalEntry',{...entryProps,record:tagged});
+ const editButton=()=>h.find(n=>n.type==='button'&&n.props['aria-label']==='この記録を編集');
+ const tagButton=()=>h.find(n=>n.type==='button'&&n.props['aria-label']!=='この記録を編集');
+ assert.equal(tagButton().props['aria-label'],undefined);
+ assert.equal(editButton().props.className,'entry-edit');
+ tagButton().props.onClick();h.render();
+ assert.match(editButton().props.className,/is-revealed/);
+ h.dispose();
+ const plain=harness('JournalEntry',{record:tagged,catalog:{tags:[]},bubbleColors:entryProps.bubbleColors,colors:entryProps.colors});
+ assert.equal(plain.find(n=>n.props?.['aria-label']==='この記録を編集'),undefined);
+ plain.find(n=>n.type==='button').props.onClick();plain.dispose();
+});
 const editorProps={record,catalog:{tags:[]},usage:{},colors:Array(5).fill('#888888'),onSave:async()=>{},onDelete:async()=>{},onClose:()=>{}};
 const flush=async()=>{await Promise.resolve();await Promise.resolve();};
 test('editor close/Escape discard locally, delete confirmation cancel preserves draft',async()=>{
