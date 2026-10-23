@@ -1,11 +1,12 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {GROUP_COLORS,GROUP_ICONS,UNGROUPED,orderedGroups,groupAppearance,tagAppearance,moveGroup,saveGroupAppearance,catalogSchema,type Catalog,type TagDefinition,type GroupAppearance} from '../lib/tags';
+import {GROUP_COLORS,GROUP_ICONS,UNGROUPED,orderedGroups,groupAppearance,tagAppearance,tagAccentColor,moveGroup,saveGroupAppearance,catalogSchema,type Catalog,type TagDefinition,type GroupAppearance} from '../lib/tags';
+import type {CSSProperties} from 'react';
 import {Folder,Tag,Heart,Pill,Leaf,Moon,Sun,Coffee,Footprints,Utensils,Briefcase,Sparkles,TagPlus,FolderPlus} from 'lucide-react';
 const icons={folder:Folder,tag:Tag,heart:Heart,pill:Pill,leaf:Leaf,moon:Moon,sun:Sun,coffee:Coffee,footprints:Footprints,utensils:Utensils,briefcase:Briefcase,sparkles:Sparkles};
 function GroupIcon({name}:{name:GroupAppearance['icon']}){const Icon=icons[name]??Tag;return <Icon size={14} aria-hidden="true"/>;}
 export const quantityOf=(q:Record<string,number>|undefined,name:string)=>q&&Object.hasOwn(q,name)?q[name]:1;
-export function TagMark({catalog,name,quantity=1}:{catalog:Catalog;name:string;quantity?:number}){const a=tagAppearance(catalog,name);return <span className="tag-mark" data-group-color={a.color} title={`${a.group}グループ`}>{a.group===UNGROUPED?<span className="tag-hash" aria-hidden="true">#</span>:<GroupIcon name={a.icon}/>}<span className="tag-label">{name}</span>{quantity!==1&&<b>×{quantity}{catalog.tags.find(t=>t.name===name)?.unit}</b>}</span>;}
+export function TagMark({catalog,name,quantity=1}:{catalog:Catalog;name:string;quantity?:number}){const a=tagAppearance(catalog,name);return <span className="tag-mark" data-group-color={a.color} style={{'--tag-tone':tagAccentColor(name)} as CSSProperties} title={`${a.group}グループ`}>{a.group===UNGROUPED?<span className="tag-hash" aria-hidden="true">#</span>:<GroupIcon name={a.icon}/>}<span className="tag-label">{name}</span>{quantity!==1&&<b>×{quantity}{catalog.tags.find(t=>t.name===name)?.unit}</b>}</span>;}
 export function TagBrowser({catalog,usage,expanded,onExpanded,onSelect,heading='よく使うタグ',chosen=[],disabled=false,ratingControl}:{catalog:Catalog;usage:Record<string,number>;expanded:boolean;onExpanded:(open:boolean)=>void;onSelect:(tag:string)=>void;heading?:string;chosen?:string[];disabled?:boolean;ratingControl?:ReactNode}){
  const active=catalog.tags.filter(t=>!t.archived),frequent=active.filter(t=>(Object.hasOwn(usage,t.name)?usage[t.name]:0)>0).sort((a,b)=>(usage[b.name]??0)-(usage[a.name]??0)||a.name.localeCompare(b.name,'ja')).slice(0,6);
  const chips=(names:string[])=><div className="tag-options">{names.map(name=><button type="button" key={name} aria-label={name} aria-pressed={chosen.includes(name)} disabled={disabled||(!chosen.includes(name)&&chosen.length>=20)} onClick={()=>onSelect(name)}><TagMark catalog={catalog} name={name}/></button>)}</div>;
