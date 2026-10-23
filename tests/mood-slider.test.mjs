@@ -14,7 +14,7 @@ test('approved light/dark B colors are confined to popup, not saved rating indic
  const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
  assert.ok(css.includes('.composer-actions .dial-popover{--mood-1:#EE536B;--mood-2:#EDCB66;--mood-3:#D7DADC;--mood-4:#78D6A6;--mood-5:#4299EF;'));
  assert.ok(css.includes('html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:#DEBF65;--mood-3:#A8B0AD;--mood-4:#72CCA6;--mood-5:#62AEF5}'));
- assert.deepEqual(lightRatingColors,['#FFA0AA','#FFE069','#E1E1E1','#86FFB5','#87C5FF']);
+ assert.deepEqual(lightRatingColors,['#F23E51','#F2C30C','#C0C0C0','#0CF266','#0E84F2']);
  assert.deepEqual(darkRatingColors,['#DA7A85','#D0B03F','#A1A1A1','#59B488','#5FA7D6']);
 });
 test('popup entrance is 180ms fade plus 6px rise, reduced motion is immediate',()=>{

@@ -8,7 +8,7 @@ test('体調を操作しなくても通常投稿と体調だけの投稿はふ�
  await send.tap();
  const entry=page.locator('.journal-entry').first();
  await expect(entry.locator('.sr-only')).toHaveText('ふつう');
- await expect(entry.locator('.timeline-dot')).toHaveCSS('background-color','rgb(225, 225, 225)');
+ await expect(entry.locator('.timeline-dot')).toHaveCSS('background-color','rgb(192, 192, 192)');
  await expect(entry.locator('.bubble')).toHaveCSS('background-color','rgb(238, 238, 238)');
  await page.reload();
  await expect(entry.locator('.sr-only')).toHaveText('ふつう');
@@ -26,7 +26,7 @@ test('体調を操作しなくても通常投稿と体調だけの投稿はふ�
  await send.tap();
  await expect(page.locator('.journal-entry')).toHaveCount(2);
  await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');
- await expect(page.locator('.entry-rating-bar')).toHaveCSS('background-color','rgb(225, 225, 225)');
+ await expect(page.locator('.entry-rating-bar')).toHaveCSS('background-color','rgb(192, 192, 192)');
  await page.reload();
  await expect(page.locator('.journal-entry')).toHaveCount(2);
  await page.screenshot({path:'test-results/rating-default-neutral.png'});
@@ -47,7 +47,7 @@ test('古い未選択フラグも一貫してふつう3と描画・検索・集�
  await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
  await nav('記録');
  await expect(page.locator('.timeline-dot')).toHaveCount(2);
- for(const dot of await page.locator('.timeline-dot').all())await expect(dot).toHaveCSS('background-color','rgb(225, 225, 225)');
+ for(const dot of await page.locator('.timeline-dot').all())await expect(dot).toHaveCSS('background-color','rgb(192, 192, 192)');
  await expect(page.locator('.journal-timeline-overlay [data-connection=solid] .timeline-connection')).toHaveCount(1);
  await expect(page.locator('.entry-rating-bar')).toHaveAttribute('aria-label','体調：ふつう');
  await nav('検索');
