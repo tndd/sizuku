@@ -13,8 +13,8 @@ test('approved light/dark colours apply by role and theme persists from settings
  await seed(page);await page.getByRole('button',{name:'ライト',exact:true}).click();
  await expect(page.locator('header button')).toHaveCount(1);
  await navigate(page,'記録');
- await expect(page.locator('.bubble').filter({hasText:'架空の記録 3'})).toHaveCSS('background-color','rgb(255, 203, 208)');
- await expect(page.locator('.bubble').filter({hasText:'架空の記録 4'})).toHaveCSS('background-color','rgb(189, 223, 255)');
+ await expect(page.locator('.bubble').filter({hasText:'架空の記録 3'})).toHaveCSS('background-color','rgb(248, 149, 159)');
+ await expect(page.locator('.bubble').filter({hasText:'架空の記録 4'})).toHaveCSS('background-color','rgb(122, 187, 248)');
  await navigate(page,'カレンダー');await expect(page.locator('.legend i').first()).toHaveCSS('background-color','rgb(242, 62, 81)');expect((await page.locator('.month-heading').boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator('header').boundingBox())!.height);
  await page.screenshot({path:'test-results/appearance-calendar-light.png',fullPage:true});
  await navigate(page,'設定');await page.getByRole('button',{name:'ダーク',exact:true}).click();await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
