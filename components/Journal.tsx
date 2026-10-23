@@ -23,12 +23,14 @@ import JournalSearch from './JournalSearch';
 import JournalComposer from './JournalComposer';
 import {brandIconDataUrl} from '../lib/brand-icon';
 import {sidebarIconDataUrl} from '../lib/brand-variants';
-import {Menu,Search,BookOpen,CalendarDays,ChartNoAxesCombined,Tags,Settings} from 'lucide-react';
+import {Menu,Search,BookOpen,CalendarDays,ChartNoAxesCombined,Tags,Settings,MoreVertical,Check} from 'lucide-react';
 type Screen='検索'|'記録'|'カレンダー'|'統計'|'タグ'|'設定';
 const navigation=[{label:'記録',Icon:BookOpen},{label:'検索',Icon:Search},{label:'カレンダー',Icon:CalendarDays},{label:'統計',Icon:ChartNoAxesCombined},{label:'タグ',Icon:Tags},{label:'設定',Icon:Settings}] as const;
 export default function Journal(){
  const [screen,setScreen]=useState<Screen>('記録'),[archive,setArchive]=useState<Archive>(emptyArchive),[ready,setReady]=useState(false),[demo,setDemo]=useState(false),[theme,setTheme]=useState<Theme>('system'),[themeReady,setThemeReady]=useState(false),[systemDark,setSystemDark]=useState(false),[sidebar,setSidebar]=useState(false),[picker,setPicker]=useState(false),[rating,setRating]=useState(3),[note,setNote]=useState(''),[chosen,setChosen]=useState<string[]>([]),[newTag,setNewTag]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selectedDay,setSelectedDay]=useState(''),[month,setMonth]=useState(todayKey().slice(0,7)),[filter,setFilter]=useState(''),[details,setDetails]=useState(''),[method,setMethod]=useState('事前の状態を考慮');
  const [editingRecord,setEditingRecord]=useState<RecordItem|null>(null);
+ const [tagStyle,setTagStyle]=useState<'pill'|'underline'>('pill'),[tagStyleReady,setTagStyleReady]=useState(false),[viewMenu,setViewMenu]=useState(false);
+ const viewMenuRef=useRef<HTMLDivElement>(null),viewMenuTrigger=useRef<HTMLButtonElement>(null);
  const openSidebar=useCallback(()=>setSidebar(true),[]);
  useSidebarSwipe(sidebar||picker||!!details||!!editingRecord,openSidebar);
  const [syncRevision,setSyncRevision]=useState(0),[syncMessage,setSyncMessage]=useState('');
@@ -53,8 +55,11 @@ export default function Journal(){
  const usage=useMemo(()=>Object.fromEntries(data.tags.map(t=>[t,data.records.filter(r=>r.tags.includes(t)).length])),[data]);
  const tags=useMemo(()=>sortedTags(data.tags,data.records),[data]),days=useMemo(()=>[...byDay.keys()].sort().reverse(),[byDay]);
  useEffect(()=>{const refresh=()=>setDeviceToday(old=>{const next=localTodayKey();if(old!==next)setMonth(month=>month===old.slice(0,7)?next.slice(0,7):month);return next;});const timer=setInterval(refresh,30000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[]);
- useEffect(()=>{if(process.env.NEXT_PUBLIC_SIZUKU_PREVIEW==='true'){setDemo(true);setMonth(localTodayKey().slice(0,7));}let live=true;readArchive().then(a=>{if(live){setArchive(a);setReady(true);}}).catch(e=>setError(e.message));let t:string|null=null;try{t=localStorage.getItem('sizuku-theme');}catch{}setTheme(t==='dark'||t==='light'?t:'system');const media=matchMedia('(prefers-color-scheme: dark)'),onTheme=()=>setSystemDark(media.matches);onTheme();setThemeReady(true);media.addEventListener('change',onTheme);const refresh=()=>readArchive().then(a=>live&&setArchive(a)).catch(()=>{});window.addEventListener('focus',refresh);return()=>{live=false;media.removeEventListener('change',onTheme);window.removeEventListener('focus',refresh);};},[]);
+ useEffect(()=>{if(process.env.NEXT_PUBLIC_SIZUKU_PREVIEW==='true'){setDemo(true);setMonth(localTodayKey().slice(0,7));}let live=true;readArchive().then(a=>{if(live){setArchive(a);setReady(true);}}).catch(e=>setError(e.message));let t:string|null=null;try{t=localStorage.getItem('sizuku-theme');}catch{}setTheme(t==='dark'||t==='light'?t:'system');let ts:string|null=null;try{ts=localStorage.getItem('sizuku-tag-style');}catch{}setTagStyle(ts==='underline'?'underline':'pill');setTagStyleReady(true);const media=matchMedia('(prefers-color-scheme: dark)'),onTheme=()=>setSystemDark(media.matches);onTheme();setThemeReady(true);media.addEventListener('change',onTheme);const refresh=()=>readArchive().then(a=>live&&setArchive(a)).catch(()=>{});window.addEventListener('focus',refresh);return()=>{live=false;media.removeEventListener('change',onTheme);window.removeEventListener('focus',refresh);};},[]);
  useEffect(()=>{if(themeReady)syncBrowserTheme(dark);},[dark,themeReady]);
+ useEffect(()=>{if(tagStyleReady)document.documentElement.dataset.tagStyle=tagStyle;},[tagStyle,tagStyleReady]);
+ useEffect(()=>{if(!viewMenu)return;function outside(event:PointerEvent){if(!viewMenuRef.current?.contains(event.target as Node))setViewMenu(false);}document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[viewMenu]);
+ function chooseTagStyle(next:'pill'|'underline'){setTagStyle(next);setViewMenu(false);try{localStorage.setItem('sizuku-tag-style',next);}catch{}viewMenuTrigger.current?.focus();}
  const journalScroll=useJournalScroll(screen==='記録',`${ready}:${demo}:${selectedDay}`,data.records.length);
  const closeDialog=useCallback(()=>{setPicker(false);setDetails('');},[]);
  const pickerModal=useTagPickerModal(picker,closeDialog);
@@ -63,7 +68,7 @@ export default function Journal(){
  const openPicker=(button:HTMLButtonElement)=>{pickerModal.prepare(button);journalScroll.current?.hold();setPicker(true);};
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229&&!pickerOpen.current){setSidebar(false);setDetails('');}}window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc);},[]);
  async function send(){if(saving.current||!ready||demo)return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:true,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setSelectedDay('');setFocusedRecord('');setNotice('この端末に保存しました');}catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
- function navigate(next:Screen){setScreen(next);setSidebar(false);setPicker(false);setDetails('');window.scrollTo({top:0,behavior:'instant'});}
+ function navigate(next:Screen){setScreen(next);setSidebar(false);setPicker(false);setDetails('');setViewMenu(false);window.scrollTo({top:0,behavior:'instant'});}
  function goDay(day:string,focus=''){setSelectedDay(day);setFocusedRecord(focus);setVisibleLimit(100);navigate('記録');}
  function toggleDemo(){
   if(saving.current||busy)return;
@@ -78,7 +83,7 @@ export default function Journal(){
  const visible=visibleRecordWindow(allVisible,visibleLimit,focusedRecord);
  function sidebarDay(day:string){const rows=rowsFor(day),score=dailyRating(rows,day,new Date(),demo),title=dayTitle(rows,day,demo),preview=title===day?'体調の記録':title.startsWith(day+' · ')?title.slice(day.length+3):title;return <button className="sidebar-day" key={day} aria-label={`${day} ${preview}`} onClick={()=>goDay(day)}><span className="sidebar-date" style={score?{'--day-rating':colors[score-1]} as React.CSSProperties:undefined}>{dayLabel(day)}</span><strong>{preview}</strong></button>;}
  return <div className="app" style={{'--rating':colors[rating-1],'--rating-text':'#242824'} as React.CSSProperties}>
- <header inert={sidebar||picker||!!details}><button ref={menuTrigger} className="icon" aria-label="メニューを開く" aria-expanded={sidebar} onClick={()=>setSidebar(true)}><Menu size={19} strokeWidth={1.6} aria-hidden="true"/></button>{screen!=='記録'&&<h1>{screen}</h1>}</header>
+ <header inert={sidebar||picker||!!details}><button ref={menuTrigger} className="icon" aria-label="メニューを開く" aria-expanded={sidebar} onClick={()=>setSidebar(true)}><Menu size={19} strokeWidth={1.6} aria-hidden="true"/></button>{screen!=='記録'&&<h1>{screen}</h1>}{screen==='記録'&&<div className="view-menu-wrap" ref={viewMenuRef} onKeyDown={event=>{if(event.key==='Escape'&&viewMenu){setViewMenu(false);viewMenuTrigger.current?.focus();}}}><button ref={viewMenuTrigger} type="button" className="icon" aria-label="表示設定" aria-haspopup="menu" aria-expanded={viewMenu} onClick={()=>setViewMenu(!viewMenu)}><MoreVertical size={19} strokeWidth={1.6} aria-hidden="true"/></button>{viewMenu&&<div className="view-menu" role="menu" aria-label="記録の表示設定"><p className="view-menu-title">記録のタグ表示</p>{(['pill','underline'] as const).map(mode=><button key={mode} type="button" role="menuitemradio" aria-checked={tagStyle===mode} className="view-menu-item" onClick={()=>chooseTagStyle(mode)}>{tagStyle===mode?<Check size={15} aria-hidden="true"/>:<span className="view-menu-check" aria-hidden="true"/>}{mode==='pill'?'ピル型':'アンダーライン型'}</button>)}</div>}</div>}</header>
  {demo&&<div className="demo-banner">デモ · 架空データ · 730日間・{data.records.length}件 <button onClick={toggleDemo} disabled={busy}>自分の記録へ</button></div>}
  {error&&<div role="alert" className="error">{error}</div>}
  {notice&&<div role="status" className="notice">{notice}</div>}

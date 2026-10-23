@@ -22,4 +22,7 @@ export const themeBootstrap = `(function(){
  var meta=document.querySelector('meta[name="theme-color"]');
  if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta);}
  meta.setAttribute('content',dark?'${themeBackground.dark}':'${themeBackground.light}');
+ var tagStyle='pill';
+ try { if(localStorage.getItem('sizuku-tag-style')==='underline') tagStyle='underline'; } catch(e) {}
+ document.documentElement.dataset.tagStyle=tagStyle;
 })();`;

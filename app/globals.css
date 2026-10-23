@@ -398,6 +398,19 @@ html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--moo
 .sheet-rating-dot{width:12px;height:12px;border-radius:50%;flex:none}
 .sheet-rating-check{margin-left:auto;color:var(--muted)}
 
-/* Journal entry tags: pills instead of underlined text. The group color goes only on the outline and the icon; no fill, label keeps its normal text color. */
-.journal-entry .entry-tags .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border))!important;border-radius:999px!important;background:transparent!important;padding:3px 9px!important;gap:4px}
-.journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
+/* Journal entry tags: pills instead of underlined text. The group color goes only on the outline and the icon; no fill, label keeps its normal text color. Applies unless the reader chose the underline display (html[data-tag-style=underline]). */
+html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border))!important;border-radius:999px!important;background:transparent!important;padding:3px 9px!important;gap:4px}
+html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
+
+/* Tag display setting (⋮ menu on the journal screen): per-tag accent color.
+   Underline display paints the underline with the tag's own color; pill
+   display adds a small dot in the tag's own color at the pill's tail. */
+html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone)}
+html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--tag-tone);flex:none}
+.view-menu-wrap{margin-left:auto;position:relative}
+.view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
+.view-menu-title{margin:6px 10px 8px;font-size:12px;color:var(--muted)}
+.view-menu-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;text-align:left;font-size:14px}
+.view-menu-item:hover,.view-menu-item[aria-checked=true]{background:var(--soft)}
+.view-menu-item svg{color:var(--muted);flex:none}
+.view-menu-check{width:15px;flex:none}
