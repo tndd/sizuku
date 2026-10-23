@@ -50,13 +50,13 @@ test('a search result older than the latest 100 entries in a day still opens wit
  await expect(page.locator('.chat .journal-entry')).toHaveCount(100);await expect(page.locator('.chat .bubble').filter({hasText:'古い記録の目印'})).toBeInViewport();
 });
 
-for(const width of [320,390])test(`composer motion, aligned time and underlined tags at ${width}px`,async({page})=>{
+for(const width of [320,390])test(`composer motion, aligned time and pill tags at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),box=page.locator('.composer');
  await expect(box).toHaveCSS('height','44px');await input.fill('一行の記録');await expect(box).toHaveCSS('height','96px');
  await page.locator('header').click({position:{x:width-20,y:22}});await expect(box).toHaveCSS('height','44px');await expect(input).toHaveValue('一行の記録');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
- const entry=page.locator('.journal-entry').first();await expect(entry.locator('.bubble')).toHaveCSS('border-radius','22px');await expect(entry.locator('.bubble')).toHaveCSS('padding','6px 12px');await expect(entry.locator('.tag-label')).toHaveCSS('text-decoration-line','underline');
+ const entry=page.locator('.journal-entry').first();await expect(entry.locator('.bubble')).toHaveCSS('border-radius','22px');await expect(entry.locator('.bubble')).toHaveCSS('padding','6px 12px');await expect(entry.locator('.tag-label')).toHaveCSS('text-decoration-line','none');
  await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).fill('5');await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','5');
  const gauge=await page.locator('.mood-gauge').evaluate(el=>({width:el.getBoundingClientRect().width,angle:Number(el.getAttribute('data-angle')),arc:Number(el.querySelector('.gauge-fill')!.getAttribute('stroke-dasharray')!.split(' ')[0])}));expect(gauge.width).toBe(24);expect(gauge.arc+135).toBe(gauge.angle);
  await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.entry-rating-bar')).toHaveCount(1);const barWidth=await page.locator('.entry-rating-bar').evaluate(el=>el.getBoundingClientRect().width);expect(barWidth).toBeCloseTo(width/3,0);await expect(page.locator('.dial-popover')).toHaveCount(0);await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','3');
