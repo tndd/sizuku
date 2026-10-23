@@ -8,7 +8,12 @@ test('tag sheet dial opens a drop-up rating list that drives the posted rating',
  const dial=dialog.getByRole('button',{name:'体調を選択：ふつう',exact:true});
  await expect(dial).toBeVisible();
  const dialBox=(await dial.boundingBox())!;
- expect(dialBox.width).toBe(48);expect(dialBox.height).toBe(48);
+ expect(dialBox.width).toBe(40);expect(dialBox.height).toBe(40);
+ // A small text label sits immediately to the left of the dial.
+ const label=dialog.locator('.sheet-rating-label');
+ await expect(label).toHaveText('体調');
+ const labelBox=(await label.boundingBox())!;
+ expect(labelBox.x+labelBox.width).toBeLessThanOrEqual(dialBox.x);
  // The dial sits on the same row as the すべてのタグ summary, to its right.
  const summaryBox=(await dialog.locator('summary').boundingBox())!;
  expect(Math.abs((summaryBox.y+summaryBox.height/2)-(dialBox.y+dialBox.height/2))).toBeLessThan(10);
