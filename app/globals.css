@@ -398,3 +398,7 @@ html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--moo
 .sheet-rating-menu button:hover,.sheet-rating-menu button[aria-pressed=true]{background:var(--soft)}
 .sheet-rating-dot{width:12px;height:12px;border-radius:50%;flex:none}
 .sheet-rating-check{margin-left:auto;color:var(--muted)}
+
+/* Journal entry tags: pills instead of underlined text. The group color goes only on the outline and the icon; no fill, label keeps its normal text color. */
+.journal-entry .entry-tags .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border))!important;border-radius:999px!important;background:transparent!important;padding:3px 9px!important;gap:4px}
+.journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
