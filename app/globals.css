@@ -404,10 +404,14 @@ html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark{border
 html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
 
 /* Tag display setting (⋮ menu on the journal screen): per-tag accent color.
-   Underline display paints the underline with the tag's own color; pill
-   display adds a small dot in the tag's own color at the pill's tail. */
-html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone)}
-html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--tag-tone);flex:none}
+   Underline display paints the underline with the tag's own color, running
+   under the quantity as well as the name (the label's right padding carries
+   its line across the flex gap, and the quantity's negative margin keeps
+   the text spacing unchanged, so the line reads as one). Pill display
+   paints the pill's rounded tail cap in the tag's own color. */
+html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone);padding-right:3px}
+html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone);text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px}
+html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone);flex:none}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
 .view-menu-title{margin:6px 10px 8px;font-size:12px;color:var(--muted)}
