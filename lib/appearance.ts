@@ -5,7 +5,7 @@ export const themes: {value: Theme; label: string}[] = [
  {value: 'dark', label: 'ダーク'},
 ];
 // モックで確定した色。バーと吹き出しは独立した用途別の配色。
-export const lightRatingColors = ['#FFA0AA', '#FFE069', '#E1E1E1', '#86FFB5', '#87C5FF'];
+export const lightRatingColors = ['#F23E51', '#F2C30C', '#C0C0C0', '#0CF266', '#0E84F2'];
 export const darkRatingColors = ['#DA7A85', '#D0B03F', '#A1A1A1', '#59B488', '#5FA7D6'];
 export const lightBubbleColors = ['#FFCBD0', '#FFEEAC', '#EEEEEE', '#BCFFD6', '#BDDFFF'];
 // 基準のブラック配色＋白25%。バーを濃くしても連動させない。
