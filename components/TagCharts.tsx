@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,useRef,useId,type CSSProperties} from 'react';
-import {Plus,X,ArrowUp,ArrowDown,Pencil} from 'lucide-react';
+import {Plus,X,ArrowUp,ArrowDown,ChevronDown} from 'lucide-react';
 import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,compactTagChartValue,tagChartColor,tagChartHeight,TAG_CHART_HEIGHT,type TagChart} from '../lib/tag-charts';
 import type {RecordItem} from '../lib/model';
 import type {Catalog} from '../lib/tags';
@@ -24,7 +24,6 @@ export default function TagCharts({charts,onChange,ready,error,tags,catalog,days
  return <section className="tag-charts" aria-label="タグ別グラフ">
   <div className="tag-chart-add"><label>追加するタグ<select aria-label="グラフに追加するタグ" value={available.includes(adding)?adding:''} disabled={!ready||!available.length} onChange={event=>setAdding(event.target.value)}><option value="">タグを選択</option>{available.map(tag=><option key={tag}>{tag}</option>)}</select></label><button type="button" className="pill" disabled={!ready||!available.includes(adding)} onClick={()=>{onChange([...charts,{tag:adding,metric:'quantity'}]);setAdding('');}}><Plus size={16} aria-hidden="true"/>グラフを追加</button></div>
   {charts.length>0&&<p className="muted tag-charts-period">{days[0]} – {days.at(-1)} · 数量合計</p>}
-  {charts.length>0&&<details className="tag-charts-help"><summary>グラフの説明</summary><p>数量未指定のタグは1。0はその日のタグ集計が0、— はその日の記録なし。</p><p>大きな値や長い小数は短縮表示します。各棒をタップすると正確な数量を確認できます。表示するタグ・順番・色・高さは、このブラウザーに保存します。カレンダーの絞り込みとは独立しています。</p></details>}
   {error&&<p role="status">{error}</p>}
   {!charts.length&&<p className="muted">タグ別グラフはありません。見たいタグを追加できます。</p>}
   {charts.length>0&&<div className="tag-chart-dates" aria-label="グラフの日付"><span/><div className="fourteen-columns">{days.map(day=><span className="chart-date" key={day}>{Number(day.slice(-2))}</span>)}</div></div>}
@@ -54,11 +53,12 @@ function TagChartCard({chart,index,total,ready,days,rowsFor,unit,onUpdate,onMove
  const close=()=>{setEditing(false);editRef.current?.focus();};
  const selected=values.find(value=>value.day===selectedDay);
  return <article ref={cardRef} className="chart-card tag-chart-card compact-tag-chart" aria-label={`${chart.tag}のグラフ`} style={{'--tag-chart-color':tagChartColor(chart),'--tag-chart-height':`${tagChartHeight(chart)}px`} as CSSProperties} onKeyDown={event=>{if(event.key==='Escape'){setSelectedDay(null);if(editing){event.stopPropagation();close();}}}}>
-  <div className="tag-chart-heading"><h3><i className="tag-chart-color-dot" aria-hidden="true"/>{chart.tag}</h3><button ref={editRef} type="button" className="icon tag-chart-edit" aria-label={`${chart.tag}のグラフを編集`} aria-expanded={editing} aria-controls={id} disabled={!ready} onClick={()=>setEditing(!editing)}><Pencil size={14} aria-hidden="true"/></button></div>
+  <div className="tag-chart-heading"><h3><button ref={editRef} type="button" className="tag-chart-name" aria-label={`${chart.tag}のグラフを編集`} aria-expanded={editing} aria-controls={id} disabled={!ready} onClick={()=>setEditing(!editing)}><i className="tag-chart-color-dot" aria-hidden="true"/>{chart.tag}<ChevronDown size={14} className="tag-chart-chevron" aria-hidden="true"/></button></h3></div>
   <div className="tag-chart-scroll"><div className="tag-counts fourteen-columns">{values.map(({day,value,hasRecords},dayIndex)=>{
    const label=hasRecords?compactTagChartValue(value):'—',exact=hasRecords?`${formatTagChartValue(value)}${unit??''}`:'記録なし';
    const needsLane=laneDays.includes(day);
-   const labelElement=<span className="chart-count" data-dense={label.length>2||undefined} data-long={needsLane||undefined} style={needsLane?{top:`${dayIndex%3*11}px`}:undefined} title={exact}>{label}</span>;
+   const showLabel=!hasRecords||value>1;
+   const labelElement=showLabel?<span className="chart-count" data-dense={label.length>2||undefined} data-long={needsLane||undefined} style={needsLane?{top:`${dayIndex%3*11}px`}:undefined} title={exact}>{label}</span>:null;
    return <button type="button" className="daily-column" key={day} data-day={day} aria-label={`${day}: ${hasRecords?`${value}${unit??''}`:'記録なし'}`} aria-expanded={selectedDay===day} onClick={()=>setSelectedDay(selectedDay===day?null:day)}><span className="count-track">{needsLane&&labelElement}<span className="tag-bar-stack" style={{height:`${value/max*(hasLongLabels?40:60)}%`}}>{!needsLane&&labelElement}<span className="count-bar"/></span></span></button>;
   })}</div></div>
   {selected&&<div className="tag-chart-value" role="status">{selected.day}: {selected.hasRecords?`${formatTagChartValue(selected.value)}${unit??''}`:'記録なし'}<button type="button" className="icon" aria-label="数量の詳細を閉じる" onClick={()=>setSelectedDay(null)}><X size={16} aria-hidden="true"/></button></div>}
