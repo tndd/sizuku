@@ -8,7 +8,7 @@ for(const width of [320,390,1280])test(`calendar and multiple tag cards are inde
  await expect(page.locator('.tag-chart-card')).toHaveCount(0);
  await page.getByRole('combobox',{name:'カレンダーのタグを選択'}).selectOption('仕事');
  await add(page,'散歩');await add(page,'睡眠');
- const help=page.locator('.tag-charts-help');await expect(help).toHaveCount(1);await expect(help).not.toHaveAttribute('open');await help.locator('summary').click();await expect(help).toHaveAttribute('open','');await expect(help).toContainText('数量未指定のタグは1');await help.locator('summary').click();await expect(help).not.toHaveAttribute('open');
+ await expect(page.locator('.tag-charts-help')).toHaveCount(0);await expect(page.getByText('グラフの説明')).toHaveCount(0);
  const walk=page.getByRole('article',{name:'散歩のグラフ'}),sleep=page.getByRole('article',{name:'睡眠のグラフ'});
  await expect(page.getByRole('combobox',{name:'カレンダーのタグを選択'})).toHaveValue('仕事');
  await expect(walk.locator('.metric-options')).toHaveCount(0);await expect(page.locator('.tag-charts-period')).toContainText('数量合計');await expect(page.locator('.tag-charts-period')).toHaveCount(1);await expect(walk.locator('.footnote,.tag-chart-period')).toHaveCount(0);
@@ -22,7 +22,7 @@ for(const width of [320,390,1280])test(`calendar and multiple tag cards are inde
  await expect(page.getByRole('combobox',{name:'グラフに追加するタグ'}).getByRole('option',{name:'睡眠',exact:true})).toHaveCount(0);
  await expect(page.locator('.distribution-chart .daily-column')).toHaveCount(14);
  const card=page.getByRole('article',{name:'散歩のグラフ'});
- const boxes=await card.locator('.daily-column').evaluateAll(columns=>columns.map(column=>{const label=column.querySelector('.chart-count')!.getBoundingClientRect(),bar=column.querySelector('.count-bar')!.getBoundingClientRect();return label.bottom<=bar.top+1;}));
+ const boxes=await card.locator('.daily-column').evaluateAll(columns=>columns.map(column=>{const label=column.querySelector('.chart-count');if(!label)return true;const bar=column.querySelector('.count-bar')!.getBoundingClientRect();return label.getBoundingClientRect().bottom<=bar.top+1;}));
  expect(boxes.every(Boolean)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.reload();await page.getByRole('button',{name:'デモを見てみる'}).click();await calendar(page);
@@ -60,8 +60,7 @@ for(const width of [320,390,1280])test(`compact cards fit all fourteen days and 
  expect(await card.locator('.tag-chart-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  const box=(await card.boundingBox())!;expect(box.height).toBeLessThanOrEqual(120);
  const first=(await card.locator('.daily-column').first().boundingBox())!,last=(await card.locator('.daily-column').last().boundingBox())!;expect(first.x).toBeGreaterThanOrEqual(box.x);expect(last.x+last.width).toBeLessThanOrEqual(box.x+box.width+1);
- const decimals=card.locator('.chart-count').filter({hasText:/^0\.5$/});expect(await decimals.count()).toBeGreaterThan(0);
- for(const label of await decimals.all()){await expect(label).not.toHaveAttribute('data-long','true');const distance=await label.evaluate(el=>{const bar=el.parentElement!.querySelector('.count-bar')!;return bar.getBoundingClientRect().top-el.getBoundingClientRect().bottom;});expect(Math.abs(distance)).toBeLessThanOrEqual(1);}
+ await expect(card.locator('.chart-count').filter({hasText:/^0\.5$/})).toHaveCount(0);await expect(card.locator('.chart-count').filter({hasText:/^1$/})).toHaveCount(0);
  const normalRects=await card.locator('.chart-count').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
  for(let i=0;i<normalRects.length;i++)for(let j=i+1;j<normalRects.length;j++){const a=normalRects[i],b=normalRects[j];expect(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top).toBe(true);}
  await edit(page,'散歩');await card.getByLabel('散歩のグラフの色',{exact:true}).fill('#aabbcc');await card.getByRole('slider',{name:'散歩のグラフの高さ'}).fill('112');await card.getByRole('button',{name:'完了',exact:true}).click();
@@ -80,13 +79,11 @@ test('long chart names wrap without metadata and share one fourteen-day header',
  const nameBox=(await card.locator('h3').boundingBox())!;expect(nameBox.height).toBeGreaterThan(30);await page.screenshot({path:'test-results/compact-tag-charts-long-name.png',fullPage:true});
 });
 
-test('fourteen extreme small values remain nonzero and label rectangles do not overlap',async({page})=>{
+test('fourteen extreme small values remain nonzero and show no numeric labels',async({page})=>{
  await page.setViewportSize({width:320,height:844});await page.goto('/');await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'設定',exact:true}).click();
  const records=Array.from({length:14},(_,i)=>({id:`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,at:new Date(Date.now()-(13-i)*86400000).toISOString(),rating:3,ratingExplicit:true,note:'合成グラフ検証',tags:['散歩'],quantities:{散歩:1e-300}}));
  await page.locator('input[type=file]').setInputFiles({name:'graph-extreme.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'sizuku-v1',records,tags:['散歩']}))});await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
- await calendar(page);await add(page,'散歩');const labels=page.locator('.tag-counts .chart-count');await expect(labels).toHaveCount(14);expect(await labels.allTextContents()).toEqual(Array(14).fill('1e-300'));
- for(const label of await labels.all())await expect(label).toHaveAttribute('data-long','true');
- const boxes=await labels.evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};}));
- for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];expect(a.right<=b.x||b.right<=a.x||a.bottom<=b.y||b.bottom<=a.y).toBe(true);}
+ await calendar(page);await add(page,'散歩');await expect(page.locator('.tag-counts .chart-count')).toHaveCount(0);await expect(page.locator('.tag-counts .count-bar')).toHaveCount(14);
+ await expect(page.locator('.tag-counts .daily-column').first()).toHaveAttribute('aria-label',/1e-300/);
  await page.screenshot({path:'test-results/compact-tag-charts-extreme.png',fullPage:true});
 });
