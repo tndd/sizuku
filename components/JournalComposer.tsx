@@ -9,7 +9,7 @@ import {ratingLabels} from '../lib/model';
 import {moodSliderGradient,moodSliderColor} from '../lib/mood-slider';
 import {TagMark,quantityOf} from './TagControls';
 
-function useAnimatedRating(target:number){
+export function useAnimatedRating(target:number){
  const [value,setValue]=useState(target),current=useRef(target);
  useEffect(()=>{
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){current.current=target;setValue(target);return;}
@@ -20,7 +20,7 @@ function useAnimatedRating(target:number){
  return value;
 }
 
-function blend(colors:string[],value:number){const low=Math.floor(value)-1,high=Math.min(4,low+1),f=value-Math.floor(value);return '#'+colors[low].slice(1).match(/../g)!.map((v,i)=>Math.round(parseInt(v,16)*(1-f)+parseInt(colors[high].slice(i*2+1,i*2+3),16)*f).toString(16).padStart(2,'0')).join('');}
+export function blend(colors:string[],value:number){const low=Math.floor(value)-1,high=Math.min(4,low+1),f=value-Math.floor(value);return '#'+colors[low].slice(1).match(/../g)!.map((v,i)=>Math.round(parseInt(v,16)*(1-f)+parseInt(colors[high].slice(i*2+1,i*2+3),16)*f).toString(16).padStart(2,'0')).join('');}
 
 export function Gauge({value,color}:{value:number;color:string}){
  const arc=(value-1)/4*270,angle=135+arc;
