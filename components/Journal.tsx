@@ -64,7 +64,6 @@ export default function Journal(){
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229&&!pickerOpen.current){setSidebar(false);setDetails('');}}window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc);},[]);
  async function send(){if(saving.current||!ready||demo)return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:true,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setSelectedDay('');setFocusedRecord('');setNotice('この端末に保存しました');}catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
  function navigate(next:Screen){setScreen(next);setSidebar(false);setPicker(false);setDetails('');window.scrollTo({top:0,behavior:'instant'});}
- function searchFor(tag:string){setSearchTag(tag);setQuery('');navigate('検索');}
  function goDay(day:string,focus=''){setSelectedDay(day);setFocusedRecord(focus);setVisibleLimit(100);navigate('記録');}
  function toggleDemo(){
   if(saving.current||busy)return;
@@ -89,7 +88,7 @@ export default function Journal(){
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
- {visible.map((r,i)=><div className="entry-wrap" key={r.id}>{(!i||recordDay(visible[i-1])!==recordDay(r))&&<button className="day-heading" onClick={()=>goDay(recordDay(r))}><span>{recordDay(r)}</span></button>}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onTag={searchFor} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}<div ref={tail} className="journal-tail"/>
+ {visible.map((r,i)=><div className="entry-wrap" key={r.id}>{(!i||recordDay(visible[i-1])!==recordDay(r))&&<button className="day-heading" onClick={()=>goDay(recordDay(r))}><span>{recordDay(r)}</span></button>}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}<div ref={tail} className="journal-tail"/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>
  <label className="calendar-tag-filter">カレンダーのタグ<select aria-label="カレンダーのタグを選択" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">すべて</option>{tags.map(t=><option key={t}>{t}</option>)}</select></label>
