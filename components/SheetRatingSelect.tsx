@@ -38,6 +38,7 @@ export default function SheetRatingSelect({rating,onRating,colors,disabled=false
   else if(!e.shiftKey&&active===last){e.preventDefault();first.focus();}
  }
  return <div ref={root} className="sheet-rating" onKeyDown={e=>{if(e.key==='Escape'&&open){e.stopPropagation();close(true);}}}>
+  <span className="sheet-rating-label" aria-hidden="true">体調</span>
   <button type="button" ref={trigger} className="dial-button" disabled={disabled} aria-label={`体調を選択：${ratingLabels[rating-1]}`} aria-expanded={open} aria-controls="sheet-rating-menu" onClick={toggle}><Gauge value={rating} color={colors[rating-1]}/></button>
   {open&&anchor&&createPortal(<div ref={menu} id="sheet-rating-menu" data-sheet-rating-menu className="sheet-rating-menu" role="group" aria-label="体調の選択" style={{right:anchor.right,bottom:anchor.bottom}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close(true);}else trapTab(e);}}>
    {ratingLabels.map((label,i)=><button type="button" key={label} aria-pressed={rating===i+1} disabled={disabled} onClick={()=>choose(i+1)}><span className="sheet-rating-dot" style={{background:`var(--mood-${i+1})`}} aria-hidden="true"/>{label}{rating===i+1&&<span className="sheet-rating-check" aria-hidden="true">✓</span>}</button>)}
