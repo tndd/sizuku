@@ -14,12 +14,12 @@ test('journal tag display switches between pill and underline from the header me
  const mark=page.locator('.journal-entry .entry-tags .tag-mark').first();
  const label=mark.locator('.tag-label');
  await expect(mark).toBeVisible();
- // Default is the pill display, with a tail dot in the tag's accent color.
+ // Default is the pill display, with the rounded tail cap painted in the tag's accent color.
  await expect(mark).toHaveCSS('border-radius','999px');
  await expect(mark).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await expect(label).toHaveCSS('text-decoration-line','none');
- const dot=await mark.evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,width:s.width,backgroundColor:s.backgroundColor};});
- expect(dot.content).not.toBe('none');expect(dot.width).toBe('6px');expect(dot.backgroundColor).toBe(ACCENT);
+ const tail=await mark.evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,width:s.width,backgroundColor:s.backgroundColor};});
+ expect(tail.content).not.toBe('none');expect(tail.width).toBe('12px');expect(tail.backgroundColor).toBe(ACCENT);
  // The ⋮ menu lives at the top right of the journal screen only.
  const trigger=page.getByRole('button',{name:'表示設定',exact:true});
  await expect(trigger).toBeVisible();
@@ -30,12 +30,12 @@ test('journal tag display switches between pill and underline from the header me
  await expect(menu.getByRole('menuitemradio',{name:'アンダーライン型'})).toHaveAttribute('aria-checked','false');
  await menu.getByRole('menuitemradio',{name:'アンダーライン型'}).click();
  await expect(menu).toHaveCount(0);
- // Underline display: no pill chrome, underline painted with the same accent color, no dot.
+ // Underline display: no pill chrome, underline painted with the same accent color, no tail cap.
  await expect(mark).toHaveCSS('border-radius','0px');
  await expect(label).toHaveCSS('text-decoration-line','underline');
  await expect(label).toHaveCSS('text-decoration-color',ACCENT);
- const noDot=await mark.evaluate(el=>getComputedStyle(el,'::after').content);
- expect(noDot).toBe('none');
+ const noTail=await mark.evaluate(el=>getComputedStyle(el,'::after').content);
+ expect(noTail).toBe('none');
  expect(await page.evaluate(()=>localStorage.getItem('sizuku-tag-style'))).toBe('underline');
  expect(await page.evaluate(()=>document.documentElement.dataset.tagStyle)).toBe('underline');
  // The choice survives a reload.
@@ -54,4 +54,27 @@ test('journal tag display switches between pill and underline from the header me
  await page.getByRole('button',{name:'メニューを開く'}).click();
  await page.getByRole('navigation').getByRole('button',{name:'カレンダー',exact:true}).click();
  await expect(page.getByRole('button',{name:'表示設定',exact:true})).toHaveCount(0);
+});
+test('underline display runs the accent underline under the quantity too',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');
+ await page.getByRole('textbox',{name:'記録するひとこと'}).fill('数量つきタグの確認');
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('button',{name:'散歩',exact:true}).click();
+ await dialog.getByRole('spinbutton',{name:'散歩の数量・強度'}).fill('3');
+ await page.getByRole('button',{name:'完了',exact:true}).click();
+ await chooseRating(page);
+ await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ const mark=page.locator('.journal-entry .entry-tags .tag-mark').first();
+ const quantity=mark.locator('b');
+ await expect(quantity).toBeVisible();
+ await expect(quantity).toHaveText(/×3/);
+ // Pill display: nothing underlines the quantity.
+ await expect(quantity).toHaveCSS('text-decoration-line','none');
+ // Underline display: the underline covers the number as well, in the same accent color as the name.
+ await page.getByRole('button',{name:'表示設定',exact:true}).click();
+ await page.getByRole('menuitemradio',{name:'アンダーライン型'}).click();
+ await expect(quantity).toHaveCSS('text-decoration-line','underline');
+ await expect(quantity).toHaveCSS('text-decoration-color',ACCENT);
 });
