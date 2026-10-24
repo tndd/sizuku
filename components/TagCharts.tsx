@@ -34,7 +34,10 @@ export default function TagCharts({charts,onChange,ready,error,tags,catalog,days
 function TagChartCard({chart,index,total,ready,days,rowsFor,unit,onUpdate,onMove,onRemove}:{chart:TagChart;index:number;total:number;ready:boolean;days:string[];rowsFor:(day:string)=>RecordItem[];unit?:string;onUpdate:(chart:TagChart)=>void;onMove:(direction:-1|1)=>void;onRemove:()=>void}){
  const [editing,setEditing]=useState(false),[selectedDay,setSelectedDay]=useState<string|null>(null);
  const cardRef=useRef<HTMLElement>(null),editRef=useRef<HTMLButtonElement>(null);const id=useId();
- useEffect(()=>{if(!editing)return;function outside(event:PointerEvent){if(!cardRef.current?.contains(event.target as Node))setEditing(false);}document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[editing]);
+ // Dismiss on click, not pointerdown: the settings panel sits in the card
+ // flow, so closing it on pointerdown would shift the cards below before
+ // the pending click lands and the click would miss its target.
+ useEffect(()=>{if(!editing)return;function outside(event:MouseEvent){if(!cardRef.current?.contains(event.target as Node))setEditing(false);}document.addEventListener('click',outside);return()=>document.removeEventListener('click',outside);},[editing]);
  const values=tagChartDays(days,rowsFor,chart.tag,'quantity'),max=Math.max(...values.map(value=>value.value),0)||1;
  const [laneDays,setLaneDays]=useState<string[]>([]);
  const labelSignature=values.map(({day,value,hasRecords})=>`${day}:${hasRecords?compactTagChartValue(value):'—'}`).join('|');
