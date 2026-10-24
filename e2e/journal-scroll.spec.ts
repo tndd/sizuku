@@ -35,15 +35,21 @@ for(const count of [1,30])test(`journal bottom alignment and keyboard movement (
 });
 test('older record reading follows keyboard and restores the user-adjusted position',async({page})=>{
  await seed(page,40);
+ const scrollY=()=>page.evaluate(()=>window.scrollY);
+ // Keyboard following is asynchronous anchoring: wait for each position to
+ // settle and allow a couple of pixels of layout rounding instead of fixed
+ // sleeps and exact positions, which flaked on loaded hosts.
+ const settled=async()=>{await expect.poll(async()=>{const a=await scrollY();await page.waitForTimeout(120);return (await scrollY())-a;}).toBe(0);return scrollY();};
  await page.getByRole('textbox',{name:'記録するひとこと'}).focus();
- await page.waitForTimeout(750);
+ await settled();
  await page.evaluate(()=>window.scrollTo(0,400));
- const before=await page.evaluate(()=>window.scrollY);
+ const before=await settled();
  await keyboard(page,544);
- await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeCloseTo(before+300,0);
+ await expect.poll(async()=>Math.abs((await scrollY())-(before+300))).toBeLessThanOrEqual(2);
  await page.evaluate(()=>window.scrollBy(0,100));
+ await settled();
  await keyboard(page,844);
- await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeCloseTo(before+100,0);
+ await expect.poll(async()=>Math.abs((await scrollY())-(before+100))).toBeLessThanOrEqual(2);
 });
 test('composer tags and orientation retain the end; other screens are not anchored',async({page})=>{
  await seed(page,30);

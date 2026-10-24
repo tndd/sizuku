@@ -88,7 +88,10 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
 });
 
 test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{
- await page.clock.install();await page.clock.pauseAt(new Date());
+ // Pause at a fixed time safely ahead of the real clock: pauseAt(new Date())
+ // races the browser clock and fails with "Cannot fast-forward to the past"
+ // on slow hosts.
+ await page.clock.install();await page.clock.pauseAt(new Date(Date.now()+60_000));
  await page.setViewportSize({width:390,height:544});await viewport(page,390,544);
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('位置確認');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
