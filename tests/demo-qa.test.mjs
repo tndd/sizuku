@@ -9,7 +9,7 @@ const groups=new Map();
 for(const r of fixture.records){const day=r.at.slice(0,10);if(!groups.has(day))groups.set(day,[]);groups.get(day).push(r);}
 test('730-day fixed snapshot has exact independently counted coverage and five-level observations',()=>{
  assert.deepEqual(validateArchive(fixture),fixture);
- assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'c63644e103268efbec8a5af57d7c665c8ab30c6de73e4f5d270a40c6d7fce2d9');
+ assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'7bcfdc0aa9933c24db8b08e34dcd68a6c1932ffbce8f4dc66c7631faf71e91c8');
  assert.equal(fixture.records.length,2037);assert.equal(groups.size,662);assert.equal(730-groups.size,68);
  assert.equal([...groups.keys()][0],'2024-10-19');assert.equal([...groups.keys()].at(-1),'2026-10-18');
  assert.equal(new Set(fixture.records.map(r=>r.id)).size,2037);
@@ -79,4 +79,4 @@ test('sparse, recent-only and window-limited tags count legacy defaults as neutr
  for(const med of missingLater){const later=groups.get(med.at.slice(0,10)).filter(r=>Date.parse(r.at)>Date.parse(med.at));assert.equal(distribution(later).n,later.length);}
 });
 
-test('fixed-reference serialized dataset has a versioned regression hash',async()=>{const {createHash}=await import('node:crypto');assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'c63644e103268efbec8a5af57d7c665c8ab30c6de73e4f5d270a40c6d7fce2d9');});
+test('fixed-reference serialized dataset has a versioned regression hash',async()=>{const {createHash}=await import('node:crypto');assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'7bcfdc0aa9933c24db8b08e34dcd68a6c1932ffbce8f4dc66c7631faf71e91c8');});

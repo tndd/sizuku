@@ -113,10 +113,10 @@ export default function JournalComposer({note,onNote,chosen,onChosen,quantities,
   {chosen.length>0&&<div className="chosen-tags">{chosen.map(t=><button type="button" disabled={disabled} key={t} aria-label={`${t}を外す`} onClick={()=>{onChosen(chosen.filter(x=>x!==t));const q={...quantities};delete q[t];onQuantities(q);}}><TagMark catalog={catalog} name={t} quantity={quantityOf(quantities,t)}/></button>)}</div>}
   {suggestions.length>0&&<div className="composer-suggestions" role="group" aria-label="入力に一致するタグ" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setDismissed(true);input.current?.focus({preventScroll:true});}}}>
    <span className="suggestion-caption">一致するタグ</span>
-   {suggestions.map(tag=>{const quantity=candidateQuantity(tag.name),unit=catalog.tags.find(t=>t.name===tag.name)?.unit;return <div className="suggestion-option" key={tag.name}>
+   {suggestions.map(tag=>{const quantity=candidateQuantity(tag.name);return <div className="suggestion-option" key={tag.name}>
     <button type="button" aria-label={`${tag.name}を追加`} onPointerDown={e=>rememberSuggestion(e,tag,quantity,0)} onPointerCancel={()=>{pointerSuggestion.current=null;}} onClick={e=>activateSuggestion(tag,quantity,0,e.detail)}><TagMark catalog={catalog} name={tag.name}/></button>
     <button type="button" aria-label={`${tag.name}の候補数量を1減らす`} disabled={quantity<=1} onPointerDown={e=>rememberSuggestion(e,tag,quantity,-1)} onPointerCancel={()=>{pointerSuggestion.current=null;}} onClick={e=>activateSuggestion(tag,quantity,-1,e.detail)}>−</button>
-    <output aria-label={`${tag.name}の候補数量`} aria-live="polite">{quantity}{unit}</output>
+    <output aria-label={`${tag.name}の候補数量`} aria-live="polite">{quantity}</output>
     <button type="button" aria-label={`${tag.name}の候補数量を1増やす`} disabled={quantity>=1000000} onPointerDown={e=>rememberSuggestion(e,tag,quantity,1)} onPointerCancel={()=>{pointerSuggestion.current=null;}} onClick={e=>activateSuggestion(tag,quantity,1,e.detail)}>＋</button>
    </div>;})}
    <button type="button" className="suggestion-dismiss" aria-label="タグ候補を閉じる" onClick={()=>{setDismissed(true);input.current?.focus({preventScroll:true});}}>×</button>

@@ -34,9 +34,9 @@ test('actual component always renders quantity even with legacy count props; omi
  };
  const props={charts:[{tag:'散歩',metric:'entries'}],ready:true,onChange:()=>{},error:'',tags:['散歩'],catalog:{tags:[{name:'散歩',unit:'km'}]},days:Object.keys(rows),rowsFor:day=>rows[day]};
  const html=renderToStaticMarkup(React.createElement(module.exports.default,props));
- assert.match(html,/2026-10-19: 1km/);assert.match(html,/2026-10-20: 7km/);assert.match(html,/2026-10-21: 1km/);assert.match(html,/2026-10-22: 記録なし/);
- assert.doesNotMatch(html,/class="chart-count"[^>]*>0\.5</);assert.doesNotMatch(html,/title="0\.5km"/);assert.doesNotMatch(html,/class="chart-count"[^>]*>1</);
- assert.doesNotMatch(html,/class="tag-chart-unit"/);assert.match(html,/title="7km"/);assert.match(html,/数量合計/);assert.doesNotMatch(html,/metric-options|記録回数|の集計方法/);
+ assert.match(html,/2026-10-19: 1/);assert.match(html,/2026-10-20: 7/);assert.match(html,/2026-10-21: 1/);assert.match(html,/2026-10-22: 記録なし/);
+ assert.doesNotMatch(html,/class="chart-count"[^>]*>0\.5</);assert.doesNotMatch(html,/title="0\.5"/);assert.doesNotMatch(html,/class="chart-count"[^>]*>1</);
+ assert.doesNotMatch(html,/class="tag-chart-unit"/);assert.match(html,/title="7"/);assert.doesNotMatch(html,/km/);assert.match(html,/数量合計/);assert.doesNotMatch(html,/metric-options|記録回数|の集計方法/);
 });
 
 test('common date range is rendered once above cards and no help block is rendered',()=>{

@@ -34,11 +34,11 @@ export default function Statistics({archive,demo}:{archive:Archive;demo:boolean}
  <h3>タグ別の記録・参考値</h3>
  <p className="footnote">少数の記録も表示しますが、信頼性や効果の証明ではありません。タグあり／なしは投稿にタグを付けたかどうかで、行動の有無を確認したものではありません。平均評価は5段階を数値として要約した参考値です。</p>
  {description.tags.length===0&&<p>比較するタグがありません。記録はそのまま保存されています。</p>}
- {description.tags.map(row=><details className="association-row" key={row.tag} data-descriptive-tag={row.tag}><summary><span>{row.tag}</span><span>{row.present.count}件・{row.recordedDays}日 / 数量合計 {formatTagChartValue(row.quantity)}{archive.catalog?.tags.find(t=>t.name===row.tag)?.unit||'（単位なし）'}</span></summary>
+ {description.tags.map(row=><details className="association-row" key={row.tag} data-descriptive-tag={row.tag}><summary><span>{row.tag}</span><span>{row.present.count}件・{row.recordedDays}日 / 数量合計 {formatTagChartValue(row.quantity)}</span></summary>
  <p>タグあり：{ratingText(row.present)}</p><p>タグなし：{ratingText(row.absent)}</p>
  <p>タグありの評価分布：{row.present.bins.map((n,i)=>`${i+1}：${n}件`).join(' / ')}</p>
  {(!row.present.count||!row.absent.count)&&<p>片側の記録がないため比較できません。存在する側の記録だけを表示しています。</p>}
- <p className="footnote">数量未入力は1。数量はこのタグだけの合計で、異なるタグの単位は合算しません。同じ投稿のタグと体調は前後関係が分からず、薬の効果・害や行動の良し悪しとは判断できません。</p></details>)}
+ <p className="footnote">数量未入力は1。数量はこのタグだけの合計で、異なるタグの数量は合算しません。同じ投稿のタグと体調は前後関係が分からず、薬の効果・害や行動の良し悪しとは判断できません。</p></details>)}
  {results.length>0&&<details className="advanced-statistics"><summary>条件を揃えた関連分析（長期・探索用）</summary>
  <div className="section-heading"><h2>タグと体調の関連</h2><span className="pill">{info?.calendarDays}日間</span></div>
  <p className="association-notice">タグを記録した日と、記録しなかった日の比較です。行動・薬の効果や因果関係、良し悪しの順位ではありません。</p>
