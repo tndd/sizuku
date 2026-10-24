@@ -6,6 +6,12 @@ test('editor meter, colored label, pills, cancel and persistence',async({page},t
  await expect(meter).toHaveAttribute('aria-label','体調を選択：ふつう');await expect(meter).toHaveAttribute('aria-expanded','false');await expect(dialog.locator('.editor-rating-value')).toContainText('ふつう');
  expect((await meter.boundingBox())!.height).toBeGreaterThanOrEqual(44);
  await meter.click();const menu=dialog.getByRole('group',{name:'体調の選択'});await expect(menu).toBeVisible();await expect(meter).toHaveAttribute('aria-expanded','true');await expect(menu.getByRole('button',{name:'ふつう',exact:true})).toHaveAttribute('aria-pressed','true');
+ // The menu drops up from the meter (left-aligned with it) and every choice
+ // is visible at once: no dialog scrolling is needed to reach 最高.
+ const meterBox=(await meter.boundingBox())!,menuBox=(await menu.boundingBox())!,dialogBox=(await dialog.boundingBox())!;
+ expect(menuBox.y+menuBox.height).toBeLessThanOrEqual(meterBox.y+1);expect(Math.abs(menuBox.x-meterBox.x)).toBeLessThanOrEqual(24);
+ expect(menuBox.x).toBeGreaterThanOrEqual(dialogBox.x);expect(menuBox.x+menuBox.width).toBeLessThanOrEqual(dialogBox.x+dialogBox.width);
+ for(const item of await menu.getByRole('button').all())await expect(item).toBeInViewport();
  await menu.getByRole('button',{name:'低め',exact:true}).click();await expect(menu).toHaveCount(0);await expect(meter).toBeFocused();await expect(dialog.locator('.editor-rating-value')).toContainText('低め');await expect(meter).toHaveAttribute('aria-label','体調を選択：低め');await expect.poll(()=>dialog.locator('.mood-gauge').getAttribute('data-value')).toBe('2');
  await page.screenshot({path:'test-results/editor-meter.png'});await testInfo.attach('editor-meter',{body:await dialog.screenshot(),contentType:'image/png'});const dotColor=await dialog.locator('.editor-rating-dot').evaluate(e=>getComputedStyle(e).backgroundColor);expect(dotColor).not.toBe('rgba(0, 0, 0, 0)');
  await dialog.locator('.editor-tags>summary').click();await dialog.getByRole('button',{name:'散歩',exact:true}).click();for(const tag of await dialog.locator('.tag-mark').all())await expect(tag).toHaveCSS('border-radius','999px');

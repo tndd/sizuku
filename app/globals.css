@@ -297,7 +297,7 @@ main.journal-main{padding-bottom:0}
 .editor-rating-value{display:inline-flex;align-items:center;gap:8px;font-size:14px}
 .editor-rating-dot{width:12px;height:12px;flex:none;border-radius:50%;box-shadow:0 0 0 1px var(--border)}
 .editor-rating-meter{position:relative}
-.editor-rating-menu{position:absolute;top:calc(100% + 8px);left:0;width:210px;max-width:calc(100vw - 60px);padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:5}
+.editor-rating-menu{position:absolute;bottom:calc(100% + 8px);left:0;width:210px;max-width:calc(100vw - 60px);padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:5}
 .editor-rating-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-size:14px}
 .editor-rating-menu button:hover,.editor-rating-menu button[aria-pressed=true]{background:var(--soft)}
 /* Search-result badges were plain (not underlined), so add a pill outline in their existing text color. */

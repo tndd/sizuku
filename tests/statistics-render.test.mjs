@@ -7,6 +7,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 import {analyzeTagAssociations} from '../lib/statistics/association.ts';
 import {describeRecords} from '../lib/statistics/descriptive.ts';
+import {formatTagChartValue} from '../lib/tag-charts.ts';
 
 // Exercise the actual TSX component without a browser or user records.
 const require=createRequire(import.meta.url);
@@ -14,7 +15,7 @@ const compiled=ts.transpileModule(readFileSync(new URL('../components/Statistics
  compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText;
 const module={exports:{}};
-new Function('require','module','exports',compiled)(name=>name==='../lib/statistics/association'?{analyzeTagAssociations}:name==='../lib/statistics/descriptive'?{describeRecords}:require(name),module,module.exports);
+new Function('require','module','exports',compiled)(name=>name==='../lib/statistics/association'?{analyzeTagAssociations}:name==='../lib/statistics/descriptive'?{describeRecords}:name==='../lib/tag-charts'?{formatTagChartValue}:require(name),module,module.exports);
 const Statistics=module.exports.default;
 const record={id:'00000000-0000-4000-8000-000000000001',at:'2026-10-21T00:00:00Z',rating:3,ratingExplicit:true,note:'synthetic',tags:[]};
 const render=(records,tags)=>renderToStaticMarkup(React.createElement(Statistics,{archive:{format:'sizuku-v1',records,tags},demo:false}));
@@ -40,5 +41,9 @@ test('configured tag retains its unrecorded status and actual calendar diagnosti
 test('one tagged record is useful without producing an advanced estimate',()=>{const html=render([{...record,tags:['服薬']}],['服薬']);assert.match(html,/data-descriptive-tag="服薬"/);assert.match(html,/数量合計 1/);assert.match(html,/片側の記録がないため比較できません/);assert.match(html,/data-status="not_estimable"/);assert.doesNotMatch(html,/association-point/);});
 test('calculation exception is explicit, not a fake zero or an uncaught render error',()=>{const html=render([record,{...record,rating:5}],['散歩']);assert.match(html,/role="alert"/);assert.match(html,/統計を計算できませんでした/);assert.doesNotMatch(html,/平均評価 0/);});
 
-test('small valid quantities are never rounded to zero in the summary',()=>{const html=render([{...record,tags:['水'],quantities:{'水':0.000001}}],['水']);assert.match(html,/数量合計 0\.000001/);});
+test('quantity totals display as integers in the summary while rating averages keep decimals',()=>{
+ const tiny=render([{...record,tags:['水'],quantities:{'水':0.000001}}],['水']);assert.match(tiny,/数量合計 0（単位なし）/);
+ const summed=render([{...record,tags:['水'],quantities:{'水':2.5}},{...record,id:'00000000-0000-4000-8000-000000000002',at:'2026-10-21T01:00:00Z',tags:['水'],quantities:{'水':0.4}}],['水']);
+ assert.match(summed,/数量合計 3（単位なし）/);assert.match(summed,/平均評価 3\.0/);
+});
 test('a small nonzero high-rating proportion is not printed as zero percent',()=>{const records=Array.from({length:1000},(_,i)=>({...record,id:String(i),rating:i===0?5:3}));const html=render(records,[]);assert.match(html,/評価4・5 0\.1%/);});
