@@ -5,7 +5,7 @@ import type {Catalog} from '../lib/tags';
 import {TagPicker} from './TagControls';
 import {Gauge,useAnimatedRating,blend} from './JournalComposer';
 
-export default function JournalEditor({record,catalog,usage,colors,onSave,onDelete,onClose}:{record:RecordItem;catalog:Catalog;usage:Record<string,number>;colors:string[];onSave:(record:RecordItem)=>Promise<void>;onDelete:()=>Promise<void>;onClose:()=>void}){
+export default function JournalEditor({record,catalog,usage,colors,onSave,onDelete,onClose,onSaveCatalog}:{record:RecordItem;catalog:Catalog;usage:Record<string,number>;colors:string[];onSave:(record:RecordItem)=>Promise<void>;onDelete:()=>Promise<void>;onClose:()=>void;onSaveCatalog?:(c:Catalog)=>Promise<void>}){
  const dialog=useRef<HTMLDialogElement>(null),saving=useRef(false);
  const [note,setNote]=useState(record.note),[rating,setRating]=useState(recordRating(record)),[tags,setTags]=useState(record.tags),[quantities,setQuantities]=useState(record.quantities??{}),[busy,setBusy]=useState(false),[action,setAction]=useState<'save'|'delete'>('save'),[error,setError]=useState('');
  const [ratingOpen,setRatingOpen]=useState(false);
@@ -47,7 +47,7 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
   <form onSubmit={e=>{e.preventDefault();void save();}}>
    <label className="editor-note">ひとこと<textarea aria-label="編集するひとこと" value={note} maxLength={4000} rows={3} disabled={busy} onChange={e=>setNote(e.target.value)}/></label>
    <div className="editor-tags-row">
-    <details className="editor-tags"><summary>タグ・数量を編集{tags.length?`（${tags.length}）`:''}</summary><TagPicker catalog={catalog} usage={usage} chosen={tags} quantities={quantities} onChosen={setTags} onQuantities={setQuantities} disabled={busy}/></details>
+    <details className="editor-tags"><summary>タグ・数量を編集{tags.length?`（${tags.length}）`:''}</summary><TagPicker catalog={catalog} usage={usage} chosen={tags} quantities={quantities} onChosen={setTags} onQuantities={setQuantities} disabled={busy} onSaveCatalog={onSaveCatalog}/></details>
     <div className="editor-rating-meter" ref={ratingRoot} onKeyDown={ratingKeys}>
      <button type="button" ref={ratingTrigger} className="dial-button" disabled={busy} aria-label={`体調を選択：${ratingLabels[rating-1]}`} aria-expanded={ratingOpen} aria-controls="editor-rating-menu" onClick={()=>setRatingOpen(!ratingOpen)}><Gauge value={animatedRating} color={gaugeColor}/></button>
      {ratingOpen&&<div id="editor-rating-menu" className="editor-rating-menu" role="group" aria-label="体調の選択">

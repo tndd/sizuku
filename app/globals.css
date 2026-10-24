@@ -252,6 +252,13 @@
 .tag-edit{scroll-margin:24px}
 @media(max-width:480px){.manager-actions .manager-add{flex:1 1 140px}}
 
+/* In-picker tag creation: a compact header row at the top of the picker. */
+.tag-picker-header{display:flex;justify-content:flex-end;margin-bottom:10px}
+.tag-add-button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:500}
+.tag-add-button svg{flex-shrink:0;color:var(--muted)}
+.tag-add-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.tag-add-form{margin-top:0!important;margin-bottom:16px}
+
 /* Calendar tag charts: independent cards and labels above each bar. */
 .calendar-tag-filter{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:13px}.calendar-tag-filter select{min-width:0;max-width:70%}
 .tag-charts{display:grid;gap:16px;margin-top:24px}.tag-charts>.footnote{margin:0}.tag-chart-add{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.tag-chart-add label{display:grid;gap:7px;min-width:0;flex:1;font-size:13px}.tag-chart-add select{min-width:0;width:100%}.tag-chart-add button{display:inline-flex;align-items:center;gap:6px;min-height:42px}
