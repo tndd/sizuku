@@ -37,7 +37,8 @@ test('visual viewport keyboard inset animates the composer and outside tap prese
  await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await page.keyboard.insertText('消えない下書き');
  await page.evaluate(()=>{const viewport=window.visualViewport!;Object.defineProperty(viewport,'height',{configurable:true,value:window.innerHeight-250});viewport.dispatchEvent(new Event('resize'));});
  await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -250)');
- await page.locator('header').click({position:{x:370,y:22}});await expect(input).not.toBeFocused();await expect(input).toHaveValue('消えない下書き');await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(page.locator('.composer')).toHaveCSS('height','44px');
+ // The header floats and lets taps pass through, so an outside tap is a coordinate tap on the page background.
+ await page.mouse.click(370,22);await expect(input).not.toBeFocused();await expect(input).toHaveValue('消えない下書き');await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(page.locator('.composer')).toHaveCSS('height','44px');
  await page.evaluate(()=>{const viewport=window.visualViewport!;Object.defineProperty(viewport,'height',{configurable:true,value:window.innerHeight});viewport.dispatchEvent(new Event('resize'));});
  await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');
 });
@@ -54,7 +55,7 @@ for(const width of [320,390])test(`composer motion, aligned time and pill tags a
  await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'no-preference'});await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),box=page.locator('.composer');
  await expect(box).toHaveCSS('height','44px');await input.fill('一行の記録');await expect(box).toHaveCSS('height','96px');
- await page.locator('header').click({position:{x:width-20,y:22}});await expect(box).toHaveCSS('height','44px');await expect(input).toHaveValue('一行の記録');
+ await page.mouse.click(width-20,22);await expect(box).toHaveCSS('height','44px');await expect(input).toHaveValue('一行の記録');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const entry=page.locator('.journal-entry').first();await expect(entry.locator('.bubble')).toHaveCSS('border-radius','22px');await expect(entry.locator('.bubble')).toHaveCSS('padding','6px 12px');await expect(entry.locator('.tag-label')).toHaveCSS('text-decoration-line','none');
  await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).fill('5');await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','5');
@@ -82,7 +83,7 @@ test('toolbar resize and scrolling do not lift an unfocused composer or dismiss 
  await input.tap();await page.keyboard.insertText('スクロール中の下書き');
  await page.locator('header').dispatchEvent('pointerdown',{pointerType:'touch'});await expect(input).toBeFocused();
  await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');
- await page.locator('header').tap({position:{x:370,y:22}});await expect(input).not.toBeFocused();await expect(input).toHaveValue('スクロール中の下書き');
+ await page.touchscreen.tap(370,22);await expect(input).not.toBeFocused();await expect(input).toHaveValue('スクロール中の下書き');
 });
 
 test('tap reveals editing and closing preserves both record and new draft',async({page})=>{
@@ -107,7 +108,7 @@ test('centered mood slider selects immediately, has a thick track and closes out
  await page.goto('/');await page.getByRole('button',{name:/体調を選択：/}).tap();const popover=page.locator('.dial-popover'),slider=page.getByRole('slider',{name:'体調',exact:true});
  await expect(popover.getByRole('button')).toHaveCount(1);const rect=await popover.boundingBox();expect(Math.abs(rect!.x+rect!.width/2-195)).toBeLessThan(1);await expect(page.locator('.mood-track-visual')).toHaveCSS('height','22px');await expect(page.locator('.mood-thumb')).toHaveCSS('height','22px');
  await slider.tap();await expect(page.getByRole('button',{name:'記録を送信',exact:true})).toBeEnabled();const first=await page.locator('.mood-heading strong').evaluate(el=>getComputedStyle(el).color);await slider.fill('5');await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','5');const next=await page.locator('.mood-heading strong').evaluate(el=>getComputedStyle(el).color);expect(next).not.toBe(first);await page.screenshot({path:'test-results/mobile-centered-slider.png'});
- await page.getByRole('textbox',{name:'記録するひとこと'}).tap();await expect(popover).toHaveCount(0);await page.getByRole('button',{name:/体調を選択：/}).tap();await page.locator('header').tap({position:{x:370,y:22}});await expect(popover).toHaveCount(0);
+ await page.getByRole('textbox',{name:'記録するひとこと'}).tap();await expect(popover).toHaveCount(0);await page.getByRole('button',{name:/体調を選択：/}).tap();await page.touchscreen.tap(370,22);await expect(popover).toHaveCount(0);
 });
 
 async function openEntryEditor(entry:import('@playwright/test').Locator){

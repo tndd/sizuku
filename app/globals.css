@@ -39,6 +39,17 @@
 .app header{height:44px;padding:4px 12px;gap:10px}
 .app header h1{font-size:16px;font-weight:500}
 .app header .icon{width:36px;height:36px}
+/* Floating chrome: the header band itself is gone. The header overlays the
+   screen, transparent and click-through except for its own controls, and
+   the controls wear the composer's surface white so they read as floating
+   buttons. The app keeps a clear zone at the top so first content never
+   hides under the buttons; scrolled content passes beneath them. */
+.app{padding-top:44px}
+.app header{position:fixed;top:0;left:50%;transform:translateX(-50%);width:min(760px,100%);background:transparent;pointer-events:none}
+.app header .icon{width:36px;height:36px;background:var(--surface);border:1px solid var(--border);box-shadow:0 3px 12px #0002;pointer-events:auto}
+.app header .icon:hover{background:var(--soft)}
+.app header h1{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:5px 13px;box-shadow:0 3px 12px #0002}
+.app header .view-menu-wrap{pointer-events:auto}
 .app .hamburger,.app .hamburger:after{width:19px;border-width:1.5px}
 .app .hamburger{height:14px}
 .chat{padding-bottom:calc(160px + var(--journal-keyboard-offset,0px))}
@@ -182,6 +193,11 @@
 .sidebar-day .sidebar-date{color:color-mix(in srgb,var(--day-rating,var(--muted)) 55%,var(--ink));min-width:32px;flex:none;font-size:12px;font-variant-numeric:tabular-nums}
 .sidebar-day strong{flex:1;font-size:12px}
 .sidebar nav .sidebar-settings{position:static;width:40px;height:40px;padding:0;display:grid;place-items:center;border:1px solid var(--border);border-radius:50%;background:var(--surface);box-shadow:0 3px 12px #0002}
+/* The settings gear floats over the sidebar's bottom-right corner instead
+   of reserving a footer band of its own; the records list keeps enough
+   bottom room that its last rows can scroll clear of the floating button. */
+.sidebar-footer{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom));padding:0;border-top:0;background:transparent}
+.sidebar-records{padding-bottom:64px}
 .search-result{padding:20px 0 22px}
 .search-open{display:block;text-align:left;background:none;font-size:14px}
 .search-result-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}

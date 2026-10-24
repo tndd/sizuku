@@ -62,7 +62,8 @@ test('keyboard follows delayed Android viewport changes, reopens, and does not m
  await page.goto('/');await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content',/interactive-widget=resizes-content/);const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await input.fill('Androidの下書き');
  // Some Android versions report viewport geometry after the resize event, not in the same frame.
  await page.evaluate(()=>{visualViewport!.dispatchEvent(new Event('resize'));setTimeout(()=>{Object.defineProperties(visualViewport!,{height:{configurable:true,value:innerHeight-270},scale:{configurable:true,value:1.00001}});},80);});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -270)');
- await page.locator('header').tap({position:{x:370,y:22}});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await input.tap();await expect(input).toBeFocused();await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -270)');
+ // The header floats and lets taps pass through, so an outside tap is a coordinate tap on the page background.
+ await page.touchscreen.tap(370,22);await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await input.tap();await expect(input).toBeFocused();await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, -270)');
  await page.evaluate(()=>{Object.defineProperty(visualViewport!,'scale',{configurable:true,value:1.5});visualViewport!.dispatchEvent(new Event('resize'));});await expect(page.locator('.composer-wrap')).toHaveCSS('transform','matrix(1, 0, 0, 1, -195, 0)');await expect(input).toHaveValue('Androidの下書き');
 });
 
