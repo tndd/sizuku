@@ -72,7 +72,7 @@ test('tapping the collapsed input accepts typing and persists a record',async({p
  await expect(input).toHaveValue('タップから入力');await expect(page.locator('.composer')).toHaveCSS('height','96px');
  // Safari can report the composition-confirming Enter with isComposing=false and keyCode=229.
  await input.dispatchEvent('keydown',{key:'Enter',keyCode:229,isComposing:false});await expect(input).toHaveValue('タップから入力');await expect(page.locator('.journal-entry')).toHaveCount(0);
- await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).tap();await expect(page.locator('.bubble')).toContainText('タップから入力');
+ await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).tap();await expect(page.locator('.bubble')).toContainText('タップから入力');await expect(page.locator('.journal-entry').last()).toContainText('タップから入力');
  await page.reload();await expect(page.locator('.bubble')).toContainText('タップから入力');
 });
 

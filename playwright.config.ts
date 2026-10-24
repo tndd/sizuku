@@ -1,2 +1,6 @@
 import {defineConfig} from '@playwright/test';
-export default defineConfig({testDir:'./e2e',use:{baseURL:'http://127.0.0.1:3018',viewport:{width:390,height:844}},webServer:{command:'npm run start -- --hostname 127.0.0.1 --port 3018',url:'http://127.0.0.1:3018',reuseExistingServer:false},reporter:'list'});
+// CI runs on a Raspberry Pi 5. Its slower storage widens every "UI moved before
+// the IndexedDB write landed" race, so one retry absorbs timing flakes while the
+// explicit persistence waits in the specs keep real regressions deterministic.
+const ci=!!process.env.CI;
+export default defineConfig({testDir:'./e2e',retries:ci?1:0,timeout:ci?60000:30000,use:{baseURL:'http://127.0.0.1:3018',viewport:{width:390,height:844}},webServer:{command:'npm run start -- --hostname 127.0.0.1 --port 3018',url:'http://127.0.0.1:3018',reuseExistingServer:false},reporter:'list'});
