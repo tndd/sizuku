@@ -3,6 +3,7 @@ import {useMemo,useState} from 'react';
 import type {Archive} from '../lib/model';
 import {analyzeTagAssociations} from '../lib/statistics/association';
 import {describeRecords, type RatingSummary} from '../lib/statistics/descriptive';
+import {formatTagChartValue} from '../lib/tag-charts';
 const reasons:Record<string,string>={
  calendar_span_too_large:'記録期間が長すぎます。日付を確認してください',no_records:'記録がありません',no_tag_records:'このタグの記録がありません',
  state_responsive_requires_pre_event_and_confirmed_comparator:'状態を受けて使うタグは、使用前の状態と比較条件を確認できるまで評価しません',
@@ -33,7 +34,7 @@ export default function Statistics({archive,demo}:{archive:Archive;demo:boolean}
  <h3>タグ別の記録・参考値</h3>
  <p className="footnote">少数の記録も表示しますが、信頼性や効果の証明ではありません。タグあり／なしは投稿にタグを付けたかどうかで、行動の有無を確認したものではありません。平均評価は5段階を数値として要約した参考値です。</p>
  {description.tags.length===0&&<p>比較するタグがありません。記録はそのまま保存されています。</p>}
- {description.tags.map(row=><details className="association-row" key={row.tag} data-descriptive-tag={row.tag}><summary><span>{row.tag}</span><span>{row.present.count}件・{row.recordedDays}日 / 数量合計 {row.quantity.toLocaleString('ja-JP',{maximumSignificantDigits:15})}{archive.catalog?.tags.find(t=>t.name===row.tag)?.unit||'（単位なし）'}</span></summary>
+ {description.tags.map(row=><details className="association-row" key={row.tag} data-descriptive-tag={row.tag}><summary><span>{row.tag}</span><span>{row.present.count}件・{row.recordedDays}日 / 数量合計 {formatTagChartValue(row.quantity)}{archive.catalog?.tags.find(t=>t.name===row.tag)?.unit||'（単位なし）'}</span></summary>
  <p>タグあり：{ratingText(row.present)}</p><p>タグなし：{ratingText(row.absent)}</p>
  <p>タグありの評価分布：{row.present.bins.map((n,i)=>`${i+1}：${n}件`).join(' / ')}</p>
  {(!row.present.count||!row.absent.count)&&<p>片側の記録がないため比較できません。存在する側の記録だけを表示しています。</p>}
