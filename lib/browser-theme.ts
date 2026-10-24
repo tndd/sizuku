@@ -23,6 +23,6 @@ export const themeBootstrap = `(function(){
  if(!meta){meta=document.createElement('meta');meta.name='theme-color';document.head.appendChild(meta);}
  meta.setAttribute('content',dark?'${themeBackground.dark}':'${themeBackground.light}');
  var tagStyle='pill';
- try { if(localStorage.getItem('sizuku-tag-style')==='underline') tagStyle='underline'; } catch(e) {}
+ try { var savedTagStyle=localStorage.getItem('sizuku-tag-style'); if(savedTagStyle==='underline'||savedTagStyle==='dot') tagStyle=savedTagStyle; } catch(e) {}
  document.documentElement.dataset.tagStyle=tagStyle;
 })();`;
