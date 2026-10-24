@@ -8,20 +8,24 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+# Every job runs on the self-hosted Pi directly. GitHub-hosted minutes are
+# blocked by billing on this account, and the old runner-choice.yml selector
+# only echoed a constant in "pi" mode while occupying the single runner for
+# ~15s before the real job could start. One job per event keeps the queue
+# short; the browser suite runs on pull_request only, because a merge to main
+# carries the tree the PR already verified (main still gets install, unit
+# tests, typecheck and build here).
 jobs:
-  choose-runner:
-    uses: ./.github/workflows/runner-choice.yml
-    secrets: inherit
-
   verify:
-    needs: choose-runner
-    runs-on: ${{ fromJSON(needs.choose-runner.outputs.runner) }}
+    runs-on: [self-hosted, linux, ARM64, raspi5]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          # No `cache: npm`: the Actions cache service cost ~50s per job, while
+          # npm's own cache lives in the runner's home and survives between jobs.
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
@@ -34,7 +38,12 @@ jobs:
           else
             npx playwright install chromium
           fi
-      - run: npm run test:e2e
+      - name: Run browser suite (pull requests)
+        if: github.event_name == 'pull_request'
+        run: npm run test:e2e
+      - name: Note skipped browser suite
+        if: github.event_name != 'pull_request'
+        run: echo "Browser suite runs on pull requests only; this push verified the merged tree's install, unit tests, typecheck and build."
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -189,7 +189,7 @@ test('suggestion count includes the tag unit and is stored with the tag',async({
  await page.goto('/');await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'タグ',exact:true}).click();await page.getByRole('button',{name:'タグを追加',exact:true}).click();
  const form=page.getByRole('form',{name:'タグの編集'});await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('Coffee');await form.getByRole('textbox',{name:'タグの単位',exact:true}).fill('杯');await form.getByRole('button',{name:'タグを保存'}).click();await expect(form).toHaveCount(0);await page.reload();
  const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.fill('ＣＯＦ');await page.getByRole('button',{name:'Coffeeの候補数量を1増やす',exact:true}).click();await expect(page.getByLabel('Coffeeの候補数量',{exact:true})).toHaveText('2杯');await expect(input).toHaveValue('ＣＯＦ');
- await page.getByRole('button',{name:'Coffeeを追加',exact:true}).click();await expect(input).toHaveValue('');await expect(page.locator('.chosen-tags')).toContainText('×2杯');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await page.reload();await expect(page.locator('.journal-entry .tag-mark')).toContainText('×2杯');
+ await page.getByRole('button',{name:'Coffeeを追加',exact:true}).click();await expect(input).toHaveValue('');await expect(page.locator('.chosen-tags')).toContainText('×2杯');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry .tag-mark')).toContainText('×2杯');await page.reload();await expect(page.locator('.journal-entry .tag-mark')).toContainText('×2杯');
 });
 
 test('long suggestion labels and units wrap without clipping quantity controls at 320px',async({page})=>{
