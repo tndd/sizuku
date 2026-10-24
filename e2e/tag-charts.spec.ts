@@ -88,3 +88,10 @@ test('fourteen extreme small values remain nonzero and show no numeric labels',a
  await expect(page.locator('.tag-counts .daily-column').first()).toHaveAttribute('aria-label',/: 0$/);
  await page.screenshot({path:'test-results/compact-tag-charts-extreme.png',fullPage:true});
 });
+test('chart add row gives the tag select the larger share and one shared height',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();await calendar(page);
+ const boxes=await page.locator('.tag-chart-add').evaluate(el=>{const select=el.querySelector('select')!.getBoundingClientRect(),button=el.querySelector('button')!.getBoundingClientRect();return {selectWidth:select.width,buttonWidth:button.width,selectHeight:select.height,buttonHeight:button.height,selectTop:select.top,buttonTop:button.top};});
+ expect(boxes.selectWidth).toBeGreaterThan(boxes.buttonWidth);
+ expect(Math.abs(boxes.selectHeight-boxes.buttonHeight)).toBeLessThanOrEqual(1);
+ expect(Math.abs(boxes.selectTop-boxes.buttonTop)).toBeLessThanOrEqual(1);
+});
