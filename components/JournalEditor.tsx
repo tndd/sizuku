@@ -46,8 +46,8 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
   <p className="muted">{new Intl.DateTimeFormat('ja',{timeZone:'Asia/Tokyo',dateStyle:'medium',timeStyle:'short'}).format(new Date(record.at))}</p>
   <form onSubmit={e=>{e.preventDefault();void save();}}>
    <label className="editor-note">ひとこと<textarea aria-label="編集するひとこと" value={note} maxLength={4000} rows={3} disabled={busy} onChange={e=>setNote(e.target.value)}/></label>
-   <div className="editor-rating">体調
-    <span className="editor-rating-value" aria-live="polite"><span className="editor-rating-dot" aria-hidden="true" style={{backgroundColor:colors[rating-1]}}/>{ratingLabels[rating-1]}</span>
+   <div className="editor-tags-row">
+    <details className="editor-tags"><summary>タグ・数量を編集{tags.length?`（${tags.length}）`:''}</summary><TagPicker catalog={catalog} usage={usage} chosen={tags} quantities={quantities} onChosen={setTags} onQuantities={setQuantities} disabled={busy}/></details>
     <div className="editor-rating-meter" ref={ratingRoot} onKeyDown={ratingKeys}>
      <button type="button" ref={ratingTrigger} className="dial-button" disabled={busy} aria-label={`体調を選択：${ratingLabels[rating-1]}`} aria-expanded={ratingOpen} aria-controls="editor-rating-menu" onClick={()=>setRatingOpen(!ratingOpen)}><Gauge value={animatedRating} color={gaugeColor}/></button>
      {ratingOpen&&<div id="editor-rating-menu" className="editor-rating-menu" role="group" aria-label="体調の選択">
@@ -55,7 +55,6 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
      </div>}
     </div>
    </div>
-   <details className="editor-tags"><summary>タグ・数量を編集{tags.length?`（${tags.length}）`:''}</summary><TagPicker catalog={catalog} usage={usage} chosen={tags} quantities={quantities} onChosen={setTags} onQuantities={setQuantities} disabled={busy}/></details>
    {error&&<p role="alert" className="error">{error}</p>}
    <div className="editor-actions"><button type="button" className="editor-delete" disabled={busy} onClick={()=>void remove()}>{busy&&action==='delete'?'削除中…':'この記録を削除'}</button><button type="submit" className="pill" disabled={busy}>{busy&&action==='save'?'保存中…':'変更を保存'}</button></div>
   </form>

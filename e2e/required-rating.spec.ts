@@ -15,9 +15,9 @@ test('体調を操作しなくても通常投稿と体調だけの投稿はふ�
  await openEntryEditor(entry);
  const dialog=page.getByRole('dialog',{name:'記録を編集'}),meter=dialog.getByRole('button',{name:/体調を選択：/});
  await expect(dialog.locator('input[type=range]')).toHaveCount(0);
- await expect(meter).toHaveAttribute('aria-label','体調を選択：ふつう');await expect(dialog.locator('.editor-rating-value')).toContainText('ふつう');
+ await expect(meter).toHaveAttribute('aria-label','体調を選択：ふつう');await expect.poll(()=>dialog.locator('.mood-gauge').getAttribute('data-value')).toBe('3');
  await meter.tap();const menu=dialog.getByRole('group',{name:'体調の選択'});await expect(menu.getByRole('button',{name:'ふつう',exact:true})).toHaveAttribute('aria-pressed','true');
- await menu.getByRole('button',{name:'最悪',exact:true}).tap();await expect(dialog.locator('.editor-rating-value')).toContainText('最悪');await expect(meter).toHaveAttribute('aria-label','体調を選択：最悪');
+ await menu.getByRole('button',{name:'最悪',exact:true}).tap();await expect(meter).toHaveAttribute('aria-label','体調を選択：最悪');await expect.poll(()=>dialog.locator('.mood-gauge').getAttribute('data-value')).toBe('1');
  await page.getByRole('button',{name:'変更を保存',exact:true}).tap();
  await expect(page.getByRole('dialog',{name:'記録を編集'})).toHaveCount(0);
  await expect(entry.locator('.sr-only')).toHaveText('最悪');
