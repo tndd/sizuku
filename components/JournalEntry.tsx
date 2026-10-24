@@ -12,6 +12,7 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
  const [position,setPosition]=useState({left:0,top:0});
  const [editVisible,setEditVisible]=useState(false);
  const editButton=useRef<HTMLButtonElement>(null),hideTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const revealedScrollY=useRef(0);
  const gesture=useRef<{x:number;y:number;at:number}|null>(null);
  const clearHide=()=>{if(hideTimer.current!==null)clearTimeout(hideTimer.current);hideTimer.current=null;};
  const hide=()=>{clearHide();setEditVisible(false);if(document.activeElement===editButton.current)editButton.current?.blur();};
@@ -19,18 +20,29 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
   const rect=anchor.current?.getBoundingClientRect();if(!rect)return;
   const viewport=window.visualViewport,left=viewport?.offsetLeft??0,top=viewport?.offsetTop??0,width=viewport?.width??innerWidth,height=viewport?.height??innerHeight;
   const minTop=top+52,maxTop=Math.max(minTop,top+height-52);
+  revealedScrollY.current=window.scrollY;
   setPosition({left:Math.max(left+8,Math.min(rect.right-44,left+width-52)),top:Math.max(minTop,Math.min(rect.top-48>=minTop?rect.top-48:rect.bottom+4,maxTop))});
   window.dispatchEvent(new CustomEvent('sizuku:entry-edit-reveal',{detail:menuId}));
   clearHide();setEditVisible(true);if(!keepFocused)hideTimer.current=setTimeout(()=>{hideTimer.current=null;if(document.activeElement!==editButton.current)setEditVisible(false);},1000);
  };
+ // While the button is already revealed, focus must not recompute its
+ // position: moving it between pointerdown and click drops the click onto
+ // whatever is behind it. Focus only positions a button that is still
+ // hidden (keyboard navigation reaching it directly).
+ const focusReveal=()=>{if(editVisible){clearHide();return;}reveal(true);};
  useEffect(()=>{const peer=(event:Event)=>{if((event as CustomEvent<string>).detail!==menuId)hide();};window.addEventListener('sizuku:entry-edit-reveal',peer);return()=>window.removeEventListener('sizuku:entry-edit-reveal',peer);},[menuId]);
  useEffect(()=>{
   if(!editVisible)return;
   const outside=(event:PointerEvent)=>{if(!anchor.current?.contains(event.target as Node)&&!editButton.current?.contains(event.target as Node))hide();};
   const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')hide();};
+  // Dismiss on scroll only once the page has actually moved away from the
+  // reveal point: the tap that reveals the button (and the layout settling
+  // right after a submit) fires small anchoring scrolls of its own, and
+  // hiding on those makes the button impossible to click.
+  const scrolledAway=()=>{if(Math.abs(window.scrollY-revealedScrollY.current)>24)hide();};
   document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape);
-  window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);window.visualViewport?.addEventListener('resize',hide);window.visualViewport?.addEventListener('scroll',hide);
-  return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape);window.removeEventListener('scroll',hide,true);window.removeEventListener('resize',hide);window.visualViewport?.removeEventListener('resize',hide);window.visualViewport?.removeEventListener('scroll',hide);};
+  window.addEventListener('scroll',scrolledAway,true);window.addEventListener('resize',hide);window.visualViewport?.addEventListener('resize',hide);window.visualViewport?.addEventListener('scroll',hide);
+  return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape);window.removeEventListener('scroll',scrolledAway,true);window.removeEventListener('resize',hide);window.visualViewport?.removeEventListener('resize',hide);window.visualViewport?.removeEventListener('scroll',hide);};
  },[editVisible]);
  useEffect(()=>()=>{if(hideTimer.current!==null)clearTimeout(hideTimer.current);gesture.current=null;},[]);
  const tapHandlers={
@@ -40,7 +52,7 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
   onPointerLeave:()=>{gesture.current=null;},
   onPointerUp:(e:React.PointerEvent<HTMLElement>)=>{const tap=gesture.current;gesture.current=null;if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8&&Date.now()-tap.at<500&&!window.getSelection()?.toString())reveal();},
  };
- const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" style={position} onFocus={()=>reveal(true)} onBlur={hide} onPointerDown={clearHide} onClick={()=>{hide();onEdit();}}><Pencil size={14} aria-hidden="true"/></button>:null;
+ const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" style={position} onFocus={focusReveal} onBlur={hide} onPointerDown={clearHide} onClick={()=>{hide();onEdit();}}><Pencil size={14} aria-hidden="true"/></button>:null;
  return <article className="journal-entry" data-record-id={r.id}>
   <div className={`entry-main ${onEdit?'is-editable':''}`}>
    <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
