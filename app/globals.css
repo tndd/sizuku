@@ -293,10 +293,13 @@ main.journal-main{padding-bottom:0}
 .journal-editor .tag-mark,.tag-manager .tag-mark,.tag-browser .tag-mark,.quantity-row>.tag-mark,.search-filter .tag-mark,.tag-suggestions .tag-mark{border-radius:999px}
 .journal-editor .tag-options>button{min-height:44px}
 .search-filter>button,.tag-suggestions>button{border-radius:999px}
-.journal-editor .editor-rating{display:flex;flex-direction:column;gap:8px}
+.journal-editor .editor-rating{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .editor-rating-value{display:inline-flex;align-items:center;gap:8px;font-size:14px}
 .editor-rating-dot{width:12px;height:12px;flex:none;border-radius:50%;box-shadow:0 0 0 1px var(--border)}
-.editor-rating input[type=range]{width:100%;min-height:44px;margin:0;cursor:pointer}
+.editor-rating-meter{position:relative}
+.editor-rating-menu{position:absolute;top:calc(100% + 8px);left:0;width:210px;max-width:calc(100vw - 60px);padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:5}
+.editor-rating-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-size:14px}
+.editor-rating-menu button:hover,.editor-rating-menu button[aria-pressed=true]{background:var(--soft)}
 /* Search-result badges were plain (not underlined), so add a pill outline in their existing text color. */
 .search-result-tags .tag-mark{border:1px solid currentColor;border-radius:999px;padding:3px 9px}
 .tag-suggestions .tag-mark{border:1px solid currentColor;padding:3px 9px}
@@ -329,19 +332,6 @@ main.journal-main{padding-bottom:0}
 html[data-theme=dark] .journal-editor .editor-close{border-color:var(--border);color:var(--ink)}
 .editor-actions .editor-delete{margin-right:auto;min-height:44px;padding:8px 14px;color:#b34040;border:1px solid currentColor;border-radius:999px}
 html[data-theme=dark] .editor-actions .editor-delete{color:#ff9292}
-
-/* Solid editor accent, not the composer's multicolor gradient. Explicit paint geometry. */
-.editor-native-slider{position:relative;display:block;width:100%;height:44px}
-.editor-native-slider input[type=range]{position:absolute;inset:0;width:100%;height:44px;padding:0}
-.editor-native-slider .editor-range-visual{position:absolute;left:0;right:0;top:11px;height:22px;pointer-events:none;border-radius:11px;background:color-mix(in srgb,var(--ink) 20%,var(--surface));overflow:visible}
-.editor-range-fill{position:absolute;left:0;top:0;height:22px;border-radius:11px}
-.editor-range-thumb{position:absolute;top:0;width:22px;height:22px;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)}
-.editor-native-slider .editor-range-input{opacity:0;appearance:none;-webkit-appearance:none}
-.editor-range-input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:22px;height:22px}
-.editor-range-input::-moz-range-thumb{width:22px;height:22px;border:0}
-.editor-native-slider:focus-within{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
-.editor-native-slider:has(input:disabled){opacity:.5}
-@media(forced-colors:active){.editor-native-slider .editor-range-input{opacity:1;appearance:auto;-webkit-appearance:auto}.editor-range-visual{visibility:hidden}.editor-range-input::-webkit-slider-thumb{appearance:auto;-webkit-appearance:auto;background:Highlight}.editor-range-input::-moz-range-thumb{background:Highlight}}
 
 /* Compact fourteen-day tag charts. Preferences affect presentation only. */
 .tag-charts{row-gap:0}.tag-chart-add,.tag-charts-period{margin-bottom:10px}

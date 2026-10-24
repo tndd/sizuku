@@ -3,12 +3,32 @@ import {useEffect,useRef,useState} from 'react';
 import {ratingLabels,recordRating,type RecordItem} from '../lib/model';
 import type {Catalog} from '../lib/tags';
 import {TagPicker} from './TagControls';
-import EditorRatingSlider from './EditorRatingSlider';
+import {Gauge,useAnimatedRating,blend} from './JournalComposer';
 
 export default function JournalEditor({record,catalog,usage,colors,onSave,onDelete,onClose}:{record:RecordItem;catalog:Catalog;usage:Record<string,number>;colors:string[];onSave:(record:RecordItem)=>Promise<void>;onDelete:()=>Promise<void>;onClose:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),saving=useRef(false);
  const [note,setNote]=useState(record.note),[rating,setRating]=useState(recordRating(record)),[tags,setTags]=useState(record.tags),[quantities,setQuantities]=useState(record.quantities??{}),[busy,setBusy]=useState(false),[action,setAction]=useState<'save'|'delete'>('save'),[error,setError]=useState('');
+ const [ratingOpen,setRatingOpen]=useState(false);
+ const ratingTrigger=useRef<HTMLButtonElement>(null),ratingRoot=useRef<HTMLDivElement>(null);
+ const animatedRating=useAnimatedRating(rating),gaugeColor=blend(colors,animatedRating);
  useEffect(()=>{const node=dialog.current!;node.showModal();return()=>node.close();},[]);
+ // The meter menu lives inside the dialog (no portal: a native dialog is a
+ // top layer, so a body-level list would end up behind it). It is absolutely
+ // positioned, so closing it on pointerdown cannot shift the layout and
+ // swallow the click that follows, unlike the in-flow chart settings panel.
+ useEffect(()=>{if(!ratingOpen)return;function outside(event:PointerEvent){if(!ratingRoot.current?.contains(event.target as Node))setRatingOpen(false);}document.addEventListener('pointerdown',outside,true);return()=>document.removeEventListener('pointerdown',outside,true);},[ratingOpen]);
+ function closeRating(focus:boolean){setRatingOpen(false);if(focus)ratingTrigger.current?.focus({preventScroll:true});}
+ function chooseRating(next:number){setRating(next);closeRating(true);}
+ function ratingKeys(event:React.KeyboardEvent){
+  if(event.key==='Escape'){if(ratingOpen){event.preventDefault();event.stopPropagation();closeRating(true);}return;}
+  if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+  if(!ratingOpen){setRatingOpen(true);return;}
+  const items=[...(ratingRoot.current?.querySelectorAll<HTMLButtonElement>('.editor-rating-menu button:not(:disabled)')??[])];
+  if(!items.length)return;
+  const index=items.indexOf(document.activeElement as HTMLButtonElement);
+  event.preventDefault();
+  if(index<0)items[rating-1]?.focus();else items[(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
+ }
  async function save(){
   if(saving.current)return;saving.current=true;setAction('save');setBusy(true);setError('');
   try{await onSave({...record,note:note.trim(),rating,ratingExplicit:true,tags,quantities:Object.fromEntries(tags.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))});}
@@ -26,10 +46,15 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
   <p className="muted">{new Intl.DateTimeFormat('ja',{timeZone:'Asia/Tokyo',dateStyle:'medium',timeStyle:'short'}).format(new Date(record.at))}</p>
   <form onSubmit={e=>{e.preventDefault();void save();}}>
    <label className="editor-note">ひとこと<textarea aria-label="編集するひとこと" value={note} maxLength={4000} rows={3} disabled={busy} onChange={e=>setNote(e.target.value)}/></label>
-   <label className="editor-rating" htmlFor="editor-rating-input">体調
+   <div className="editor-rating">体調
     <span className="editor-rating-value" aria-live="polite"><span className="editor-rating-dot" aria-hidden="true" style={{backgroundColor:colors[rating-1]}}/>{ratingLabels[rating-1]}</span>
-    <EditorRatingSlider value={rating} onChange={setRating} colors={colors} disabled={busy}/>
-   </label>
+    <div className="editor-rating-meter" ref={ratingRoot} onKeyDown={ratingKeys}>
+     <button type="button" ref={ratingTrigger} className="dial-button" disabled={busy} aria-label={`体調を選択：${ratingLabels[rating-1]}`} aria-expanded={ratingOpen} aria-controls="editor-rating-menu" onClick={()=>setRatingOpen(!ratingOpen)}><Gauge value={animatedRating} color={gaugeColor}/></button>
+     {ratingOpen&&<div id="editor-rating-menu" className="editor-rating-menu" role="group" aria-label="体調の選択">
+      {ratingLabels.map((label,i)=><button type="button" key={label} aria-pressed={rating===i+1} disabled={busy} onClick={()=>chooseRating(i+1)}><span className="sheet-rating-dot" style={{background:colors[i]}} aria-hidden="true"/>{label}{rating===i+1&&<span className="sheet-rating-check" aria-hidden="true">✓</span>}</button>)}
+     </div>}
+    </div>
+   </div>
    <details className="editor-tags"><summary>タグ・数量を編集{tags.length?`（${tags.length}）`:''}</summary><TagPicker catalog={catalog} usage={usage} chosen={tags} quantities={quantities} onChosen={setTags} onQuantities={setQuantities} disabled={busy}/></details>
    {error&&<p role="alert" className="error">{error}</p>}
    <div className="editor-actions"><button type="button" className="editor-delete" disabled={busy} onClick={()=>void remove()}>{busy&&action==='delete'?'削除中…':'この記録を削除'}</button><button type="submit" className="pill" disabled={busy}>{busy&&action==='save'?'保存中…':'変更を保存'}</button></div>
