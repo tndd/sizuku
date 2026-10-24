@@ -35,7 +35,8 @@ for(const theme of ['light','dark'] as const){
   await slider.press('Escape');await expect(popup).toHaveCount(0);await expect(page.getByRole('button',{name:'体調を選択：最高'})).toBeFocused();
   await page.getByRole('button',{name:'体調を選択：最高'}).click();await expect(popup).toBeVisible();
   await popup.getByRole('button',{name:'体調の選択を閉じる'}).click();await expect(popup).toHaveCount(0);
-  await page.getByRole('button',{name:'体調を選択：最高'}).click();await expect(popup).toBeVisible();await page.locator('header').click();await expect(popup).toHaveCount(0);
+  await page.getByRole('button',{name:'体調を選択：最高'}).click();await expect(popup).toBeVisible();// The header floats and lets taps pass through, so an outside tap is a coordinate tap on the page background.
+  await page.mouse.click(195,22);await expect(popup).toHaveCount(0);
   expect(await input.boundingBox()).toEqual(before);
  });
 }
