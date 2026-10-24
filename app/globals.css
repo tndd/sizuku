@@ -402,9 +402,9 @@ html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--moo
 .sheet-rating-dot{width:12px;height:12px;border-radius:50%;flex:none}
 .sheet-rating-check{margin-left:auto;color:var(--muted)}
 
-/* Journal entry tags: pills instead of underlined text. The group color goes only on the outline and the icon; no fill, label keeps its normal text color. Applies unless the reader chose the underline or dot display (html[data-tag-style=underline] / [data-tag-style=dot]). */
-html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border))!important;border-radius:999px!important;background:transparent!important;padding:3px 9px!important;gap:4px}
-html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
+/* Journal entry tags: pills instead of underlined text. The group color goes only on the outline and the icon; no fill, label keeps its normal text color. Applies unless the reader chose the underline display (html[data-tag-style=underline]); the dot display shares this same pill frame. */
+html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark{border:1px solid color-mix(in srgb,var(--group-tone) 65%,var(--border))!important;border-radius:999px!important;background:transparent!important;padding:3px 9px!important;gap:4px}
+html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
 
 /* Tag display setting (⋮ menu on the journal screen): per-tag accent color.
    Underline display paints the underline with the tag's own color, running
@@ -412,15 +412,16 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .e
    its line across the flex gap, and the quantity's negative margin keeps
    the text spacing unchanged, so the line reads as one). Pill display
    paints the pill's rounded tail cap in the tag's own color. Dot display
-   drops both decorations and puts one dot in the tag's own color at the
-   end of the mark instead. */
+   keeps the pill frame but ends the mark with one small dot in the tag's
+   own color instead of the tail cap. */
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone);padding-right:3px}
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone);text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px}
 html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone);flex:none}
-/* Dot display: no pill frame and no underline; the tag's own color appears
-   only as one small dot at the end of the mark (after the name and the
-   quantity). The mark itself keeps the plain base look above. */
-html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
+/* Dot display: the pill frame above still applies (shared with the pill
+   display), but the tail cap is swapped for one small dot in the tag's own
+   color at the end of the mark (after the name and the quantity). The dot
+   keeps its natural size inside the frame: the mark's align-items:center
+   centers it vertically instead of stretching it like the cap. */
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--tag-tone);flex:none}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
