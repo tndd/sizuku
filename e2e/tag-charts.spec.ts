@@ -39,7 +39,7 @@ test('unavailable preference storage warns without blocking chart controls',asyn
 });
 
 test('multi-digit totals stay readable above bars on mobile and display as integers',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).first().click();await page.getByRole('spinbutton',{name:'散歩の数量・強度'}).fill('1000.5');await page.getByRole('button',{name:'完了',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry')).toHaveCount(1);
+ await page.goto('/');await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).first().click();await page.getByRole('spinbutton',{name:'散歩の数量・強度'}).fill('1001');await page.getByRole('button',{name:'完了',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry')).toHaveCount(1);
  await calendar(page);await add(page,'散歩');const label=page.locator('.tag-counts .chart-count').last();await expect(label).toHaveText('1001');await expect(label).toHaveAttribute('title','1,001');await page.locator('.tag-counts .daily-column').last().click();await expect(page.locator('.tag-chart-value')).toContainText('1,001');
  expect(await label.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);

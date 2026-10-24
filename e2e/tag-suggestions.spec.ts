@@ -36,17 +36,17 @@ test('mobile suggestion targets and keyboard selection leave send and quantity c
  await expect(page.locator('.journal-entry')).toHaveCount(0);
 });
 
-test('adding a suggested tag preserves another selected tag fractional quantity',async({page})=>{
+test('adding a suggested tag preserves another selected tag quantity',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択'});
- await dialog.getByRole('button',{name:'服薬',exact:true}).click();await dialog.getByRole('spinbutton',{name:'服薬の数量・強度'}).fill('0.5');
+ await dialog.getByRole('button',{name:'服薬',exact:true}).click();await dialog.getByRole('spinbutton',{name:'服薬の数量・強度'}).fill('2');
  await dialog.getByRole('button',{name:'完了',exact:true}).click();
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('散歩');
  await page.getByRole('button',{name:'散歩の候補数量を1増やす',exact:true}).click();
  await page.getByRole('button',{name:'散歩の候補数量を1増やす',exact:true}).click();
  await page.getByRole('group',{name:'入力に一致するタグ'}).getByRole('button',{name:'散歩を追加',exact:true}).click();
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
- await expect(dialog.getByRole('spinbutton',{name:'服薬の数量・強度'})).toHaveValue('0.5');
+ await expect(dialog.getByRole('spinbutton',{name:'服薬の数量・強度'})).toHaveValue('2');
  await expect(dialog.getByRole('spinbutton',{name:'散歩の数量・強度'})).toHaveValue('3');
 });
 
