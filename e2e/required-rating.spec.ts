@@ -9,7 +9,7 @@ test('体調を操作しなくても通常投稿と体調だけの投稿はふ�
  const entry=page.locator('.journal-entry').first();
  await expect(entry.locator('.sr-only')).toHaveText('ふつう');
  await expect(entry.locator('.timeline-dot')).toHaveCSS('background-color','rgb(192, 192, 192)');
- await expect(entry.locator('.bubble')).toHaveCSS('background-color','rgb(238, 238, 238)');
+ await expect(entry.locator('.bubble')).toHaveCSS('background-color','rgb(220, 220, 220)');
  await page.reload();
  await expect(entry.locator('.sr-only')).toHaveText('ふつう');
  await openEntryEditor(entry);
