@@ -60,18 +60,10 @@ export function tagAppearance(catalog: Catalog | undefined, tag: string) {
     const group = catalog?.tags.find(t => t.name === tag)?.group ?? UNGROUPED;
     return { group, ...groupAppearance(catalog, group) };
 }
-// Per-tag accent, independent of the group color: a deterministic hash of the
-// tag name picks from a fixed palette, so the same tag always gets the same
-// color in every display mode and on every device. Display only; never stored.
-export const TAG_ACCENT_COLORS = [
-    '#d6455b', '#e07b39', '#c29200', '#5f9e4d', '#2f9e77',
-    '#2e86ab', '#5b6fd6', '#8b5fbf', '#c7509b', '#8a6d3b',
-] as const;
-export function tagAccentColor(name: string): string {
-    let hash = 0;
-    for (const character of name) hash = (Math.imul(hash, 31) + character.codePointAt(0)!) >>> 0;
-    return TAG_ACCENT_COLORS[hash % TAG_ACCENT_COLORS.length];
-}
+// Per-tag accent colors are not defined here: record tag accents share the
+// calendar tag charts' automatic name-based color, whose single source of
+// truth is tagChartColorForTag in lib/tag-charts.ts (TAG_CHART_COLORS plus
+// the tag-name hash), so a tag always carries the same color in both places.
 export function saveGroupAppearance(c: Catalog, oldName: string, name: string, appearance: GroupAppearance): Catalog {
     if (oldName === UNGROUPED) return c;
     const groupStyles = Object.fromEntries(Object.entries(c.groupStyles ?? {}).filter(([key]) => key !== oldName));
