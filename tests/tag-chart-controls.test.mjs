@@ -16,6 +16,8 @@ test('actual chart markup keeps add selection but removes each card selector and
  assert.match(html,/aria-label="散歩のグラフを編集"[^>]*aria-expanded="false"/);assert.match(html,/aria-label="睡眠のグラフを編集"/);
  assert.doesNotMatch(html,/のグラフを上へ|のグラフを下へ|のグラフを削除/);
  assert.doesNotMatch(html,/metric-options|の集計方法/);
+ assert.match(html,/--tag-chart-color:#b59c6b/);assert.match(html,/--tag-chart-color:#8da7cb/);assert.match(html,/class="tag-chart-color-dot"/);
+ assert.doesNotMatch(html,/--tag-chart-height|のグラフの色|のグラフの高さ/);
 });
 test('zero cards retain add UI and loading state disables every reorder control',()=>{
  const empty=render([]);assert.doesNotMatch(empty,/<article/);assert.match(empty,/タグ別グラフはありません/);assert.match(empty,/aria-label="グラフに追加するタグ"/);
@@ -32,7 +34,7 @@ test('actual component always renders quantity even with legacy count props; omi
  };
  const props={charts:[{tag:'散歩',metric:'entries'}],ready:true,onChange:()=>{},error:'',tags:['散歩'],catalog:{tags:[{name:'散歩',unit:'km'}]},days:Object.keys(rows),rowsFor:day=>rows[day]};
  const html=renderToStaticMarkup(React.createElement(module.exports.default,props));
- assert.match(html,/2026-10-19: 1km/);assert.match(html,/2026-10-20: 7km/);assert.match(html,/2026-10-21: 0.5km/);assert.match(html,/2026-10-22: 記録なし/);
+ assert.match(html,/2026-10-19: 1km/);assert.match(html,/2026-10-20: 7km/);assert.match(html,/2026-10-21: 1km/);assert.match(html,/2026-10-22: 記録なし/);
  assert.doesNotMatch(html,/class="chart-count"[^>]*>0\.5</);assert.doesNotMatch(html,/title="0\.5km"/);assert.doesNotMatch(html,/class="chart-count"[^>]*>1</);
  assert.doesNotMatch(html,/class="tag-chart-unit"/);assert.match(html,/title="7km"/);assert.match(html,/数量合計/);assert.doesNotMatch(html,/metric-options|記録回数|の集計方法/);
 });

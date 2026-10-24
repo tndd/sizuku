@@ -11,7 +11,7 @@ function harness(file,props){
  const slots=[],effects=[];let cursor=0,mounted=false,tree;
  const hooks={...React,useId:()=>`test-${cursor++}`,useRef:value=>{const i=cursor++;return slots[i]??(slots[i]={current:value});},useState:value=>{const i=cursor++;if(!(i in slots))slots[i]=value;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next;}];},useEffect:fn=>{cursor++;if(!mounted)effects.push(fn);}};
  const module={exports:{}};const code=ts.transpileModule(readFileSync(new URL(`../components/${file}.tsx`,import.meta.url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- new Function('require','module','exports',code)(name=>name==='react'?hooks:name==='../lib/model'?{ratingLabels,recordRating}:name==='./TagControls'?{TagMark:()=>null,quantityOf:()=>1,TagPicker:()=>null}:name==='./EditorRatingSlider'?{default:()=>null}:require(name),module,module.exports);
+ new Function('require','module','exports',code)(name=>name==='react'?hooks:name==='../lib/model'?{ratingLabels,recordRating}:name==='./TagControls'?{TagMark:()=>null,quantityOf:()=>1,TagPicker:()=>null}:name==='./JournalComposer'?{Gauge:()=>null,useAnimatedRating:value=>value,blend:()=>'#888888'}:require(name),module,module.exports);
  const render=()=>{cursor=0;tree=module.exports.default(props);return tree;};render();
  const cleanup=[];for(const node of nodes(tree))if(node.props?.ref)node.props.ref.current={showModal(){},close(){},blur(){},getBoundingClientRect(){return {left:100,right:374,top:150,bottom:194};}};
  effects.forEach(fn=>cleanup.push(fn()));mounted=true;

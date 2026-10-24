@@ -21,7 +21,7 @@ test('archive excludes archived tags from frequent picker without erasing past q
 test('IndexedDB catalog revision CAS and failed import preserve existing records',async()=>{await addRecord(baseRecord);const initial=await readArchive(),c=catalogFor(initial);await saveCatalog(c);const saved=await readArchive();assert.throws(()=>replaceCatalog(saved,c));await assert.rejects(saveCatalog(c),/更新/);const bad=structuredClone(saved);bad.records[0].quantities.服薬=2;await assert.rejects(importArchive(bad));assert.deepEqual(await readArchive(),saved);});
 
 test('all-tag aggregate counts posts once and sums distinct tag quantities',()=>{const rows=[{tags:['a','a','b'],quantities:{a:.5,b:2}},{tags:['a']},{tags:[]}];assert.equal(tagValue(rows,'','entries'),3);assert.equal(tagValue(rows,'','quantity'),3.5);assert.equal(tagValue([],'' ,'quantity'),0);});
-test('synthetic demo shows groups and fractional and multiple quantities',()=>{assert.ok(demo.catalog);const q=demo.records.flatMap(r=>Object.values(r.quantities??{}));assert.ok(q.includes(.5));assert.ok(q.includes(2));assert.deepEqual(validateArchive(demo),demo);});
+test('synthetic demo shows groups and multiple integer quantities',()=>{assert.ok(demo.catalog);const q=demo.records.flatMap(r=>Object.values(r.quantities??{}));assert.ok(q.length>0);assert.ok(q.every(Number.isInteger));assert.ok(q.includes(2));assert.deepEqual(validateArchive(demo),demo);});
 
 test('group editing persists color and membership without changing record content',async()=>{
  const before=await readArchive(),catalog=catalogFor(before),oldName=catalog.groups.find(g=>g!=='未分類');
