@@ -16,6 +16,8 @@ test('actual chart markup keeps add selection but removes each card selector and
  assert.match(html,/aria-label="散歩のグラフを編集"[^>]*aria-expanded="false"/);assert.match(html,/aria-label="睡眠のグラフを編集"/);
  assert.doesNotMatch(html,/のグラフを上へ|のグラフを下へ|のグラフを削除/);
  assert.doesNotMatch(html,/metric-options|の集計方法/);
+ assert.match(html,/--tag-chart-color:#b59c6b/);assert.match(html,/--tag-chart-color:#8da7cb/);assert.match(html,/class="tag-chart-color-dot"/);
+ assert.doesNotMatch(html,/--tag-chart-height|のグラフの色|のグラフの高さ/);
 });
 test('zero cards retain add UI and loading state disables every reorder control',()=>{
  const empty=render([]);assert.doesNotMatch(empty,/<article/);assert.match(empty,/タグ別グラフはありません/);assert.match(empty,/aria-label="グラフに追加するタグ"/);

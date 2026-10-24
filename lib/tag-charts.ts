@@ -1,7 +1,6 @@
 import {tagValue, type RecordItem} from './model.ts';
 export const TAG_CHART_COLORS = ['#78a99a','#8da7cb','#b49ac3','#d0a174','#b59c6b','#bf8f99'] as const;
-export const TAG_CHART_HEIGHT = {min:48,max:128,default:64} as const;
-export type TagChart = {tag:string; metric:'quantity'; color?:string; height?:number};
+export type TagChart = {tag:string; metric:'quantity'};
 /** The automatic color for a tag name: a deterministic hash pick from
  * TAG_CHART_COLORS. This is the single source of truth for name-based tag
  * colors — calendar tag charts and record tag accents both resolve through
@@ -11,10 +10,8 @@ export function tagChartColorForTag(tag:string):string {
  return TAG_CHART_COLORS[hash%TAG_CHART_COLORS.length];
 }
 export function tagChartColor(chart:TagChart):string {
- if(chart.color && /^#[0-9a-f]{6}$/i.test(chart.color))return chart.color;
  return tagChartColorForTag(chart.tag);
 }
-export function tagChartHeight(chart:TagChart):number {return Number.isInteger(chart.height)&&chart.height!>=TAG_CHART_HEIGHT.min&&chart.height!<=TAG_CHART_HEIGHT.max?chart.height!:TAG_CHART_HEIGHT.default;}
 /** Narrow-column label; exact quantities remain in the accessible day description and tooltip. */
 export function compactTagChartValue(value:number):string {
  if(value===0)return '0';
@@ -33,7 +30,7 @@ export function readTagCharts(raw:string|null):TagChart[] {
   return value.flatMap(item=>{
    if(!item||typeof item.tag!=='string'||!item.tag.trim()||item.tag.length>30||seen.has(item.tag))return [];
    seen.add(item.tag);
-   return [{tag:item.tag,metric:'quantity' as const,...(typeof item.color==='string'&&/^#[0-9a-f]{6}$/i.test(item.color)?{color:item.color}:{}),...(Number.isInteger(item.height)&&item.height>=TAG_CHART_HEIGHT.min&&item.height<=TAG_CHART_HEIGHT.max?{height:item.height}:{})}];
+   return [{tag:item.tag,metric:'quantity' as const}];
   }).slice(0,1000);
  }catch{return [];}
 }
