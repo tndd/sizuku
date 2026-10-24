@@ -29,10 +29,10 @@ test('tag charts use supplied display-day boundaries, including UTC midnight cro
  assert.equal(dateOf(record),'2026-10-21');
 });
 
-test('display keeps tiny positive quantities distinct from zero and ordinary fractions readable',()=>{
- assert.equal(formatTagChartValue(0),'0');assert.equal(formatTagChartValue(1000.5),'1,000.5');
- assert.equal(formatTagChartValue(1e-7),'1E-7');assert.notEqual(formatTagChartValue(1e-300),'0');
- assert.equal(formatTagChartValue(0.1+0.2),'0.3');
+test('displayed values are integers: fractions round and float noise never leaks',()=>{
+ assert.equal(formatTagChartValue(0),'0');assert.equal(formatTagChartValue(1000.5),'1,001');
+ assert.equal(formatTagChartValue(2.5),'3');assert.equal(formatTagChartValue(0.4),'0');
+ assert.equal(formatTagChartValue(0.1+0.2),'0');assert.equal(formatTagChartValue(1e-7),'0');assert.equal(formatTagChartValue(1e-300),'0');
 });
 
 test('reordering keeps card identity and metric, is immutable, and survives preference reload',()=>{
@@ -60,5 +60,5 @@ test('compact presentation preferences preserve legacy cards and ignore stored c
  assert.match(tagChartColor(original[1]),/^#[0-9a-f]{6}$/);assert.equal(tagChartColor(original[1]),tagChartColor(original[1]));
  assert.equal(tagChartColor(original[0]),tagChartColorForTag('散歩'));assert.equal(tagChartColor(original[0]),'#b59c6b');
  assert.deepEqual(renameChartTag(original,'散歩','朝の散歩'),[{tag:'朝の散歩',metric:'quantity'},{tag:'睡眠',metric:'quantity'}]);
- assert.equal(compactTagChartValue(3.5),'3.5');assert.equal(compactTagChartValue(12.5),'12.5');assert.equal(compactTagChartValue(1000.5),'1k');assert.equal(compactTagChartValue(1e-7),'1e-7');assert.notEqual(compactTagChartValue(1e-300),'0');
+ assert.equal(compactTagChartValue(3.5),'4');assert.equal(compactTagChartValue(12.5),'13');assert.equal(compactTagChartValue(1000.5),'1001');assert.equal(compactTagChartValue(10000),'10k');assert.equal(compactTagChartValue(1e-7),'0');assert.equal(compactTagChartValue(1e-300),'0');
 });

@@ -12,14 +12,14 @@ export function tagChartColorForTag(tag:string):string {
 export function tagChartColor(chart:TagChart):string {
  return tagChartColorForTag(chart.tag);
 }
-/** Narrow-column label; exact quantities remain in the accessible day description and tooltip. */
+/** Narrow-column label; quantities display as integers (see formatTagChartValue). */
 export function compactTagChartValue(value:number):string {
- if(value===0)return '0';
- if(String(value).length<=4)return String(value);
- if(value>=1e15)return value.toExponential(0).replace('e+','e');
- if(value>=1000){for(const [divisor,suffix] of [[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'k']] as const)if(value>=divisor)return Number((value/divisor).toPrecision(2))+suffix;}
- const rounded=Number(value.toPrecision(2));
- return rounded<0.01?rounded.toExponential(0).replace('e+','e'):String(rounded);
+ const rounded=Math.round(value);
+ if(rounded===0)return '0';
+ if(String(rounded).length<=4)return String(rounded);
+ if(rounded>=1e15)return rounded.toExponential(0).replace('e+','e');
+ for(const [divisor,suffix] of [[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'k']] as const)if(rounded>=divisor)return Number((rounded/divisor).toPrecision(2))+suffix;
+ return String(rounded);
 }
 /** Display preferences only; never part of the journal archive or sync payload. */
 export function readTagCharts(raw:string|null):TagChart[] {
@@ -41,9 +41,12 @@ export function tagChartDays(days:string[], rowsFor:(day:string)=>RecordItem[], 
  return days.map(day=>{const rows=rowsFor(day);return {day,value:tagValue(rows,tag,metric),hasRecords:rows.length>0};});
 }
 
+/** Quantities are whole numbers in this product, so every displayed total
+ * is an integer. Legacy fractional totals are rounded here, at display time
+ * only; stored data is never rewritten, and float noise (0.30000000000000004)
+ * can never leak into a label. */
 export function formatTagChartValue(value:number):string {
- const scientific=value!==0&&(Math.abs(value)<0.000001||Math.abs(value)>=1e12);
- return new Intl.NumberFormat('ja-JP',{maximumSignificantDigits:12,notation:scientific?'scientific':'standard'}).format(value);
+ return new Intl.NumberFormat('ja-JP',{maximumFractionDigits:0}).format(value);
 }
 
 /** Reorder only browser display preferences, retaining each card's settings. */

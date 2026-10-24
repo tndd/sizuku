@@ -36,8 +36,8 @@ export function demoArchive(today = localTodayKey(), local = false): Archive {
     // Worsening precedes the medication event. Later recovery varies and is
     // not attributable to medication: rest, time and baseline all also vary.
     if (cycle >= 12 && cycle <= 15 && !tagOnly) {
-      add(day, '07:35', cycle === 12 ? 2 : 1, ['頭痛', '睡眠'], '朝から重く、予定を減らした。', { 睡眠: 5.5 });
-      add(day, '12:10', null, ['服薬', '食事'], '', { 服薬: day % 2 ? .5 : 2 });
+      add(day, '07:35', cycle === 12 ? 2 : 1, ['頭痛', '睡眠'], '朝から重く、予定を減らした。', { 睡眠: 6 });
+      add(day, '12:10', null, ['服薬', '食事'], '', { 服薬: day % 2 ? 1 : 2 });
       add(day, '21:20', cycle === 15 ? 3 : 2, ['休憩'], cycle === 15 ? '夕方は少し落ち着いた。' : '今日は休む時間を多めにした。');
       continue;
     }
@@ -47,7 +47,7 @@ export function demoArchive(today = localTodayKey(), local = false): Archive {
       const weekday = (day + 6) % 7;
       const tag = j === 0 ? '睡眠' : j === 1 ? (weekday === 0 || weekday === 6 ? '散歩' : '仕事') : j === 2 ? '食事' : j === 3 ? '読書' : '休憩';
       const tags = [tag, ...(day % 3 === 0 ? ['日常'] : []), ...(baseline <= 2 && j > 0 ? ['疲れ'] : [])];
-      const quantities: Record<string, number> | undefined = tag === '睡眠' ? { 睡眠: 5 + Math.floor(random() * 8) / 2 } : tag === '散歩' ? { 散歩: day % 2 ? .5 : 2 } : undefined;
+      const quantities: Record<string, number> | undefined = tag === '睡眠' ? { 睡眠: 5 + Math.floor(random() * 5) } : tag === '散歩' ? { 散歩: day % 2 ? 1 : 2 } : undefined;
       const score = tagOnly || (day + j) % 9 === 0 ? null : Math.max(1, Math.min(5, baseline + (j === 4 ? -1 : 0)));
       add(day, times[j], score, tags, tagOnly || (day + j) % 3 !== 0 ? '' : notes[(day + j * 5) % notes.length], quantities);
     }

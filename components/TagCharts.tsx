@@ -62,7 +62,7 @@ function TagChartCard({chart,index,total,ready,days,rowsFor,unit,onMove,onRemove
    const needsLane=laneDays.includes(day);
    const showLabel=!hasRecords||value>1;
    const labelElement=showLabel?<span className="chart-count" data-dense={label.length>2||undefined} data-long={needsLane||undefined} style={needsLane?{top:`${dayIndex%3*11}px`}:undefined} title={exact}>{label}</span>:null;
-   return <button type="button" className="daily-column" key={day} data-day={day} aria-label={`${day}: ${hasRecords?`${value}${unit??''}`:'記録なし'}`} aria-expanded={selectedDay===day} onClick={()=>setSelectedDay(selectedDay===day?null:day)}><span className="count-track">{needsLane&&labelElement}<span className="tag-bar-stack" style={{height:`${value/max*(hasLongLabels?40:60)}%`}}>{!needsLane&&labelElement}<span className="count-bar"/></span></span></button>;
+   return <button type="button" className="daily-column" key={day} data-day={day} aria-label={`${day}: ${hasRecords?`${formatTagChartValue(value)}${unit??''}`:'記録なし'}`} aria-expanded={selectedDay===day} onClick={()=>setSelectedDay(selectedDay===day?null:day)}><span className="count-track">{needsLane&&labelElement}<span className="tag-bar-stack" style={{height:`${value/max*(hasLongLabels?40:60)}%`}}>{!needsLane&&labelElement}<span className="count-bar"/></span></span></button>;
   })}</div></div>
   {selected&&<div className="tag-chart-value" role="status">{selected.day}: {selected.hasRecords?`${formatTagChartValue(selected.value)}${unit??''}`:'記録なし'}<button type="button" className="icon" aria-label="数量の詳細を閉じる" onClick={()=>setSelectedDay(null)}><X size={16} aria-hidden="true"/></button></div>}
   {editing&&<div id={id} className="tag-chart-settings" role="group" aria-label={`${chart.tag}のグラフ設定`}>
