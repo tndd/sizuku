@@ -158,7 +158,6 @@
 .journal-editor h2{font-size:20px;margin:0}
 .journal-editor .editor-note{display:block;font-size:13px}
 .journal-editor textarea{display:block;width:100%;margin-top:8px;padding:12px;resize:vertical;min-height:96px;max-height:30dvh;background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:12px;font-size:16px;line-height:1.6}
-.editor-rating{display:flex;align-items:center;justify-content:space-between;margin:18px 0;font-size:13px}
 .editor-tags>summary{padding:12px 0;font-size:13px;cursor:pointer}
 .editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:18px;margin-top:22px}
 .journal-editor .error{margin:12px 0}
@@ -293,11 +292,10 @@ main.journal-main{padding-bottom:0}
 .journal-editor .tag-mark,.tag-manager .tag-mark,.tag-browser .tag-mark,.quantity-row>.tag-mark,.search-filter .tag-mark,.tag-suggestions .tag-mark{border-radius:999px}
 .journal-editor .tag-options>button{min-height:44px}
 .search-filter>button,.tag-suggestions>button{border-radius:999px}
-.journal-editor .editor-rating{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.editor-rating-value{display:inline-flex;align-items:center;gap:8px;font-size:14px}
-.editor-rating-dot{width:12px;height:12px;flex:none;border-radius:50%;box-shadow:0 0 0 1px var(--border)}
-.editor-rating-meter{position:relative}
-.editor-rating-menu{position:absolute;bottom:calc(100% + 8px);left:0;width:210px;max-width:calc(100vw - 60px);padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:5}
+.editor-tags-row{display:flex;align-items:flex-start;gap:12px;margin-top:6px}
+.editor-tags-row>.editor-tags{flex:1 1 auto;min-width:0}
+.editor-rating-meter{position:relative;flex:none}
+.editor-rating-menu{position:absolute;bottom:calc(100% + 8px);right:0;width:210px;max-width:calc(100vw - 60px);padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:5}
 .editor-rating-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-size:14px}
 .editor-rating-menu button:hover,.editor-rating-menu button[aria-pressed=true]{background:var(--soft)}
 /* Search-result badges were plain (not underlined), so add a pill outline in their existing text color. */
