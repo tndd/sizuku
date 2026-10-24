@@ -42,8 +42,8 @@ test('one tagged record is useful without producing an advanced estimate',()=>{c
 test('calculation exception is explicit, not a fake zero or an uncaught render error',()=>{const html=render([record,{...record,rating:5}],['散歩']);assert.match(html,/role="alert"/);assert.match(html,/統計を計算できませんでした/);assert.doesNotMatch(html,/平均評価 0/);});
 
 test('quantity totals display as integers in the summary while rating averages keep decimals',()=>{
- const tiny=render([{...record,tags:['水'],quantities:{'水':0.000001}}],['水']);assert.match(tiny,/数量合計 0（単位なし）/);
+ const tiny=render([{...record,tags:['水'],quantities:{'水':0.000001}}],['水']);assert.match(tiny,/数量合計 0/);
  const summed=render([{...record,tags:['水'],quantities:{'水':2.5}},{...record,id:'00000000-0000-4000-8000-000000000002',at:'2026-10-21T01:00:00Z',tags:['水'],quantities:{'水':0.4}}],['水']);
- assert.match(summed,/数量合計 3（単位なし）/);assert.match(summed,/平均評価 3\.0/);
+ assert.match(summed,/数量合計 3/);assert.match(summed,/平均評価 3\.0/);assert.doesNotMatch(summed,/単位なし/);
 });
 test('a small nonzero high-rating proportion is not printed as zero percent',()=>{const records=Array.from({length:1000},(_,i)=>({...record,id:String(i),rating:i===0?5:3}));const html=render(records,[]);assert.match(html,/評価4・5 0\.1%/);});

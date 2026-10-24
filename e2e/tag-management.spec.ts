@@ -32,10 +32,10 @@ test('tag edit focuses visible input, preserves invalid drafts, and cancel does 
  await form.getByRole('button',{name:'キャンセル'}).click();await expect(form).toHaveCount(0);
  await page.locator('.tag-manager').getByRole('button',{name:'散歩',exact:true}).click();await expect(name).toHaveValue('散歩');
  await name.fill('朝の散歩');await form.getByRole('combobox',{name:'所属グループ'}).selectOption('薬・運動');
- await form.getByRole('textbox',{name:'タグの単位'}).fill('分');await form.getByRole('button',{name:'タグを保存'}).click();
+ await form.getByRole('checkbox',{name:'数量を数える'}).check();await form.getByRole('button',{name:'タグを保存'}).click();
  await expect(form).toHaveCount(0);await page.reload();await openManager(page);
  await page.locator('.tag-manager').getByRole('button',{name:'朝の散歩',exact:true}).click();
- await expect(form.getByRole('combobox',{name:'所属グループ'})).toHaveValue('薬・運動');await expect(form.getByRole('textbox',{name:'タグの単位'})).toHaveValue('分');
+ await expect(form.getByRole('combobox',{name:'所属グループ'})).toHaveValue('薬・運動');await expect(form.getByRole('checkbox',{name:'数量を数える'})).toBeChecked();await expect(form.getByRole('textbox',{name:'タグの単位'})).toHaveCount(0);
 });
 
 test('group duplicate validation and cancel leave original groups intact',async({page})=>{
