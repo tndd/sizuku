@@ -2,10 +2,17 @@ import {tagValue, type RecordItem} from './model.ts';
 export const TAG_CHART_COLORS = ['#78a99a','#8da7cb','#b49ac3','#d0a174','#b59c6b','#bf8f99'] as const;
 export const TAG_CHART_HEIGHT = {min:48,max:128,default:64} as const;
 export type TagChart = {tag:string; metric:'quantity'; color?:string; height?:number};
+/** The automatic color for a tag name: a deterministic hash pick from
+ * TAG_CHART_COLORS. This is the single source of truth for name-based tag
+ * colors — calendar tag charts and record tag accents both resolve through
+ * here, so the same tag always carries the same color in both places. */
+export function tagChartColorForTag(tag:string):string {
+ let hash=0;for(const character of tag)hash=(Math.imul(hash,31)+character.codePointAt(0)!)>>>0;
+ return TAG_CHART_COLORS[hash%TAG_CHART_COLORS.length];
+}
 export function tagChartColor(chart:TagChart):string {
  if(chart.color && /^#[0-9a-f]{6}$/i.test(chart.color))return chart.color;
- let hash=0;for(const character of chart.tag)hash=(Math.imul(hash,31)+character.codePointAt(0)!)>>>0;
- return TAG_CHART_COLORS[hash%TAG_CHART_COLORS.length];
+ return tagChartColorForTag(chart.tag);
 }
 export function tagChartHeight(chart:TagChart):number {return Number.isInteger(chart.height)&&chart.height!>=TAG_CHART_HEIGHT.min&&chart.height!<=TAG_CHART_HEIGHT.max?chart.height!:TAG_CHART_HEIGHT.default;}
 /** Narrow-column label; exact quantities remain in the accessible day description and tooltip. */

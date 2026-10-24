@@ -1,7 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {chooseRating} from './rating-helpers';
-// 散歩's deterministic accent (lib/tags.ts tagAccentColor): #c29200.
-const ACCENT='rgb(194, 146, 0)';
+// 散歩's accent is the calendar tag charts' automatic color for the tag name
+// (lib/tag-charts.ts tagChartColorForTag): #b59c6b.
+const ACCENT='rgb(181, 156, 107)';
 test('journal tag display switches between pill and underline from the header menu and persists',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/');
