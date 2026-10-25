@@ -474,11 +474,13 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .e
    tag's own accent color. The only dot is the leading group dot — the
    same dot, in the same head position, as the pill and underline
    displays — and there is no tail element (the generic ::after cap rule
-   above already excludes this mode). The text on the fill is a fixed
-   dark color (the light theme's ink value): the accent colors are
-   fixed hexes that do not change with the theme, and light text on
-   them would be illegible, so the label color must not follow the theme
-   either. Unlike the other displays, here the leading dot sits on the
+   above already excludes this mode). The text on the fill takes the
+   theme's ink: the fill is three quarters surface color, so it follows
+   the theme — pale on the light theme, dark on the dark theme — and
+   fixed dark text on the darkened fill was illegible (user report
+   2026-10-26; measured contrast as low as 1.4). On the light theme
+   var(--ink) is exactly the #272b2a the fixed color used to be, so the
+   light appearance is unchanged. Unlike the other displays, here the leading dot sits on the
    fill rather than on the surface, so it wears a thin ring in the
    surface color to stay visible on fills whose hue is close to the
    group's. Fill strength 2026-10-26 (user feedback, twice the same
@@ -486,12 +488,10 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .e
    half mix was still too strong): the fill is now the accent at 25%
    mixed with 75% surface color — the same color-mix idiom the tag
    manager's option buttons use — while the leading group dot keeps
-   its full-strength color and ring (it is allowed to stand out), and
-   the fixed dark text is unchanged (it stays legible on the lighter
-   fill). The accent that is mixed is the neutralized one
+   its full-strength color and ring (it is allowed to stand out). The accent that is mixed is the neutralized one
    (--tag-tone-safe), so an extreme accent is pulled to light gray
    before the mix. */
-html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface))!important;color:#272b2a}
+html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface))!important;color:var(--ink)}
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
@@ -514,8 +514,19 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
    the composer's chosen tags, the search screen's tag browser — the tail is
    the pill cap, drawn like the journal pill display's cap. Marks that are
    not self-framed pills (option buttons carry the surface there) get no cap. */
-.tag-group-dot{display:inline-block;vertical-align:middle;width:7px;height:7px;border:0;border-radius:50%;background:var(--group-tone);flex:none}
-.tag-mark>.tag-group-dot{background:var(--group-tone)!important}
+/* The group dot is the one place a color is drawn stronger than its
+   stored tone (user request 2026-10-26: the group color may gain
+   saturation — "between the entry bubbles and the tag accents"). At
+   drawing time the tone's chroma is raised (x1.8, capped at 0.14) and
+   its lightness tightened slightly, in OKLCH relative color; the
+   stored tone never changes, and because every group dot on every
+   surface is this one element, the boosted dot is the same in all
+   three displays. A near-achromatic tone (the gray group) stays
+   near-achromatic — multiplying a tiny chroma keeps it tiny — so its
+   lightness-based distinction is untouched. The plain declaration
+   stays as the fallback where relative color syntax is unavailable. */
+.tag-group-dot{display:inline-block;vertical-align:middle;width:7px;height:7px;border:0;border-radius:50%;background:var(--group-tone);background:oklch(from var(--group-tone) calc(l - 0.03) min(calc(c * 1.8),0.14) h);flex:none}
+.tag-mark>.tag-group-dot{background:var(--group-tone)!important;background:oklch(from var(--group-tone) calc(l - 0.03) min(calc(c * 1.8),0.14) h)!important}
 .entry-tags .tag-group-dot{border:0;border-radius:50%}
 .tag-picker-sheet .tag-mark::after,.composer-wrap>.chosen-tags .tag-mark::after,.search-screen .tag-browser .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone-safe,var(--tag-tone));flex:none}
 
@@ -635,7 +646,9 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
    tag's accent; underline = no frame or cap, the accent as an underline
    under the name and the quantity; dot = the pill frame filled with
    the accent at quarter strength mixed with the surface color (the
-   journal's fill), fixed dark text, no tail, the leading group dot ringed
+   journal's fill), text in the theme's ink (the fill is mostly surface
+   color, so the dark theme's dark fill takes the light ink), no tail,
+   the leading group dot ringed
    in the surface color. The journal's entry tags implement exactly
    this above and are not repeated here. Sizes stay per surface; only
    the shape grammar is shared. The accent is read from
@@ -648,7 +661,7 @@ html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics
 html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:none}
 html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;padding-right:3px}
 html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px;border:0;padding:0}
-html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface));color:#272b2a;padding:3px 9px;gap:4px}
+html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface));color:var(--ink);padding:3px 9px;gap:4px}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:none}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{border:0;padding-left:0;margin-left:0}

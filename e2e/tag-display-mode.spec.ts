@@ -16,8 +16,11 @@ function expectColor(actual:string,expected:number[]){
  const rgb=actual.startsWith('color(')?nums.map(n=>n*255):nums;
  expected.forEach((v,i)=>expect(Math.abs(rgb[i]-v)).toBeLessThanOrEqual(1));
 }
-// 散歩 belongs to 生活, whose group color is teal (#6caaa5).
-const GROUP='rgb(108, 170, 165)';
+// 散歩 belongs to 生活, whose group color is teal (#6caaa5). The group
+// dot is drawn boosted at drawing time (OKLCH relative color: lightness
+// -0.03, chroma x1.8 capped at 0.14), and Chromium serializes the
+// result in oklch, so the expectation is the serialized boosted value.
+const GROUP='oklch(0.664511 0.116125 189.295)';
 test('journal tag display switches between pill, underline and dot from the header menu and persists',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/');
@@ -36,10 +39,10 @@ test('journal tag display switches between pill, underline and dot from the head
  await expect(label).toHaveCSS('text-decoration-line','none');
  const tail=await mark.evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,width:s.width,backgroundColor:s.backgroundColor};});
  expect(tail.content).not.toBe('none');expect(tail.width).toBe('12px');expect(tail.backgroundColor).toBe(ACCENT);
- // The leading marker is a plain dot in the group color (散歩 belongs to 生活 = teal), never a group icon symbol.
+ // The leading marker is a plain dot in the group color (散歩 belongs to 生活 = teal, drawn boosted), never a group icon symbol.
  await expect(mark.locator('svg')).toHaveCount(0);
  const lead=await mark.locator('.tag-group-dot').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,backgroundColor:s.backgroundColor};});
- expect(lead.width).toBe('7px');expect(lead.height).toBe('7px');expect(lead.backgroundColor).toBe('rgb(108, 170, 165)');
+ expect(lead.width).toBe('7px');expect(lead.height).toBe('7px');expect(lead.backgroundColor).toBe(GROUP);
  // The ⋮ menu lives at the top right of the journal screen only.
  const trigger=page.getByRole('button',{name:'表示設定',exact:true});
  await expect(trigger).toBeVisible();
@@ -70,7 +73,8 @@ test('journal tag display switches between pill, underline and dot from the head
  // the same head position as the other displays — and there is no tail
  // element. Because the dot sits on the fill here, it wears a thin ring
  // in the surface color so it stays visible on similar hues. The label
- // sits on the fill in a fixed dark color so it stays readable.
+ // sits on the fill in the theme's ink, so it stays readable on the
+ // pale light-theme fill and on the dark dark-theme fill alike.
  await trigger.click();
  const dotMenu=page.getByRole('menu',{name:'記録の表示設定'});
  await expect(dotMenu.getByRole('menuitemradio',{name:'ドット型'})).toHaveAttribute('aria-checked','false');
