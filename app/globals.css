@@ -490,8 +490,12 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .e
    manager's option buttons use — while the leading group dot keeps
    its full-strength color and ring (it is allowed to stand out). The accent that is mixed is the neutralized one
    (--tag-tone-safe), so an extreme accent is pulled to light gray
-   before the mix. */
+   before the mix. On the dark theme the text is then weakened to
+   four fifths of the ink (user feedback 2026-10-26: the tags should
+   sit quieter than the entry bubbles above them, not speak at the
+   same full strength); the light theme keeps the full ink. */
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface))!important;color:var(--ink)}
+html[data-theme=dark][data-tag-style=dot] .journal-entry .entry-tags .tag-mark{color:color-mix(in srgb,var(--ink) 80%,transparent)}
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
@@ -665,6 +669,9 @@ html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:none}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{border:0;padding-left:0;margin-left:0}
+/* Dark dot text weakened to four fifths of the ink, as in the journal
+   (see the note there); the light theme keeps the full ink. */
+html[data-theme=dark][data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{color:color-mix(in srgb,var(--ink) 80%,transparent)}
 :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{max-width:100%}
 :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{min-width:0;overflow-wrap:anywhere}
 /* Hosts stop carrying a competing shape, so the mark itself is the
