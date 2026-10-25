@@ -1,0 +1,131 @@
+name: Preview Deploy
+
+# Every PR from a branch in this repository gets a Vercel *preview*
+# deployment from the Pi, and the URL is posted back to the PR (one comment,
+# updated in place). Production is deliberately out of scope: the Vercel Git
+# integration cannot serve org-owned private repositories on the Hobby plan,
+# so production stays a manual CLI deploy from the VM (workspace/deploy
+# README). Porting note: only the two VERCEL_*_ID values below are
+# project-specific.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: preview-deploy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    # Fork PRs cannot read repository secrets, so there is no token to
+    # deploy with; previews are for branches inside this repository only.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, ARM64, raspi5]
+    timeout-minutes: 20
+    env:
+      # Routing only, not secrets.
+      VERCEL_ORG_ID: team_1fXM1OOh1RLg3CnGeHt5dmOV
+      VERCEL_PROJECT_ID: prj_u9rq2QDxDGXwMvjJxi4hu0oUNXLh
+    steps:
+      # Until the VERCEL_TOKEN repository secret exists, succeed without
+      # doing anything, so introducing this workflow does not turn PRs red.
+      - name: Check for VERCEL_TOKEN
+        id: token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::VERCEL_TOKEN secret is not configured; skipping the preview deploy."
+          fi
+
+      # Check out the branch head itself, not the synthetic merge commit:
+      # current Vercel CLIs verify that the git commit author belongs to the
+      # Vercel team, and the author that must pass that check is the branch
+      # author.
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          node-version: 24
+          # No `cache: npm`, same as verify.yml: npm's cache already lives in
+          # the runner's home and survives between jobs.
+
+      - name: Deploy preview to Vercel
+        id: deploy
+        if: steps.token.outputs.present == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          # Never --prod. VERCEL_ORG_ID / VERCEL_PROJECT_ID above select the
+          # project, so no `vercel link` and no .vercel/ directory is needed.
+          # The CLI version is pinned to the major this repo's manual
+          # deploys already use successfully from the VM.
+          npx --yes vercel@65 deploy --token "$VERCEL_TOKEN" --yes | tee deploy.log
+          url="$(grep -Eo 'https://[^[:space:]]+\.vercel\.app' deploy.log | tail -n 1)"
+          if [ -z "$url" ]; then
+            echo "::error::No deployment URL found in the Vercel CLI output."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # The Pi has neither gh nor jq, so the comment is maintained through
+      # the REST API with the node that setup-node just installed. The
+      # marker finds the previous preview comment so updates edit it instead
+      # of stacking a new comment on every push.
+      - name: Post preview URL to the PR
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node --input-type=module <<'EOF'
+          const marker = '<!-- vercel-preview-url -->';
+          const body = [
+            marker,
+            `プレビュー: ${process.env.PREVIEW_URL}`,
+            '',
+            `対象コミット: ${process.env.HEAD_SHA}`,
+          ].join('\n');
+          const base = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}`;
+          const headers = {
+            Authorization: `Bearer ${process.env.GH_TOKEN}`,
+            Accept: 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            'Content-Type': 'application/json',
+          };
+          const commentsRes = await fetch(
+            `${base}/issues/${process.env.PR_NUMBER}/comments?per_page=100`,
+            { headers },
+          );
+          if (!commentsRes.ok) {
+            throw new Error(`Listing PR comments failed: HTTP ${commentsRes.status}`);
+          }
+          const existing = (await commentsRes.json()).find(
+            (comment) => comment.body && comment.body.includes(marker),
+          );
+          const target = existing
+            ? `${base}/issues/comments/${existing.id}`
+            : `${base}/issues/${process.env.PR_NUMBER}/comments`;
+          const saveRes = await fetch(target, {
+            method: existing ? 'PATCH' : 'POST',
+            headers,
+            body: JSON.stringify({ body }),
+          });
+          if (!saveRes.ok) {
+            throw new Error(`Saving the preview comment failed: HTTP ${saveRes.status}`);
+          }
+          console.log(existing ? 'Preview comment updated.' : 'Preview comment posted.');
+          EOF
