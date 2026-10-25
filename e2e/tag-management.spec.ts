@@ -42,6 +42,32 @@ test('tag edit focuses visible input, preserves invalid drafts, and cancel does 
  await expect(form.getByRole('combobox',{name:'所属グループ'})).toHaveValue('薬・運動');await expect(form.getByRole('checkbox',{name:'数量を数える'})).toBeChecked();await expect(form.getByRole('textbox',{name:'タグの単位'})).toHaveCount(0);
 });
 
+test('manager matches the mock shape: graded add buttons, round icon actions, framed form card',async({page})=>{
+ await page.goto('/');await openManager(page);
+ const manager=page.locator('.tag-manager');
+ await expect(manager.getByRole('button',{name:'タグを追加'})).toHaveCSS('background-color','rgb(39, 43, 42)');
+ await expect(manager.getByRole('button',{name:'グループを追加'})).toHaveCSS('background-color','rgb(237, 241, 236)');
+ const upBox=await manager.getByRole('button',{name:'症状を上へ'}).boundingBox();
+ expect(upBox?.width).toBe(32);expect(upBox?.height).toBe(32);
+ const chip=manager.getByRole('button',{name:'散歩',exact:true});
+ await expect(chip).toHaveCSS('border-top-width','0px');
+ expect((await chip.boundingBox())?.height).toBe(37);
+ await chip.click();
+ const form=page.getByRole('form',{name:'タグの編集'});
+ await expect(form).toHaveCSS('border-radius','24px');
+ const nameField=form.getByRole('textbox',{name:'タグ名'});
+ await expect(nameField).toHaveCSS('border-top-width','0px');
+ await expect(nameField).toHaveCSS('border-radius','16px');
+ const countBox=await form.getByRole('checkbox',{name:'数量を数える'}).boundingBox();
+ expect(countBox?.width).toBe(23);expect(countBox?.height).toBe(23);
+ await form.getByRole('checkbox',{name:'選択候補から非表示にする'}).check();
+ await form.getByRole('button',{name:'タグを保存'}).click();
+ await expect(page.getByText('タグ設定を保存しました')).toBeVisible();
+ const archived=manager.getByRole('button',{name:/散歩/});
+ await expect(archived.locator('.tag-hidden-label')).toHaveText('非表示');
+ await expect(archived).toHaveCSS('opacity','0.55');
+});
+
 test('group duplicate validation and cancel leave original groups intact',async({page})=>{
  await page.goto('/');await openManager(page);await page.getByRole('button',{name:'生活を編集',exact:true}).click();
  const form=page.getByRole('form',{name:'グループの編集'});
