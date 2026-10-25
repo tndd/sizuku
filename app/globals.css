@@ -409,6 +409,25 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .all-tags-row:has(>.sheet-rating){padding-right:0;padding-bottom:46px}
 .all-tags-row .sheet-rating{top:auto;bottom:0}
 }
+/* Narrow screens in the record editor: the picker column is narrower than
+   the composer sheet (the rating meter shares its row), so the all-tags
+   details was squeezed into a sliver beside the fixed-width add button —
+   its one-line summary text overflowed under the button and the open group
+   list rendered in the same sliver. The chosen tags' quantity rows crushed
+   each mark (flex:1, basis 0) beside its stepper until the label stacked
+   one character per line. Below 380px, give the details the full row width
+   (the add button wraps under it) and let a quantity row move its stepper
+   to the next line instead of crushing the mark: the mark keeps its
+   natural width, the stepper keeps its fixed width, and the remove button
+   stays at the right edge. Wider layouts are unchanged. */
+@media(max-width:380px){
+.journal-editor .all-tags-row{flex-wrap:wrap}
+.journal-editor .all-tags-row .all-tag-groups{flex:1 1 100%}
+.journal-editor .quantity-row{flex-wrap:wrap;row-gap:6px}
+.journal-editor .quantity-row>.tag-mark{flex:0 1 auto;min-width:0}
+.journal-editor .quantity-row .tag-label{overflow-wrap:anywhere}
+.journal-editor .quantity-row>button{margin-left:auto}
+}
 .sheet-rating-label{font-size:13px;color:var(--muted);white-space:nowrap}
 .sheet-rating .dial-button{width:40px;height:40px;min-width:40px}
 .sheet-rating .dial-button svg{width:36px;height:36px}
