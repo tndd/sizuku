@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue} from '../lib/tag-charts.ts';
+import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,tagChartColorForTag,neutralizeAccent,tagAccentTone,NEUTRALIZED_ACCENT,TAG_CHART_COLORS} from '../lib/tag-charts.ts';
 import {dateOf,localDateOf} from '../lib/model.ts';
 const row=(id,at,tags,quantities)=>({id,at,tags,quantities,note:'',rating:3});
 test('chart preferences preserve zero cards and default quantity; malformed/duplicate values are safe',()=>{
@@ -61,4 +61,24 @@ test('compact presentation preferences preserve legacy cards and ignore stored c
  assert.equal(tagChartColor(original[0]),tagChartColorForTag('散歩'));assert.equal(tagChartColor(original[0]),'#b59c6b');
  assert.deepEqual(renameChartTag(original,'散歩','朝の散歩'),[{tag:'朝の散歩',metric:'quantity'},{tag:'睡眠',metric:'quantity'}]);
  assert.equal(compactTagChartValue(3.5),'4');assert.equal(compactTagChartValue(12.5),'13');assert.equal(compactTagChartValue(1000.5),'1001');assert.equal(compactTagChartValue(10000),'10k');assert.equal(compactTagChartValue(1e-7),'0');assert.equal(compactTagChartValue(1e-300),'0');
+});
+test('extreme accents are neutralized to light gray only at drawing time',()=>{
+ assert.equal(neutralizeAccent('#000000'),NEUTRALIZED_ACCENT);
+ assert.equal(neutralizeAccent('#101010'),NEUTRALIZED_ACCENT);
+ assert.equal(neutralizeAccent('#ffffff'),NEUTRALIZED_ACCENT);
+ assert.equal(neutralizeAccent('#f8f8f8'),NEUTRALIZED_ACCENT);
+ assert.equal(NEUTRALIZED_ACCENT,'#c0c0c0');
+ // Every current palette color is a mid tone and passes through unchanged,
+ // so existing tags keep exactly the accent they have today.
+ for(const color of TAG_CHART_COLORS)assert.equal(neutralizeAccent(color),color);
+ // The neutral gray itself is a mid tone and never re-triggers the rule.
+ assert.equal(neutralizeAccent(NEUTRALIZED_ACCENT),NEUTRALIZED_ACCENT);
+ // The tone a mark paints with is always the (possibly neutralized) chart color.
+ for(const tag of ['散歩','睡眠','仕事','黒','白'])assert.equal(tagAccentTone(undefined,tag),neutralizeAccent(tagChartColorForTag(tag)));
+ // Neutralization applies to the resolved effective color, so a saved
+ // color picked in the tag editor is grayed the same way when extreme,
+ // and a saved mid tone passes through untouched.
+ assert.equal(tagAccentTone({tags:[{name:'黒',color:'#101010'}]},'黒'),NEUTRALIZED_ACCENT);
+ assert.equal(tagAccentTone({tags:[{name:'白',color:'#f8f8f8'}]},'白'),NEUTRALIZED_ACCENT);
+ assert.equal(tagAccentTone({tags:[{name:'散歩',color:'#78a99a'}]},'散歩'),'#78a99a');
 });
