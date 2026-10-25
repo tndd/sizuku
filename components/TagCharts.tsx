@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,useRef,useId,type CSSProperties} from 'react';
 import {Plus,X,ArrowUp,ArrowDown,ChevronDown} from 'lucide-react';
-import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,compactTagChartValue,tagChartColorForTag,type TagChart} from '../lib/tag-charts';
+import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,compactTagChartValue,tagColorForTag,type TagChart} from '../lib/tag-charts';
 import type {RecordItem} from '../lib/model';
 import type {Catalog} from '../lib/tags';
 
@@ -27,11 +27,11 @@ export default function TagCharts({charts,onChange,ready,error,tags,catalog,days
   {error&&<p role="status">{error}</p>}
   {!charts.length&&<p className="muted">タグ別グラフはありません。見たいタグを追加できます。</p>}
   {charts.length>0&&<div className="tag-chart-dates" aria-label="グラフの日付"><span/><div className="fourteen-columns">{days.map(day=><span className="chart-date" key={day}>{Number(day.slice(-2))}</span>)}</div></div>}
-  {charts.map((chart,index)=><TagChartCard key={chart.tag} chart={chart} index={index} total={charts.length} ready={ready} days={days} rowsFor={rowsFor} onMove={direction=>onChange(moveTagChart(charts,index,direction))} onRemove={()=>onChange(charts.filter((_,i)=>i!==index))}/>)}
+  {charts.map((chart,index)=><TagChartCard key={chart.tag} chart={chart} catalog={catalog} index={index} total={charts.length} ready={ready} days={days} rowsFor={rowsFor} onMove={direction=>onChange(moveTagChart(charts,index,direction))} onRemove={()=>onChange(charts.filter((_,i)=>i!==index))}/>)}
  </section>;
 }
 
-function TagChartCard({chart,index,total,ready,days,rowsFor,onMove,onRemove}:{chart:TagChart;index:number;total:number;ready:boolean;days:string[];rowsFor:(day:string)=>RecordItem[];onMove:(direction:-1|1)=>void;onRemove:()=>void}){
+function TagChartCard({chart,catalog,index,total,ready,days,rowsFor,onMove,onRemove}:{chart:TagChart;catalog:Catalog;index:number;total:number;ready:boolean;days:string[];rowsFor:(day:string)=>RecordItem[];onMove:(direction:-1|1)=>void;onRemove:()=>void}){
  const [editing,setEditing]=useState(false),[selectedDay,setSelectedDay]=useState<string|null>(null);
  const cardRef=useRef<HTMLElement>(null),editRef=useRef<HTMLButtonElement>(null);const id=useId();
  // Dismiss on click, not pointerdown: the settings panel sits in the card
@@ -55,7 +55,7 @@ function TagChartCard({chart,index,total,ready,days,rowsFor,onMove,onRemove}:{ch
  const hasLongLabels=laneDays.length>0;
  const close=()=>{setEditing(false);editRef.current?.focus();};
  const selected=values.find(value=>value.day===selectedDay);
- return <article ref={cardRef} className="chart-card tag-chart-card compact-tag-chart" aria-label={`${chart.tag}のグラフ`} style={{'--tag-chart-color':tagChartColorForTag(chart.tag)} as CSSProperties} onKeyDown={event=>{if(event.key==='Escape'){setSelectedDay(null);if(editing){event.stopPropagation();close();}}}}>
+ return <article ref={cardRef} className="chart-card tag-chart-card compact-tag-chart" aria-label={`${chart.tag}のグラフ`} style={{'--tag-chart-color':tagColorForTag(catalog,chart.tag)} as CSSProperties} onKeyDown={event=>{if(event.key==='Escape'){setSelectedDay(null);if(editing){event.stopPropagation();close();}}}}>
   <div className="tag-chart-heading"><h3><button ref={editRef} type="button" className="tag-chart-name" aria-label={`${chart.tag}のグラフを編集`} aria-expanded={editing} aria-controls={id} disabled={!ready} onClick={()=>setEditing(!editing)}><i className="tag-chart-color-dot" aria-hidden="true"/>{chart.tag}<ChevronDown size={14} className="tag-chart-chevron" aria-hidden="true"/></button></h3></div>
   <div className="tag-chart-scroll"><div className="tag-counts fourteen-columns">{values.map(({day,value,hasRecords},dayIndex)=>{
    const label=hasRecords?compactTagChartValue(value):'—',exact=hasRecords?formatTagChartValue(value):'記録なし';

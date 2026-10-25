@@ -7,7 +7,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 import {analyzeTagAssociations} from '../lib/statistics/association.ts';
 import {describeRecords} from '../lib/statistics/descriptive.ts';
-import {formatTagChartValue,tagChartColorForTag} from '../lib/tag-charts.ts';
+import {formatTagChartValue,tagChartColorForTag,tagColorForTag} from '../lib/tag-charts.ts';
 
 // Exercise the actual TSX component without a browser or user records.
 const require=createRequire(import.meta.url);
@@ -18,13 +18,13 @@ const {lightRatingColors}=require('../lib/appearance.ts');
 const tagControlsModule={exports:{}};
 new Function('require','module','exports',ts.transpileModule(readFileSync(new URL('../components/TagControls.tsx',import.meta.url),'utf8'),{
  compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
-}).outputText)(name=>name==='../lib/tags'?require('../lib/tags.ts'):name==='../lib/tag-charts'?{tagChartColorForTag}:require(name),tagControlsModule,tagControlsModule.exports);
+}).outputText)(name=>name==='../lib/tags'?require('../lib/tags.ts'):name==='../lib/tag-charts'?{tagChartColorForTag,tagColorForTag}:require(name),tagControlsModule,tagControlsModule.exports);
 const {TagMark}=tagControlsModule.exports;
 const compiled=ts.transpileModule(readFileSync(new URL('../components/Statistics.tsx',import.meta.url),'utf8'),{
  compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText;
 const module={exports:{}};
-new Function('require','module','exports',compiled)(name=>name==='../lib/statistics/association'?{analyzeTagAssociations}:name==='../lib/statistics/descriptive'?{describeRecords}:name==='../lib/tag-charts'?{formatTagChartValue,tagChartColorForTag}:name==='../lib/model'?{catalogFor}:name==='../lib/appearance'?{lightRatingColors}:name==='./TagControls'?{TagMark}:require(name),module,module.exports);
+new Function('require','module','exports',compiled)(name=>name==='../lib/statistics/association'?{analyzeTagAssociations}:name==='../lib/statistics/descriptive'?{describeRecords}:name==='../lib/tag-charts'?{formatTagChartValue,tagChartColorForTag,tagColorForTag}:name==='../lib/model'?{catalogFor}:name==='../lib/appearance'?{lightRatingColors}:name==='./TagControls'?{TagMark}:require(name),module,module.exports);
 const Statistics=module.exports.default;
 const record={id:'00000000-0000-4000-8000-000000000001',at:'2026-10-21T00:00:00Z',rating:3,ratingExplicit:true,note:'synthetic',tags:[]};
 const render=(records,tags)=>renderToStaticMarkup(React.createElement(Statistics,{archive:{format:'sizuku-v1',records,tags},demo:false}));

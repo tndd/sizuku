@@ -1,4 +1,5 @@
 import {tagValue, type RecordItem} from './model.ts';
+import type {Catalog} from './tags.ts';
 export const TAG_CHART_COLORS = ['#78a99a','#8da7cb','#b49ac3','#d0a174','#b59c6b','#bf8f99'] as const;
 export type TagChart = {tag:string; metric:'quantity'};
 /** The automatic color for a tag name: a deterministic hash pick from
@@ -11,6 +12,14 @@ export function tagChartColorForTag(tag:string):string {
 }
 export function tagChartColor(chart:TagChart):string {
  return tagChartColorForTag(chart.tag);
+}
+/** The effective color for a tag: the color saved on the tag definition in
+ * the catalog when the user picked one in the tag editor, otherwise the
+ * automatic name-based color above. Record tag accents and calendar tag
+ * charts both resolve through here, so a saved color shows up in both
+ * places and an unpicked tag keeps the color it has always had. */
+export function tagColorForTag(catalog:Catalog|undefined,tag:string):string {
+ return catalog?.tags.find(t=>t.name===tag)?.color ?? tagChartColorForTag(tag);
 }
 /** Narrow-column label; quantities display as integers (see formatTagChartValue). */
 export function compactTagChartValue(value:number):string {
