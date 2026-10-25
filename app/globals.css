@@ -459,8 +459,9 @@ html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-l
    the text spacing unchanged, so the line reads as one). Pill display
    paints the pill's rounded tail cap in the tag's own color. Dot display
    keeps the pill frame and fills the whole mark with the tag's own
-   color; it has no tail element, and its only dot is the leading group
-   dot, in the same position as the other displays. */
+   color (at half strength since 2026-10-26, see the dot rule below);
+   it has no tail element, and its only dot is the leading group dot,
+   in the same position as the other displays. */
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone);padding-right:3px}
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone);text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px}
 html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone);flex:none}
@@ -477,8 +478,14 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .e
    either. Unlike the other displays, here the leading dot sits on the
    fill rather than on the surface, so it wears a thin ring in the
    surface color to stay visible on fills whose hue is close to the
-   group's. */
-html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:var(--tag-tone)!important;color:#272b2a}
+   group's. Fill strength halved 2026-10-26 (user feedback: the
+   full-strength fill overpowered the entry bubbles): the fill is now
+   the accent mixed half-and-half with the surface color — the same
+   color-mix idiom the tag manager's option buttons use — while the
+   leading group dot keeps its full-strength color and ring, and the
+   fixed dark text is unchanged (it stays legible on the lighter
+   fill). */
+html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone) 50%,var(--surface))!important;color:#272b2a}
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}

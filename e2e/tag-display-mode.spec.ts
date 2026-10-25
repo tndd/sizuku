@@ -3,6 +3,17 @@ import {chooseRating} from './rating-helpers';
 // 散歩's accent is the calendar tag charts' automatic color for the tag name
 // (lib/tag-charts.ts tagChartColorForTag): #b59c6b.
 const ACCENT='rgb(181, 156, 107)';
+// Dot display fill (halved 2026-10-26): the accent mixed half-and-half
+// with the surface color (white), i.e. halfway from ACCENT to white.
+const ACCENT_FILL=[218,206,181];
+// Chromium serializes a color-mix result as color(srgb r g b) with
+// 0..1 channels (6 decimal places, so rescaling lands within ~0.5 of
+// the true channel); compare per channel with a tolerance of 1.
+function expectColor(actual:string,expected:number[]){
+ const nums=(actual.match(/[\d.]+/g)??[]).map(Number);
+ const rgb=actual.startsWith('color(')?nums.map(n=>n*255):nums;
+ expected.forEach((v,i)=>expect(Math.abs(rgb[i]-v)).toBeLessThanOrEqual(1));
+}
 // 散歩 belongs to 生活, whose group color is teal (#6caaa5).
 const GROUP='rgb(108, 170, 165)';
 test('journal tag display switches between pill, underline and dot from the header menu and persists',async({page})=>{
@@ -52,7 +63,8 @@ test('journal tag display switches between pill, underline and dot from the head
  await expect(page.locator('.journal-entry .entry-tags .tag-label').first()).toHaveCSS('text-decoration-color',ACCENT);
  // Dot display: the pill frame stays (same border and radius as the pill
  // display) and no underline, but the whole mark is filled with the tag's
- // accent color. The only dot is the leading group dot — the same dot in
+ // accent color at half strength (mixed half-and-half with the surface,
+ // so it does not overpower the entry bubbles). The only dot is the leading group dot — the same dot in
  // the same head position as the other displays — and there is no tail
  // element. Because the dot sits on the fill here, it wears a thin ring
  // in the surface color so it stays visible on similar hues. The label
@@ -64,7 +76,7 @@ test('journal tag display switches between pill, underline and dot from the head
  await expect(dotMenu).toHaveCount(0);
  await expect(mark).toHaveCSS('border-radius','999px');
  await expect(mark).toHaveCSS('border-top-width','1px');
- await expect(mark).toHaveCSS('background-color',ACCENT);
+ expectColor(await mark.evaluate(el=>getComputedStyle(el).backgroundColor),ACCENT_FILL);
  await expect(label).toHaveCSS('text-decoration-line','none');
  await expect(label).toHaveCSS('color','rgb(39, 43, 42)');
  await expect(mark.locator('.tag-group-dot')).toBeVisible();
@@ -84,7 +96,7 @@ test('journal tag display switches between pill, underline and dot from the head
  await page.reload();
  const markAfterReload=page.locator('.journal-entry .entry-tags .tag-mark').first();
  await expect(markAfterReload).toHaveCSS('border-radius','999px');
- await expect(markAfterReload).toHaveCSS('background-color',ACCENT);
+ expectColor(await markAfterReload.evaluate(el=>getComputedStyle(el).backgroundColor),ACCENT_FILL);
  await expect(markAfterReload.locator('.tag-label')).toHaveCSS('text-decoration-line','none');
  await expect(markAfterReload.locator('.tag-group-dot')).toBeVisible();
  const dotAfterReload=await markAfterReload.locator('.tag-group-dot').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,backgroundColor:s.backgroundColor,boxShadow:s.boxShadow};});
@@ -127,13 +139,13 @@ test('underline display runs the accent underline under the quantity too',async(
  await expect(quantity).toHaveCSS('text-decoration-line','underline');
  await expect(quantity).toHaveCSS('text-decoration-color',ACCENT);
  // Dot display: the quantity loses its underline too; the mark keeps the
- // pill frame, the whole mark is filled with the accent, and the group
- // dot stays at the head of the mark (before the name and the quantity),
- // with no tail element.
+ // pill frame, the whole mark is filled with the accent at half strength,
+ // and the group dot stays at the head of the mark (before the name and
+ // the quantity), with no tail element.
  await page.getByRole('button',{name:'表示設定',exact:true}).click();
  await page.getByRole('menuitemradio',{name:'ドット型'}).click();
  await expect(mark).toHaveCSS('border-radius','999px');
- await expect(mark).toHaveCSS('background-color',ACCENT);
+ expectColor(await mark.evaluate(el=>getComputedStyle(el).backgroundColor),ACCENT_FILL);
  await expect(quantity).toHaveCSS('text-decoration-line','none');
  await expect(mark.locator('.tag-group-dot')).toBeVisible();
  const leadDot=await mark.locator('.tag-group-dot').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,backgroundColor:s.backgroundColor};});
