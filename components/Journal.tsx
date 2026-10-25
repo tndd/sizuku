@@ -111,10 +111,9 @@ export default function Journal(){
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>
  <label className="calendar-tag-filter">カレンダーのタグ<select aria-label="カレンダーのタグを選択" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">すべて</option>{tags.map(t=><option key={t}>{t}</option>)}</select></label>
  <div className="weekdays">{'日月火水木金土'.split('').map(d=><span key={d}>{d}</span>)}</div><div className="calendar-grid">{Array.from({length:first},(_,i)=><span key={'blank'+i}/>)}{Array.from({length},(_,i)=>{const day=`${month}-${String(i+1).padStart(2,'0')}`,rows=rowsFor(day),score=dailyRating(rowsFor(day),day,new Date(),demo),count=rows.filter(r=>r.tags.includes(filter)).length,active=filter===''?rows.length>0:count>0;return <button key={day} className={`calendar-day ${day===today?'today':''} ${day>today?'future':''}`} onClick={()=>goDay(day)} aria-label={`${day} ${rows.length}件`}><span className={active&&score?'day-tile':''} style={active&&score?{background:bubbleColors[score-1],color:'#242824'}:{}}>{i+1}{count>0&&filter!==''&&<small className="badge">×{count}</small>}{!active&&score&&<i style={{background:colors[score-1]}}/>}</span></button>;})}</div>
- <p className="muted calendar-caption">{filter===''?'記録のある日':`${filter}のある日`}を表示 · 色は選択した体調から集計</p>
  <div className="chart-card"><div className="section-heading"><h3>直近14日</h3><span className="muted">{recent[0].slice(5).replace('-','/')} – {today.slice(5).replace('-','/')}</span></div><div className="section-heading small"><span>その日の評価の範囲</span><span className="legend">{colors.map((c,i)=><span key={c}><i style={{background:c}}/>{i+1}</span>)}</span></div>
  <RatingRangeChart days={recent} rowsFor={rowsFor} colors={colors}/>
- </div><p className="footnote">棒は、その日に記録した最小〜最大の評価。<br/>同じ評価だけの日は円。空白／— は評価の記録なし。</p>
+ </div>
  <TagCharts charts={tagCharts.charts} onChange={tagCharts.change} ready={tagCharts.ready} error={tagCharts.error} tags={tags} catalog={catalog} days={recent} rowsFor={rowsFor}/>
 
  </section>}
