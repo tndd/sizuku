@@ -229,7 +229,6 @@
 .journal-entry .entry-tags>button,.composer-wrap>.chosen-tags .tag-mark{font-size:12px}
 .entry-rating-bar{max-width:calc(100% - var(--entry-rail-reserve))}
 
-.tag-picker-heading{display:flex;justify-content:flex-end}
 .tag-picker-actions{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:20px}
 .tag-picker-actions>.pill{min-width:104px;min-height:44px;margin:0}
 .tag-picker-actions>.tag-picker-reset{border:1px solid var(--muted);background:transparent}
@@ -252,7 +251,6 @@
 @media(max-width:480px){.manager-actions .manager-add{flex:1 1 140px}}
 
 /* In-picker tag creation: a compact header row at the top of the picker. */
-.tag-picker-header{display:flex;justify-content:flex-end;margin-bottom:10px}
 .tag-add-button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:500}
 .tag-add-button svg{flex-shrink:0;color:var(--muted)}
 .tag-add-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -386,19 +384,21 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .journal-entry:has(.entry-edit.is-revealed){z-index:4}
 
 /* The backdrop covers the screen; only the sheet follows the usable visual viewport. */
-.tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:var(--picker-height,calc(100dvh - 16px));overscroll-behavior:contain;touch-action:pan-y}
+.tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:min(54dvh,var(--picker-height,calc(100dvh - 16px)));overscroll-behavior:contain;touch-action:pan-y}
 .tag-picker-layer .tag-picker-sheet.is-settling{transition:bottom 180ms ease-out,max-height 180ms ease-out}
 @media(prefers-reduced-motion:reduce){.tag-picker-layer .tag-picker-sheet.is-settling{transition:none}}
 
 .bubble>.entry-edit:hover{background:#ffffff40}
 
-.all-tags-row{position:relative}
+.all-tags-row{position:relative;display:flex;align-items:flex-start;gap:6px}
+.all-tags-row .all-tag-groups{flex:0 1 auto;min-width:0}
+.all-tags-row>.tag-add-button{flex:0 0 auto;margin-top:17px;min-height:30px;padding:4px 9px;font-size:12px}
 .all-tags-row .sheet-rating{position:absolute;top:8px;right:0;display:flex;align-items:center;gap:6px}
-.all-tags-row:has(>.sheet-rating) summary{margin-right:88px}
+.all-tags-row:has(>.sheet-rating){padding-right:72px}
 .sheet-rating-label{font-size:13px;color:var(--muted);white-space:nowrap}
 .sheet-rating .dial-button{width:40px;height:40px;min-width:40px}
 .sheet-rating .dial-button svg{width:36px;height:36px}
-.tag-picker-sheet .all-tag-groups>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600;list-style:none}
+.tag-picker-sheet .all-tag-groups>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600;list-style:none}
 .tag-picker-sheet .all-tag-groups>summary::-webkit-details-marker{display:none}
 .tag-picker-sheet .all-tag-groups>summary::before{content:'›';font-size:18px;line-height:1;color:var(--muted);transition:transform 300ms}
 .tag-picker-sheet .all-tag-groups[open]>summary::before{transform:rotate(90deg)}
