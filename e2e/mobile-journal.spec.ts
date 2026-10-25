@@ -4,7 +4,7 @@ test.use({hasTouch:true});
 
 async function navigate(page:import('@playwright/test').Page,label:string){await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:label,exact:true}).click();await expect(page.locator('.sidebar-layer')).toHaveCount(0);}
 
-test('twenty tags wrap independently of a short bubble and keep group icons and ungrouped hashes',async({page})=>{
+test('twenty tags wrap independently of a short bubble and show group color dots',async({page})=>{
  await page.goto('/');await navigate(page,'設定');
  const tags=Array.from({length:20},(_,i)=>`確認タグ${i+1}`),catalog={revision:0,groups:['生活','未分類'],groupStyles:{生活:{color:'teal',icon:'coffee'}},tags:tags.map((name,i)=>({name,group:i%2?'未分類':'生活',archived:false,quantified:false,unit:''}))};
  const records=[{id:'00000000-0000-4000-8000-000000000001',at:'2026-10-19T10:00:00+09:00',rating:5,ratingExplicit:true,note:'短い本文',tags,quantities:{[tags[0]]:2.5}},
@@ -13,8 +13,8 @@ test('twenty tags wrap independently of a short bubble and keep group icons and 
  await page.locator('input[type=file]').setInputFiles({name:'synthetic-layout.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'sizuku-v1',records,tags,catalog}))});
  await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();await navigate(page,'記録');
  await expect(page.locator('.day-heading')).toHaveCount(2);const rules=await page.locator('.day-heading').first().evaluate(el=>['::before','::after'].map(p=>getComputedStyle(el,p).borderTopWidth));expect(rules).toEqual(['1px','1px']);
- const first=page.locator('.journal-entry').first();await expect(first.locator('.entry-tags button')).toHaveCount(20);await expect(first.locator('.entry-tags svg')).toHaveCount(10);await expect(first.locator('.entry-tags .tag-hash')).toHaveCount(10);
- const tagStyles=await page.locator('.journal-entry .entry-tags').evaluateAll(es=>es.slice(0,2).map(e=>{const b=getComputedStyle(e.querySelector('button')!),i=getComputedStyle(e.querySelector('svg')!),l=getComputedStyle(e.querySelector('.tag-label')!);return [b.fontSize,b.color,i.width,i.opacity,l.textDecorationColor];}));expect(tagStyles[0]).toEqual(tagStyles[1]);
+ const first=page.locator('.journal-entry').first();await expect(first.locator('.entry-tags button')).toHaveCount(20);await expect(first.locator('.entry-tags svg')).toHaveCount(0);await expect(first.locator('.entry-tags .tag-group-dot')).toHaveCount(20);
+ const tagStyles=await page.locator('.journal-entry .entry-tags').evaluateAll(es=>es.slice(0,2).map(e=>{const b=getComputedStyle(e.querySelector('button')!),i=getComputedStyle(e.querySelector('.tag-group-dot')!),l=getComputedStyle(e.querySelector('.tag-label')!);return [b.fontSize,b.color,i.width,i.opacity,l.textDecorationColor];}));expect(tagStyles[0]).toEqual(tagStyles[1]);
  const bounds=await first.evaluate(el=>({bubble:el.querySelector('.bubble')!.getBoundingClientRect().width,tags:el.querySelector('.entry-tags')!.getBoundingClientRect().width}));expect(bounds.tags).toBeGreaterThan(bounds.bubble*2);
  await expect(first.locator('.tag-mark').first()).toContainText('×2.5');
  for(const dark of [false,true]){if(dark){await navigate(page,'設定');await page.getByRole('button',{name:'ダーク',exact:true}).click();await navigate(page,'記録');}await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:`test-results/mobile-many-tags-${dark?'dark':'light'}.png`,fullPage:true});}
