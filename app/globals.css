@@ -256,6 +256,7 @@
 .tag-add-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .tag-add-form{margin-top:0!important;margin-bottom:16px}
 .tag-add-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tag-add-actions>button{min-height:44px}
 
 /* Calendar tag charts: independent cards and labels above each bar. */
 .calendar-tag-filter{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:13px}.calendar-tag-filter select{min-width:0;max-width:70%}
@@ -392,9 +393,22 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 
 .all-tags-row{position:relative;display:flex;align-items:flex-start;gap:6px}
 .all-tags-row .all-tag-groups{flex:0 1 auto;min-width:0}
-.all-tags-row>.tag-add-button{flex:0 0 auto;margin-top:17px;min-height:30px;padding:4px 9px;font-size:12px}
+.all-tags-row>.tag-add-button{flex:0 0 auto;margin-top:10px;min-height:44px;padding:4px 9px;font-size:12px;white-space:nowrap}
 .all-tags-row .sheet-rating{position:absolute;top:8px;right:0;display:flex;align-items:center;gap:6px}
 .all-tags-row:has(>.sheet-rating){padding-right:72px}
+/* Narrow screens: summary (122px) + add button (123px) + the rating reserve
+   (72px) + sheet padding (48px) need 371px, so below that the summary was
+   squeezed into a tall wrapped lump. Keep the label on one line at any width,
+   and on narrow screens move the rating to its own segment under the row
+   (still right-aligned, same 40px dial and drop-up menu) instead of
+   reserving its width beside the summary. The add button takes the summary's
+   44px height and the same 10px top offset, so the row's two controls line
+   up edge to edge at every width. */
+.tag-browser .all-tag-groups>summary{white-space:nowrap}
+@media(max-width:380px){
+.all-tags-row:has(>.sheet-rating){padding-right:0;padding-bottom:46px}
+.all-tags-row .sheet-rating{top:auto;bottom:0}
+}
 .sheet-rating-label{font-size:13px;color:var(--muted);white-space:nowrap}
 .sheet-rating .dial-button{width:40px;height:40px;min-width:40px}
 .sheet-rating .dial-button svg{width:36px;height:36px}
