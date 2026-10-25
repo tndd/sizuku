@@ -70,3 +70,26 @@ test('editor adds a brand-new tag without closing or reloading the edit session'
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'タグを選択',exact:true}).getByRole('button',{name:'編集タグ',exact:true})).toBeVisible();
 });
+test('demo picker offers tag creation and keeps the created tag inside the demo session',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
+ await expect(page.locator('.demo-banner')).toContainText('デモ');
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ const addButton=dialog.getByRole('button',{name:'新たなタグ追加',exact:true});
+ await expect(addButton).toBeVisible();
+ await addButton.click();
+ const form=dialog.getByRole('form',{name:'新たなタグ追加',exact:true});
+ await expect(form).toBeVisible();
+ await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('デモ内タグ');
+ await form.getByRole('button',{name:'タグを保存'}).click();
+ await expect(form).toHaveCount(0);
+ await expect(dialog).toBeVisible();
+ await expect(dialog.locator('.quantity-cart')).toContainText('デモ内タグ');
+ await dialog.locator('summary').filter({hasText:'すべてのタグ'}).click();
+ await expect(dialog.getByRole('button',{name:'デモ内タグ',exact:true})).toHaveAttribute('aria-pressed','true');
+ await dialog.getByRole('button',{name:'完了',exact:true}).click();
+ await page.locator('.demo-banner').getByRole('button',{name:'自分の記録へ',exact:true}).click();
+ await expect(page.locator('.demo-banner')).toHaveCount(0);
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();
+ await expect(dialog.getByRole('button',{name:'デモ内タグ',exact:true})).toHaveCount(0);
+});
