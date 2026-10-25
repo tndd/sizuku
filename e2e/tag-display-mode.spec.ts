@@ -3,6 +3,8 @@ import {chooseRating} from './rating-helpers';
 // 散歩's accent is the calendar tag charts' automatic color for the tag name
 // (lib/tag-charts.ts tagChartColorForTag): #b59c6b.
 const ACCENT='rgb(181, 156, 107)';
+// 散歩 belongs to 生活, whose group color is teal (#6caaa5).
+const GROUP='rgb(108, 170, 165)';
 test('journal tag display switches between pill, underline and dot from the header menu and persists',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/');
@@ -49,8 +51,10 @@ test('journal tag display switches between pill, underline and dot from the head
  await expect(page.locator('.journal-entry .entry-tags .tag-mark').first()).toHaveCSS('border-radius','0px');
  await expect(page.locator('.journal-entry .entry-tags .tag-label').first()).toHaveCSS('text-decoration-color',ACCENT);
  // Dot display: the pill frame stays (same border and radius as the pill
- // display), no underline, and the tail cap becomes one small dot in the
- // tag's accent color at the end of the mark.
+ // display) and no underline, but the whole mark is filled with the tag's
+ // accent color, the leading group dot is hidden, and the only dot is
+ // the group dot at the end of the mark. The label sits on the fill in a
+ // fixed dark color so it stays readable.
  await trigger.click();
  const dotMenu=page.getByRole('menu',{name:'記録の表示設定'});
  await expect(dotMenu.getByRole('menuitemradio',{name:'ドット型'})).toHaveAttribute('aria-checked','false');
@@ -58,19 +62,23 @@ test('journal tag display switches between pill, underline and dot from the head
  await expect(dotMenu).toHaveCount(0);
  await expect(mark).toHaveCSS('border-radius','999px');
  await expect(mark).toHaveCSS('border-top-width','1px');
- await expect(mark).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(mark).toHaveCSS('background-color',ACCENT);
  await expect(label).toHaveCSS('text-decoration-line','none');
+ await expect(label).toHaveCSS('color','rgb(39, 43, 42)');
+ await expect(mark.locator('.tag-group-dot')).toBeHidden();
  const dot=await mark.evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,width:s.width,height:s.height,backgroundColor:s.backgroundColor};});
- expect(dot.content).not.toBe('none');expect(dot.width).toBe('7px');expect(dot.height).toBe('7px');expect(dot.backgroundColor).toBe(ACCENT);
+ expect(dot.content).not.toBe('none');expect(dot.width).toBe('7px');expect(dot.height).toBe('7px');expect(dot.backgroundColor).toBe(GROUP);
  expect(await page.evaluate(()=>localStorage.getItem('sizuku-tag-style'))).toBe('dot');
  expect(await page.evaluate(()=>document.documentElement.dataset.tagStyle)).toBe('dot');
  // The dot choice survives a reload.
  await page.reload();
  const markAfterReload=page.locator('.journal-entry .entry-tags .tag-mark').first();
  await expect(markAfterReload).toHaveCSS('border-radius','999px');
+ await expect(markAfterReload).toHaveCSS('background-color',ACCENT);
  await expect(markAfterReload.locator('.tag-label')).toHaveCSS('text-decoration-line','none');
+ await expect(markAfterReload.locator('.tag-group-dot')).toBeHidden();
  const dotAfterReload=await markAfterReload.evaluate(el=>{const s=getComputedStyle(el,'::after');return {width:s.width,backgroundColor:s.backgroundColor};});
- expect(dotAfterReload.width).toBe('7px');expect(dotAfterReload.backgroundColor).toBe(ACCENT);
+ expect(dotAfterReload.width).toBe('7px');expect(dotAfterReload.backgroundColor).toBe(GROUP);
  // Switch back to pills; the same tag keeps the same accent color.
  await page.getByRole('button',{name:'表示設定',exact:true}).click();
  await page.getByRole('menuitemradio',{name:'ドット型'}).waitFor();
@@ -107,11 +115,13 @@ test('underline display runs the accent underline under the quantity too',async(
  await expect(quantity).toHaveCSS('text-decoration-line','underline');
  await expect(quantity).toHaveCSS('text-decoration-color',ACCENT);
  // Dot display: the quantity loses its underline too; the mark keeps the
- // pill frame and the accent shows as the dot after the quantity instead.
+ // pill frame, the whole mark is filled with the accent, and the group
+ // dot sits after the quantity instead.
  await page.getByRole('button',{name:'表示設定',exact:true}).click();
  await page.getByRole('menuitemradio',{name:'ドット型'}).click();
  await expect(mark).toHaveCSS('border-radius','999px');
+ await expect(mark).toHaveCSS('background-color',ACCENT);
  await expect(quantity).toHaveCSS('text-decoration-line','none');
  const dot=await mark.evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,width:s.width,backgroundColor:s.backgroundColor};});
- expect(dot.content).not.toBe('none');expect(dot.width).toBe('7px');expect(dot.backgroundColor).toBe(ACCENT);
+ expect(dot.content).not.toBe('none');expect(dot.width).toBe('7px');expect(dot.backgroundColor).toBe(GROUP);
 });
