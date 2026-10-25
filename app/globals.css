@@ -447,7 +447,8 @@ html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--moo
    color; the group shows only as the leading dot and the tag's own accent
    sits at the tail (see the tag display rules below). Applies unless the
    reader chose the underline display (html[data-tag-style=underline]); the
-   dot display shares this same pill frame but fills it (rules below). */
+   dot display shares this same pill frame but fills it, and drops the
+   tail element (rules below). */
 html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark{border:1px solid var(--border)!important;border-radius:999px!important;background:var(--surface)!important;padding:3px 9px!important;gap:4px}
 html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-label{text-decoration:none}
 
@@ -457,26 +458,28 @@ html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-l
    its line across the flex gap, and the quantity's negative margin keeps
    the text spacing unchanged, so the line reads as one). Pill display
    paints the pill's rounded tail cap in the tag's own color. Dot display
-   keeps the pill frame, fills the whole mark with the tag's own color,
-   and ends it with the group dot instead of the tail cap. */
+   keeps the pill frame and fills the whole mark with the tag's own
+   color; it has no tail element, and its only dot is the leading group
+   dot, in the same position as the other displays. */
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone);padding-right:3px}
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone);text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px}
 html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone);flex:none}
-/* Dot display (form corrected 2026-10-25): the pill frame above still
-   applies (same border and radius as the pill display), but the whole
-   mark is filled with the tag's own accent color and the only dot is the
-   group dot at the tail — one dot, at the end of the mark (after the
-   name and the quantity). The leading group dot is hidden in this mode
-   so the mark never carries a dot at both ends. The text on the fill is
-   a fixed dark color (the light theme's ink value): the accent colors
-   are fixed hexes that do not change with the theme, and light text on
+/* Dot display (form corrected 2026-10-25, dot position re-corrected
+   2026-10-26): the pill frame above still applies (same border and
+   radius as the pill display), but the whole mark is filled with the
+   tag's own accent color. The only dot is the leading group dot — the
+   same dot, in the same head position, as the pill and underline
+   displays — and there is no tail element (the generic ::after cap rule
+   above already excludes this mode). The text on the fill is a fixed
+   dark color (the light theme's ink value): the accent colors are
+   fixed hexes that do not change with the theme, and light text on
    them would be illegible, so the label color must not follow the theme
-   either. The tail dot wears a thin ring in the surface color so it
-   stays visible on fills whose hue is close to the group's; the mark's
-   align-items:center centers it vertically. */
+   either. Unlike the other displays, here the leading dot sits on the
+   fill rather than on the surface, so it wears a thin ring in the
+   surface color to stay visible on fills whose hue is close to the
+   group's. */
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:var(--tag-tone)!important;color:#272b2a}
-html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{display:none}
-html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--group-tone);box-shadow:0 0 0 1.5px var(--surface);flex:none}
+html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
 .view-menu-title{margin:6px 10px 8px;font-size:12px;color:var(--muted)}
@@ -486,12 +489,14 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark::after{content:"";
 .view-menu-check{width:15px;flex:none}
 
 /* Tag shape grammar (decided 2026-10-25, dot display corrected the same
-   day): color roles are fixed by position. The leading dot carries the
-   group color and the tag's own accent (--tag-tone) sits at the tail —
-   except in the journal's dot display, where the accent fills the whole
-   mark and the group dot alone sits at the tail (leading dot hidden).
-   On the journal the tail is per display mode (cap / underline / group
-   dot, rules above); on surfaces where the mark itself is a framed pill —
+   day and its dot position re-corrected 2026-10-26): color roles are
+   fixed by position. The leading dot carries the group color and the
+   tag's own accent (--tag-tone) sits at the tail — except in the
+   journal's dot display, where the accent fills the whole mark instead
+   and the group dot stays at the head (with a ring, since it sits on
+   the fill). On the journal the tail is per display mode (cap /
+   underline / none — the dot display has no tail element, rules above);
+   on surfaces where the mark itself is a framed pill —
    picker sheet chips and quantity rows,
    the composer's chosen tags, the search screen's tag browser — the tail is
    the pill cap, drawn like the journal pill display's cap. Marks that are
