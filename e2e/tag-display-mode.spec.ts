@@ -17,10 +17,14 @@ test('journal tag display switches between pill, underline and dot from the head
  await expect(mark).toBeVisible();
  // Default is the pill display, with the rounded tail cap painted in the tag's accent color.
  await expect(mark).toHaveCSS('border-radius','999px');
- await expect(mark).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await expect(mark).toHaveCSS('background-color','rgb(255, 255, 255)');
  await expect(label).toHaveCSS('text-decoration-line','none');
  const tail=await mark.evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,width:s.width,backgroundColor:s.backgroundColor};});
  expect(tail.content).not.toBe('none');expect(tail.width).toBe('12px');expect(tail.backgroundColor).toBe(ACCENT);
+ // The leading marker is a plain dot in the group color (散歩 belongs to 生活 = teal), never a group icon symbol.
+ await expect(mark.locator('svg')).toHaveCount(0);
+ const lead=await mark.locator('.tag-group-dot').evaluate(el=>{const s=getComputedStyle(el);return {width:s.width,height:s.height,backgroundColor:s.backgroundColor};});
+ expect(lead.width).toBe('7px');expect(lead.height).toBe('7px');expect(lead.backgroundColor).toBe('rgb(108, 170, 165)');
  // The ⋮ menu lives at the top right of the journal screen only.
  const trigger=page.getByRole('button',{name:'表示設定',exact:true});
  await expect(trigger).toBeVisible();
@@ -54,7 +58,7 @@ test('journal tag display switches between pill, underline and dot from the head
  await expect(dotMenu).toHaveCount(0);
  await expect(mark).toHaveCSS('border-radius','999px');
  await expect(mark).toHaveCSS('border-top-width','1px');
- await expect(mark).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await expect(mark).toHaveCSS('background-color','rgb(255, 255, 255)');
  await expect(label).toHaveCSS('text-decoration-line','none');
  const dot=await mark.evaluate(el=>{const s=getComputedStyle(el,'::after');return {content:s.content,width:s.width,height:s.height,backgroundColor:s.backgroundColor};});
  expect(dot.content).not.toBe('none');expect(dot.width).toBe('7px');expect(dot.height).toBe('7px');expect(dot.backgroundColor).toBe(ACCENT);
