@@ -70,6 +70,36 @@ test('editor adds a brand-new tag without closing or reloading the edit session'
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'タグを選択',exact:true}).getByRole('button',{name:'編集タグ',exact:true})).toBeVisible();
 });
+for(const width of [320,360])test(`narrow picker row keeps the all-tags pill on one line and moves the rating below (${width}px)`,async({page})=>{
+ await page.setViewportSize({width,height:844});
+ await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
+ await expect(page.locator('.demo-banner')).toContainText('デモ');
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ await expect(dialog).toBeVisible();
+ const summary=dialog.locator('.all-tag-groups>summary');
+ const summaryBox=(await summary.boundingBox())!;
+ // The pill never wraps into a tall lump: one 44px line at its natural width.
+ expect(summaryBox.height).toBe(44);expect(summaryBox.width).toBeGreaterThanOrEqual(118);
+ const addBox=(await dialog.getByRole('button',{name:'新たなタグ追加',exact:true}).boundingBox())!;
+ // Summary and the add button share the first segment without overlapping.
+ expect(addBox.x).toBeGreaterThanOrEqual(summaryBox.x+summaryBox.width);
+ expect(Math.abs((summaryBox.y+summaryBox.height/2)-(addBox.y+addBox.height/2))).toBeLessThan(12);
+ const dial=dialog.getByRole('button',{name:/体調を選択：/});
+ const dialBox=(await dial.boundingBox())!;
+ expect(dialBox.width).toBe(40);expect(dialBox.height).toBe(40);
+ // The rating sits on the segment below, right-aligned, not squeezed beside the pill.
+ expect(dialBox.y).toBeGreaterThanOrEqual(summaryBox.y+summaryBox.height);
+ const sheetBox=(await dialog.boundingBox())!;
+ expect(sheetBox.x+sheetBox.width-dialBox.x-dialBox.width).toBeLessThanOrEqual(25);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ // The drop-up menu still opens above the dial at this width.
+ await dial.click();
+ const menu=page.getByRole('group',{name:'体調の選択',exact:true});
+ await expect(menu).toBeVisible();
+ const menuBox=(await menu.boundingBox())!;
+ expect(menuBox.y+menuBox.height).toBeLessThanOrEqual(dialBox.y+1);
+});
 test('demo picker offers tag creation and keeps the created tag inside the demo session',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
  await expect(page.locator('.demo-banner')).toContainText('デモ');
