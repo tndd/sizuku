@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { indexedDB } from 'fake-indexeddb';
 globalThis.indexedDB=indexedDB;
 import { emptyArchive,demoArchive,validateArchive,mergeArchive,catalogFor,replaceCatalog,tagValue,sortedTags } from '../lib/model.ts';
-import { catalogSchema,orderedGroups,GROUP_COLORS,GROUP_ICONS,moveGroup,saveGroupAppearance,removeGroup,visibleTagQuantity,frequentTags,mergeCatalog } from '../lib/tags.ts';
-import { tagChartColor,tagChartColorForTag,TAG_CHART_COLORS } from '../lib/tag-charts.ts';
+import { catalogSchema,orderedGroups,GROUP_COLORS,GROUP_ICONS,TAG_ACCENT_COLORS,moveGroup,saveGroupAppearance,removeGroup,visibleTagQuantity,frequentTags,mergeCatalog } from '../lib/tags.ts';
+import { tagChartColor,tagChartColorForTag,tagColorForTag,TAG_CHART_COLORS } from '../lib/tag-charts.ts';
 import { readArchive,saveCatalog,addRecord,importArchive } from '../lib/storage.ts';
 const demo=demoArchive('2026-10-18');
 const legacy={format:demo.format,tags:demo.tags,records:demo.records.map(({quantities,...record})=>record)};
@@ -35,3 +35,4 @@ test('group editing persists color and membership without changing record conten
  const invalid={...reloaded.catalog,groups:[...reloaded.catalog.groups,'保存後グループ']};
  await assert.rejects(saveCatalog(invalid));assert.deepEqual(await readArchive(),reloaded);
 });
+test('tag accent color: a saved palette color wins over the automatic color, unset tags keep the automatic color',()=>{const catalog=catalogSchema.parse({revision:0,groups:['生活','未分類'],tags:[{name:'散歩',group:'生活',quantified:false,unit:'',archived:false,color:'#87908b'},{name:'睡眠',group:'生活',quantified:false,unit:'',archived:false}]});assert.equal(tagColorForTag(catalog,'散歩'),'#87908b');assert.equal(tagColorForTag(catalog,'睡眠'),tagChartColorForTag('睡眠'));assert.equal(tagColorForTag(undefined,'散歩'),tagChartColorForTag('散歩'));assert.equal(TAG_ACCENT_COLORS.length,8);assert.ok(TAG_ACCENT_COLORS.every(c=>c.id.startsWith('#')));assert.throws(()=>catalogSchema.parse({revision:0,groups:['未分類'],tags:[{name:'x',group:'未分類',quantified:false,unit:'',archived:false,color:'#000000'}]}));});

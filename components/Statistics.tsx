@@ -5,7 +5,7 @@ import {catalogFor} from '../lib/model';
 import {lightRatingColors} from '../lib/appearance';
 import {analyzeTagAssociations} from '../lib/statistics/association';
 import {describeRecords, type RatingSummary} from '../lib/statistics/descriptive';
-import {formatTagChartValue,tagChartColorForTag} from '../lib/tag-charts';
+import {formatTagChartValue,tagColorForTag} from '../lib/tag-charts';
 import {TagMark} from './TagControls';
 const reasons:Record<string,string>={
  calendar_span_too_large:'記録期間が長すぎます。日付を確認してください',no_records:'記録がありません',no_tag_records:'このタグの記録がありません',
@@ -61,7 +61,7 @@ export default function Statistics({archive,demo,colors=lightRatingColors}:{arch
  </details>)}
  {results.length>0&&<details className="advanced-statistics"><summary className="stat-adv-summary">関連分析（条件を揃えた推定差）</summary>
  <div className="stat-adv-controls"><span className="pill">{info?.calendarDays}日間</span><span className="stat-adv-meta">評価4・5の割合の差（ポイント）。1日を1単位として集計。{info?.recordedDays}記録日／{info?.missingCalendarDays}欠損日。</span><span className="stat-adv-sort"><label className="small" htmlFor="association-sort">表示順</label><select id="association-sort" value={order} onChange={e=>setOrder(e.target.value)}><option value="tags">タグ順</option><option value="days">タグ記録日数の多い順</option><option value="estimate">推定差の大きい順（探索用）</option></select></span></div>
- {displayed.map(row=>{const tone=row.status==='uncertain'?'#b5b5b5':tagChartColorForTag(row.tag);return <details className="association-row" key={row.tag} data-tag={row.tag} data-status={row.status}><summary><span className="stat-rel-head"><TagMark catalog={catalog} name={row.tag}/><span className="stat-rel-est">{row.status==='not_estimable'?'評価できません':row.status==='uncertain'?'不確実':<>{number(row.estimatePp!)}<small> pt</small></>}</span></span>
+ {displayed.map(row=>{const tone=row.status==='uncertain'?'#b5b5b5':tagColorForTag(catalog,row.tag);return <details className="association-row" key={row.tag} data-tag={row.tag} data-status={row.status}><summary><span className="stat-rel-head"><TagMark catalog={catalog} name={row.tag}/><span className="stat-rel-est">{row.status==='not_estimable'?'評価できません':row.status==='uncertain'?'不確実':<>{number(row.estimatePp!)}<small> pt</small></>}</span></span>
  {row.estimatePp!==null&&<div className="association-chart" aria-label={`${row.tag} 推定差 ${number(row.estimatePp)}ポイント、推定幅 ${number(row.intervalPp![0])} から ${number(row.intervalPp![1])}`}><i className="association-zero"/><i className="association-range" style={{left:`${50+row.intervalPp![0]/2}%`,width:`${(row.intervalPp![1]-row.intervalPp![0])/2}%`,background:tone}}/><i className="association-point" style={{left:`${50+row.estimatePp/2}%`,background:tone}}/></div>}</summary>
  <div className="association-detail"><p>{row.estimatePp===null?'十分な比較条件が揃わないため、数値を出していません。':`推定差 ${number(row.estimatePp)}ポイント。95%ブロック再標本化区間 ${number(row.intervalPp![0])} ～ ${number(row.intervalPp![1])}。多数のタグ全体を同時に保証する区間ではありません。`}</p>
  <p>タグ記録{row.diagnostics.tagDays}日／タグ未記録{row.diagnostics.comparisonDays}日。条件が重なる比較対象は{row.diagnostics.matchedTagDays}日／{row.diagnostics.matchedComparisonDays}日（記録日の{Math.round(row.diagnostics.coverage*100)}%）。</p>

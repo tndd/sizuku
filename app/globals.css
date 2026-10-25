@@ -597,6 +597,13 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
 .tag-manager .tag-edit .check input::after{content:"";width:11px;height:6px;border-left:2.5px solid var(--bg);border-bottom:2.5px solid var(--bg);transform:rotate(-45deg) translate(1px,-1px);opacity:0}
 .tag-manager .tag-edit .check input:checked{background:var(--ink)}
 .tag-manager .tag-edit .check input:checked::after{opacity:1}
+/* 差し色スウォッチ：自動（現在の自動色ドット付きピル）＋固定パレット8色の丸。選択中は面色でなく文字色の輪郭で示す */
+.tag-manager .tag-edit .tag-accent-field{display:grid;gap:7px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.tag-accent-swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag-accent-swatch{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);padding:0;cursor:pointer;flex:none}
+.tag-accent-auto{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 12px 5px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:400;cursor:pointer}
+.tag-accent-dot{width:12px;height:12px;border-radius:50%;flex:none}
+.tag-accent-swatches .selected{outline:2px solid var(--ink);outline-offset:2px}
 .tag-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tag-edit-cancel{font-size:13.5px;color:var(--muted);padding:10px 6px}
 .tag-manager .tag-edit .tag-edit-save{background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 26px;font-size:13.5px;font-weight:600}
