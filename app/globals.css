@@ -258,6 +258,7 @@
 .tag-add-button svg{flex-shrink:0;color:var(--muted)}
 .tag-add-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .tag-add-form{margin-top:0!important;margin-bottom:16px}
+.tag-add-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 
 /* Calendar tag charts: independent cards and labels above each bar. */
 .calendar-tag-filter{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:13px}.calendar-tag-filter select{min-width:0;max-width:70%}

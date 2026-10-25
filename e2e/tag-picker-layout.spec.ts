@@ -28,7 +28,7 @@ test('picker adds a brand-new tag, selects it, and rejects duplicate names',asyn
  await expect(name).toBeFocused();
  await name.fill('瞑想');
  await form.getByRole('combobox',{name:'所属グループ'}).selectOption('生活');
- await form.getByRole('checkbox',{name:'数量を数える'}).check();
+ await expect(form.getByRole('checkbox')).toHaveCount(0);
  await form.getByRole('button',{name:'タグを保存'}).click();
  await expect(form).toHaveCount(0);
  await expect(dialog).toBeVisible();
