@@ -47,3 +47,26 @@ test('picker adds a brand-new tag, selects it, and rejects duplicate names',asyn
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await expect(dialog.getByRole('button',{name:'瞑想',exact:true})).toBeVisible();
 });
+test('editor adds a brand-new tag without closing or reloading the edit session',async({page})=>{
+ await page.goto('/');await page.getByRole('textbox',{name:'記録するひとこと'}).fill('編集側の追加対象');await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ const entry=page.locator('.journal-entry').last();await entry.locator('.bubble').click();await entry.getByRole('button',{name:'この記録を編集'}).click();
+ const editor=page.getByRole('dialog',{name:'記録を編集'});await expect(editor).toBeVisible();
+ await editor.locator('summary').filter({hasText:'タグ・数量を編集'}).click();
+ await editor.getByRole('button',{name:'新たなタグ追加',exact:true}).click();
+ const form=editor.getByRole('form',{name:'新たなタグ追加',exact:true});
+ await expect(form).toBeVisible();
+ await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('編集タグ');
+ // A native form submission would reload the page and wipe this marker.
+ await page.evaluate(()=>{sessionStorage.setItem('editor-session-marker','alive');});
+ await form.getByRole('button',{name:'タグを保存',exact:true}).click();
+ await expect(form).toHaveCount(0);
+ await expect(editor).toBeVisible();
+ expect(await page.evaluate(()=>sessionStorage.getItem('editor-session-marker'))).toBe('alive');
+ await expect(editor.locator('.quantity-cart')).toContainText('編集タグ');
+ await editor.getByRole('button',{name:'変更を保存',exact:true}).click();
+ await expect(editor).toHaveCount(0);
+ await expect(entry).toContainText('編集タグ');
+ await page.reload();
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'タグを選択',exact:true}).getByRole('button',{name:'編集タグ',exact:true})).toBeVisible();
+});
