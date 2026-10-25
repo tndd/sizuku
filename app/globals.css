@@ -462,9 +462,9 @@ html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-l
    color (at quarter strength since 2026-10-26, see the dot rule below);
    it has no tail element, and its only dot is the leading group dot,
    in the same position as the other displays. */
-html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone);padding-right:3px}
-html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone);text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px}
-html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone);flex:none}
+html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone-safe,var(--tag-tone));padding-right:3px}
+html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px}
+html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone-safe,var(--tag-tone));flex:none}
 /* Dot display (form corrected 2026-10-25, dot position re-corrected
    2026-10-26): the pill frame above still applies (same border and
    radius as the pill display), but the whole mark is filled with the
@@ -485,8 +485,10 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .e
    manager's option buttons use — while the leading group dot keeps
    its full-strength color and ring (it is allowed to stand out), and
    the fixed dark text is unchanged (it stays legible on the lighter
-   fill). */
-html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone) 25%,var(--surface))!important;color:#272b2a}
+   fill). The accent that is mixed is the neutralized one
+   (--tag-tone-safe), so an extreme accent is pulled to light gray
+   before the mix. */
+html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface))!important;color:#272b2a}
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
@@ -512,7 +514,7 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
 .tag-group-dot{display:inline-block;vertical-align:middle;width:7px;height:7px;border:0;border-radius:50%;background:var(--group-tone);flex:none}
 .tag-mark>.tag-group-dot{background:var(--group-tone)!important}
 .entry-tags .tag-group-dot{border:0;border-radius:50%}
-.tag-picker-sheet .tag-mark::after,.composer-wrap>.chosen-tags .tag-mark::after,.search-screen .tag-browser .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone);flex:none}
+.tag-picker-sheet .tag-mark::after,.composer-wrap>.chosen-tags .tag-mark::after,.search-screen .tag-browser .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone-safe,var(--tag-tone));flex:none}
 
 /* Statistics (design unification unit 2, 2026-10-25): the approved mock's
    hierarchy ported onto the app's theme variables — hero numbers first,
@@ -615,3 +617,47 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
 .tag-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tag-edit-cancel{font-size:13.5px;color:var(--muted);padding:10px 6px}
 .tag-manager .tag-edit .tag-edit-save{background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 26px;font-size:13.5px;font-weight:600}
+
+/* Tag display modes apply to every tag mark (2026-10-26). The ⋮ choice
+   on the journal used to restyle only the journal's own entry tags;
+   everywhere else the mark kept a fixed shape of its own (always the
+   pill cap in the picker sheet, the composer's chosen tags and the
+   search tag browser, a plain mark in the editor's picker, a
+   currentColor frame in search suggestions and results, an asymmetric
+   frame in statistics, a tinted button in tag management), so switching
+   the display changed one screen and left the rest behind. The three
+   displays now share the journal's grammar on every surface that draws
+   a .tag-mark: pill = neutral frame, surface ground, tail cap in the
+   tag's accent; underline = no frame or cap, the accent as an underline
+   under the name and the quantity; dot = the pill frame filled with
+   the accent at quarter strength mixed with the surface color (the
+   journal's fill), fixed dark text, no tail, the leading group dot ringed
+   in the surface color. The journal's entry tags implement exactly
+   this above and are not repeated here. Sizes stay per surface; only
+   the shape grammar is shared. The accent is read from
+   --tag-tone-safe, which neutralizes near-black and near-white
+   accents to a light gray at drawing time (lib/tag-charts.ts). */
+html:not([data-tag-style=underline]):not([data-tag-style=dot]) :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ink);padding:3px 9px;gap:4px}
+html:not([data-tag-style=underline]):not([data-tag-style=dot]) :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone-safe,var(--tag-tone));flex:none}
+html:not([data-tag-style=underline]) :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{text-decoration:none}
+html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{border:0;border-radius:0;background:none;color:var(--ink);padding:3px 2px;gap:4px}
+html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:none}
+html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;padding-right:3px}
+html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px;border:0;padding:0}
+html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface));color:#272b2a;padding:3px 9px;gap:4px}
+html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:none}
+html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
+html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{border:0;padding-left:0;margin-left:0}
+:is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{max-width:100%}
+:is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{min-width:0;overflow-wrap:anywhere}
+/* Hosts stop carrying a competing shape, so the mark itself is the
+   chip in every display: the editor's tag browser joins the sheet and
+   search forms (plain wrapper buttons), tag management drops its
+   tinted button ground (the mark carries the shape there too, like
+   everywhere else), and the composer's suggestion tag button gives up
+   its own outline. The pressed ring moves outside the mark so it
+   reads the same on a filled dot display as on a pill. */
+.journal-editor .tag-browser .tag-options button{border:0;border-radius:999px;padding:0;min-height:44px;max-width:100%;background:transparent}
+.tag-browser .tag-options [aria-pressed=true]{background:transparent;box-shadow:0 0 0 2px var(--muted)}
+.tag-manager .tag-options button{background:transparent;padding:2px 4px}
+.composer-suggestions .suggestion-option>button:first-child{border:0;background:none}

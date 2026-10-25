@@ -10,6 +10,30 @@ export function tagChartColorForTag(tag:string):string {
  let hash=0;for(const character of tag)hash=(Math.imul(hash,31)+character.codePointAt(0)!)>>>0;
  return TAG_CHART_COLORS[hash%TAG_CHART_COLORS.length];
 }
+/** The light gray an extreme accent is drawn in instead: the app's own
+ * neutral gray (the rating scale's middle gray), which reads as a pale
+ * gray on both the light and the dark theme. */
+export const NEUTRALIZED_ACCENT = '#c0c0c0';
+function relativeLuminance(hex:string):number {
+ const channel=(i:number)=>{const v=parseInt(hex.slice(i,i+2),16)/255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4;};
+ return 0.2126*channel(1)+0.7152*channel(3)+0.0722*channel(5);
+}
+/** An accent that is (nearly) black or (nearly) white floats off the
+ * surface in every tag display, so at drawing time it is pulled to a
+ * light neutral gray. Mid-tone accents pass through untouched. This is
+ * a drawing rule only: the stored color and the chart color never
+ * change, so a tag keeps one color identity everywhere. */
+export function neutralizeAccent(hex:string):string {
+ const luminance=relativeLuminance(hex);
+ return luminance<=0.05||luminance>=0.90?NEUTRALIZED_ACCENT:hex;
+}
+/** The accent tag marks actually paint with (tail cap, underline, dot
+ * fill): the tag's effective color — the saved color when one is picked,
+ * otherwise the automatic color (see tagColorForTag) — with extreme
+ * values neutralized at drawing time. */
+export function tagAccentTone(catalog:Catalog|undefined,tag:string):string {
+ return neutralizeAccent(tagColorForTag(catalog,tag));
+}
 export function tagChartColor(chart:TagChart):string {
  return tagChartColorForTag(chart.tag);
 }

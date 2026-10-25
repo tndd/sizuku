@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {GROUP_COLORS,GROUP_ICONS,TAG_ACCENT_COLORS,UNGROUPED,orderedGroups,groupAppearance,tagAppearance,moveGroup,saveGroupAppearance,catalogSchema,type Catalog,type TagDefinition,type GroupAppearance} from '../lib/tags';
-import {tagChartColorForTag,tagColorForTag} from '../lib/tag-charts';
+import {tagChartColorForTag,tagColorForTag,tagAccentTone} from '../lib/tag-charts';
 import type {CSSProperties} from 'react';
 import {TagPlus,FolderPlus,ArrowUp,ArrowDown,Pencil} from 'lucide-react';
 // The group's marker is a plain dot in the group color (--group-tone, set by
@@ -9,7 +9,7 @@ import {TagPlus,FolderPlus,ArrowUp,ArrowDown,Pencil} from 'lucide-react';
 // are no longer rendered anywhere; the icon value stays in the catalog data.
 function GroupDot(){return <span className="tag-group-dot" aria-hidden="true"/>;}
 export const quantityOf=(q:Record<string,number>|undefined,name:string)=>q&&Object.hasOwn(q,name)?q[name]:1;
-export function TagMark({catalog,name,quantity=1}:{catalog:Catalog;name:string;quantity?:number}){const a=tagAppearance(catalog,name);return <span className="tag-mark" data-group-color={a.color} style={{'--tag-tone':tagColorForTag(catalog,name)} as CSSProperties} title={`${a.group}グループ`}><GroupDot/><span className="tag-label">{name}</span>{quantity!==1&&<b>×{quantity}</b>}</span>;}
+export function TagMark({catalog,name,quantity=1}:{catalog:Catalog;name:string;quantity?:number}){const a=tagAppearance(catalog,name);return <span className="tag-mark" data-group-color={a.color} style={{'--tag-tone':tagColorForTag(catalog,name),'--tag-tone-safe':tagAccentTone(catalog,name)} as CSSProperties} title={`${a.group}グループ`}><GroupDot/><span className="tag-label">{name}</span>{quantity!==1&&<b>×{quantity}</b>}</span>;}
 export function TagBrowser({catalog,usage,expanded,onExpanded,onSelect,heading='よく使うタグ',chosen=[],disabled=false,ratingControl,addControl}:{catalog:Catalog;usage:Record<string,number>;expanded:boolean;onExpanded:(open:boolean)=>void;onSelect:(tag:string)=>void;heading?:string;chosen?:string[];disabled?:boolean;ratingControl?:ReactNode;addControl?:ReactNode}){
  const active=catalog.tags.filter(t=>!t.archived),frequent=active.filter(t=>(Object.hasOwn(usage,t.name)?usage[t.name]:0)>0).sort((a,b)=>(usage[b.name]??0)-(usage[a.name]??0)||a.name.localeCompare(b.name,'ja')).slice(0,6);
  const chips=(names:string[])=><div className="tag-options">{names.map(name=><button type="button" key={name} aria-label={name} aria-pressed={chosen.includes(name)} disabled={disabled||(!chosen.includes(name)&&chosen.length>=20)} onClick={()=>onSelect(name)}><TagMark catalog={catalog} name={name}/></button>)}</div>;
