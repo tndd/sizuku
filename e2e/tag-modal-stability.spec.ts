@@ -30,7 +30,7 @@ for(const mode of ['overlay','resize-content'] as const)test(`tag opening holds 
  const before=await page.evaluate(()=>window.scrollY);
  const anchor=await page.locator('.journal-entry').evaluateAll(nodes=>{const node=nodes.find(el=>el.getBoundingClientRect().bottom>100)!;return {id:(node as HTMLElement).dataset.recordId!,top:node.getBoundingClientRect().top};});
  await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- await expect(dialog.getByRole('button',{name:'閉じる',exact:true})).toBeFocused();await expect(input).not.toBeFocused();await expect(input).toHaveValue('残す下書き');
+ await expect(dialog).toBeFocused();await expect(input).not.toBeFocused();await expect(input).toHaveValue('残す下書き');
  expect(await input.evaluate((el:HTMLTextAreaElement)=>[el.selectionStart,el.selectionEnd,el.selectionDirection])).toEqual([1,3,'backward']);
  if(mode==='resize-content')await page.setViewportSize({width:390,height:844});await viewport(page,390,844);
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeCloseTo(before,0);
@@ -43,12 +43,12 @@ for(const mode of ['overlay','resize-content'] as const)test(`tag opening holds 
 test('tag modal traps focus, respects IME Escape and restores plus through every close path',async({page})=>{
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),plus=page.getByRole('button',{name:'タグを選択',exact:true});
  await input.fill('保存しない下書き');
- for(const action of ['close','done','escape','backdrop']){
+ for(const action of ['done','escape','backdrop']){
   await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
-  const close=dialog.getByRole('button',{name:'閉じる',exact:true}),done=dialog.getByRole('button',{name:'完了',exact:true});
-  await expect(close).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(done).toBeFocused();await page.keyboard.press('Tab');await expect(close).toBeFocused();
-  await dialog.dispatchEvent('compositionstart');await close.dispatchEvent('keydown',{key:'Escape',isComposing:true,keyCode:229,bubbles:true});await expect(dialog).toBeVisible();await dialog.dispatchEvent('compositionend');
-  if(action==='close')await close.click();else if(action==='done')await done.click();else if(action==='escape')await page.keyboard.press('Escape');else await page.locator('.tag-picker-layer').click({position:{x:2,y:2}});
+  const first=dialog.locator('summary'),done=dialog.getByRole('button',{name:'完了',exact:true});
+  await expect(dialog).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(done).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();
+  await dialog.dispatchEvent('compositionstart');await first.dispatchEvent('keydown',{key:'Escape',isComposing:true,keyCode:229,bubbles:true});await expect(dialog).toBeVisible();await dialog.dispatchEvent('compositionend');
+  if(action==='done')await done.click();else if(action==='escape')await page.keyboard.press('Escape');else await page.locator('.tag-picker-layer').click({position:{x:2,y:2}});
   await expect(dialog).toHaveCount(0);await expect(plus).toBeFocused();await expect(input).toHaveValue('保存しない下書き');
  }
 });
@@ -78,7 +78,7 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
  }else await expect(input).toBeFocused();
  const heldBottom=await page.locator('.journal-entry').evaluate(el=>el.getBoundingClientRect().bottom);
  if(activation==='keyboard')await plus.press('Enter');else await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- await expect(dialog.getByRole('button',{name:'閉じる',exact:true})).toBeFocused();await expect(page.locator('.composer-wrap')).not.toHaveClass(/is-editing/);
+ await expect(dialog).toBeFocused();await expect(page.locator('.composer-wrap')).not.toHaveClass(/is-editing/);
  await viewport(page,390,844);await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(844,0);
  await expect.poll(()=>page.locator('.journal-entry').evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(heldBottom,0);
  await page.keyboard.press('Escape');await expect(plus).toBeFocused();

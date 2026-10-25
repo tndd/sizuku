@@ -32,7 +32,7 @@ export function useTagPickerModal(open:boolean,onClose:()=>void){
    clearTimeout(quiet);quiet=setTimeout(()=>live(true),Math.max(120,250-(performance.now()-started)));
   };
   quiet=setTimeout(()=>live(true),250);deadline=setTimeout(()=>live(true),700);
-  const focusClose=()=>node.querySelector<HTMLButtonElement>('[data-picker-close]')?.focus({preventScroll:true});
+  const focusClose=()=>{const target=node.querySelector<HTMLButtonElement>('[data-picker-close]');if(target)target.focus({preventScroll:true});else node.focus({preventScroll:true});};
   const containFocus=(event:FocusEvent)=>{if(event.target instanceof Node&&!node.contains(event.target)&&!(event.target instanceof Element&&event.target.closest('[data-sheet-rating-menu]')))focusClose();};
   const stopBackdropScroll=(event:Event)=>{if(event.target instanceof Node&&!node.contains(event.target))event.preventDefault();};
   document.addEventListener('focusin',containFocus);

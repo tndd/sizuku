@@ -115,7 +115,7 @@
 .tag-browser h3 small{font-size:11px}
 .tag-browser .tag-options{margin:12px 0 6px;gap:7px}
 .tag-browser .tag-options button{border:0;border-radius:9px;padding:8px 10px;min-height:34px;background:var(--soft)}
-.tag-browser .tag-options [aria-pressed=true]{outline:1px solid var(--muted)}
+.tag-browser .tag-options [aria-pressed=true]{background:var(--surface);box-shadow:inset 0 0 0 1px var(--muted),0 1px 3px #0002}
 .tag-browser .tag-mark{font-size:13px}
 .tag-browser .all-tag-groups{border:0;padding:0;margin-top:10px}
 .tag-browser .all-tag-groups>summary{font-size:13px;color:var(--muted);padding:12px 0;min-height:40px}
@@ -229,7 +229,6 @@
 .journal-entry .entry-tags>button,.composer-wrap>.chosen-tags .tag-mark{font-size:12px}
 .entry-rating-bar{max-width:calc(100% - var(--entry-rail-reserve))}
 
-.tag-picker-heading{display:flex;justify-content:flex-end}
 .tag-picker-actions{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:20px}
 .tag-picker-actions>.pill{min-width:104px;min-height:44px;margin:0}
 .tag-picker-actions>.tag-picker-reset{border:1px solid var(--muted);background:transparent}
@@ -239,7 +238,6 @@
 .tag-picker-sheet .tag-options .tag-mark{padding:3px 9px}
 .tag-picker-sheet .tag-mark{max-width:100%}
 .tag-picker-sheet .tag-label{min-width:0;overflow-wrap:anywhere}
-.tag-picker-sheet .tag-options [aria-pressed=true]{outline:2px solid var(--muted);outline-offset:2px}
 .tag-picker-sheet .quantity-row>.tag-mark{flex:0 1 auto;min-width:0;margin-right:auto}
 .tag-picker-sheet .quantity-stepper{flex:none}
 
@@ -252,9 +250,16 @@
 .tag-edit{scroll-margin:24px}
 @media(max-width:480px){.manager-actions .manager-add{flex:1 1 140px}}
 
+/* In-picker tag creation: a compact header row at the top of the picker. */
+.tag-add-button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:500}
+.tag-add-button svg{flex-shrink:0;color:var(--muted)}
+.tag-add-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.tag-add-form{margin-top:0!important;margin-bottom:16px}
+.tag-add-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
 /* Calendar tag charts: independent cards and labels above each bar. */
 .calendar-tag-filter{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:13px}.calendar-tag-filter select{min-width:0;max-width:70%}
-.tag-charts{display:grid;gap:16px;margin-top:24px}.tag-charts>.footnote{margin:0}.tag-chart-add{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.tag-chart-add label{display:grid;gap:7px;min-width:0;flex:1;font-size:13px}.tag-chart-add select{min-width:0;width:100%}.tag-chart-add button{display:inline-flex;align-items:center;gap:6px;min-height:42px}
+.tag-charts{display:grid;gap:16px;margin-top:24px}.tag-charts>.footnote{margin:0}.tag-chart-add{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.tag-chart-add label{display:grid;gap:7px;min-width:180px;flex:1 1 calc(66.6667% - 6.6667px);font-size:13px}.tag-chart-add select{min-width:0;width:100%;height:44px}.tag-chart-add button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;flex:1 1 calc(33.3333% - 3.3333px);white-space:nowrap;font-size:12px;padding:10px 6px}
 .tag-chart-card{min-width:0}.tag-chart-card>.tag-chart-heading{border:0;padding:0;margin:0 0 8px}.tag-chart-card>.tag-chart-heading h3{overflow-wrap:anywhere}.tag-chart-card>select{max-width:100%;width:100%}.tag-chart-period{font-size:11px}.tag-chart-scroll{overflow-x:auto;padding-top:4px}.tag-chart-card .tag-counts{min-width:420px;padding-left:0;gap:8px}.tag-chart-card .count-track{height:100px}.tag-bar-stack{width:100%;position:relative;display:flex;justify-content:center}.tag-chart-card .count-bar{height:100%;width:70%;border-radius:4px 4px 0 0}.tag-chart-card .chart-count{position:absolute;bottom:100%;line-height:1.4;padding-bottom:4px;white-space:nowrap;font-variant-numeric:tabular-nums}.tag-chart-card .chart-date{margin-top:4px}
 
 /* Measure the composer instead of reserving an unrelated fixed 160px. */
@@ -379,19 +384,21 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .journal-entry:has(.entry-edit.is-revealed){z-index:4}
 
 /* The backdrop covers the screen; only the sheet follows the usable visual viewport. */
-.tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:var(--picker-height,calc(100dvh - 16px));overscroll-behavior:contain;touch-action:pan-y}
+.tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:min(54dvh,var(--picker-height,calc(100dvh - 16px)));overscroll-behavior:contain;touch-action:pan-y}
 .tag-picker-layer .tag-picker-sheet.is-settling{transition:bottom 180ms ease-out,max-height 180ms ease-out}
 @media(prefers-reduced-motion:reduce){.tag-picker-layer .tag-picker-sheet.is-settling{transition:none}}
 
 .bubble>.entry-edit:hover{background:#ffffff40}
 
-.all-tags-row{position:relative}
+.all-tags-row{position:relative;display:flex;align-items:flex-start;gap:6px}
+.all-tags-row .all-tag-groups{flex:0 1 auto;min-width:0}
+.all-tags-row>.tag-add-button{flex:0 0 auto;margin-top:17px;min-height:30px;padding:4px 9px;font-size:12px}
 .all-tags-row .sheet-rating{position:absolute;top:8px;right:0;display:flex;align-items:center;gap:6px}
-.all-tags-row:has(>.sheet-rating) summary{margin-right:88px}
+.all-tags-row:has(>.sheet-rating){padding-right:72px}
 .sheet-rating-label{font-size:13px;color:var(--muted);white-space:nowrap}
 .sheet-rating .dial-button{width:40px;height:40px;min-width:40px}
 .sheet-rating .dial-button svg{width:36px;height:36px}
-.tag-picker-sheet .all-tag-groups>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600;list-style:none}
+.tag-picker-sheet .all-tag-groups>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600;list-style:none}
 .tag-picker-sheet .all-tag-groups>summary::-webkit-details-marker{display:none}
 .tag-picker-sheet .all-tag-groups>summary::before{content:'›';font-size:18px;line-height:1;color:var(--muted);transition:transform 300ms}
 .tag-picker-sheet .all-tag-groups[open]>summary::before{transform:rotate(90deg)}
