@@ -147,7 +147,7 @@
  .all-tag-groups::details-content{block-size:0;overflow:hidden;transition:block-size 340ms,content-visibility 340ms allow-discrete}
  .all-tag-groups[open]::details-content{block-size:auto}
 }
-@media(prefers-reduced-motion:reduce){.composer-wrap,.composer,.composer textarea,.sidebar-period>summary:before,.all-tag-groups::details-content,.tag-picker-sheet .all-tag-groups>summary::before{transition:none!important}.sidebar-layer .sidebar,.sidebar-layer .scrim{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.composer-wrap,.composer,.composer textarea,.sidebar-period>summary:before,.all-tag-groups::details-content,.tag-picker-sheet .all-tag-groups>summary::before,.journal-editor .all-tag-groups>summary::before{transition:none!important}.sidebar-layer .sidebar,.sidebar-layer .scrim{animation:none!important}}
 @media(max-width:360px){.fourteen-columns{gap:4px}}
 
 .entry-time{display:inline-flex;align-items:center;gap:4px;padding:2px 0}
@@ -175,7 +175,7 @@
 .composer-actions>.plus svg,.composer-actions .send svg{display:block}
 .composer-wrap>.chosen-tags{gap:6px;padding:0 2px 8px}
 .composer-wrap>.chosen-tags button{padding:0;min-height:28px;background:none}
-.composer-wrap>.chosen-tags .tag-mark,.tag-picker-sheet .tag-mark{border:1px solid var(--border);border-radius:999px;padding:3px 9px;background:var(--surface);color:var(--ink)}
+.composer-wrap>.chosen-tags .tag-mark,.tag-picker-sheet .tag-mark,.journal-editor .tag-mark{border:1px solid var(--border);border-radius:999px;padding:3px 9px;background:var(--surface);color:var(--ink)}
 .composer-wrap>.chosen-tags .tag-label{text-decoration:none}
 .composer-wrap>.chosen-tags button>span:last-child{opacity:1}
 .sidebar{width:min(280px,82vw);padding:16px;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
@@ -233,11 +233,13 @@
 .tag-picker-actions>.pill{min-width:104px;min-height:44px;margin:0}
 .tag-picker-actions>.tag-picker-reset{border:1px solid var(--muted);background:transparent}
 
-/* Picker chips share the composer pill; journal tags remain plain links. */
-.tag-picker-sheet .tag-options button{border:0;border-radius:999px;padding:0;background:transparent;max-width:100%}
-.tag-picker-sheet .tag-options .tag-mark{padding:3px 9px}
-.tag-picker-sheet .tag-mark{max-width:100%}
-.tag-picker-sheet .tag-label{min-width:0;overflow-wrap:anywhere}
+/* Picker chips share the composer pill; journal tags remain plain links.
+   The record editor's picker wears the same form as the sheet's (its
+   option buttons keep their own 44px min-height as the touch target). */
+.tag-picker-sheet .tag-options button,.journal-editor .tag-options button{border:0;border-radius:999px;padding:0;background:transparent;max-width:100%}
+.tag-picker-sheet .tag-options .tag-mark,.journal-editor .tag-options .tag-mark{padding:3px 9px}
+.tag-picker-sheet .tag-mark,.journal-editor .tag-mark{max-width:100%}
+.tag-picker-sheet .tag-label,.journal-editor .tag-label{min-width:0;overflow-wrap:anywhere}
 .tag-picker-sheet .quantity-row>.tag-mark{flex:0 1 auto;min-width:0;margin-right:auto}
 .tag-picker-sheet .quantity-stepper{flex:none}
 
@@ -431,10 +433,10 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .sheet-rating-label{font-size:13px;color:var(--muted);white-space:nowrap}
 .sheet-rating .dial-button{width:40px;height:40px;min-width:40px}
 .sheet-rating .dial-button svg{width:36px;height:36px}
-.tag-picker-sheet .all-tag-groups>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600;list-style:none}
-.tag-picker-sheet .all-tag-groups>summary::-webkit-details-marker{display:none}
-.tag-picker-sheet .all-tag-groups>summary::before{content:'›';font-size:18px;line-height:1;color:var(--muted);transition:transform 300ms}
-.tag-picker-sheet .all-tag-groups[open]>summary::before{transform:rotate(90deg)}
+.tag-picker-sheet .all-tag-groups>summary,.journal-editor .all-tag-groups>summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600;list-style:none}
+.tag-picker-sheet .all-tag-groups>summary::-webkit-details-marker,.journal-editor .all-tag-groups>summary::-webkit-details-marker{display:none}
+.tag-picker-sheet .all-tag-groups>summary::before,.journal-editor .all-tag-groups>summary::before{content:'›';font-size:18px;line-height:1;color:var(--muted);transition:transform 300ms}
+.tag-picker-sheet .all-tag-groups[open]>summary::before,.journal-editor .all-tag-groups[open]>summary::before{transform:rotate(90deg)}
 .sheet-rating-menu{position:fixed;width:210px;padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:50;--mood-1:#EE536B;--mood-2:#EDCB66;--mood-3:#D7DADC;--mood-4:#78D6A6;--mood-5:#4299EF}
 html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--mood-3:#A8B0AD;--mood-4:#72CCA6;--mood-5:#62AEF5}
 .sheet-rating-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-size:14px}
@@ -597,11 +599,12 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
 .tag-manager .tag-options button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:color-mix(in srgb,var(--tag-tone) 15%,var(--surface));padding:8px 14px 8px 12px;min-height:37px;font-size:13.5px}
 .tag-manager .tag-options button.archived{opacity:.55}
 .tag-hidden-label{font-size:10px;font-weight:600;color:var(--muted);background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:999px;padding:2px 7px;flex:none}
-/* 編集フォーム：影で浮く面カード。入力欄は線なしの面、チェックは四角、操作は格分け */
-.tag-manager .tag-edit{background:var(--surface);border-radius:24px;box-shadow:0 8px 30px #0002;padding:18px 16px 16px;margin-top:20px}
-.tag-manager .tag-edit h3{font-size:14.5px}
-.tag-manager .tag-edit label{font-size:11.5px;font-weight:600;color:var(--muted);gap:7px}
-.tag-manager .tag-edit input:not([type=checkbox]),.tag-manager .tag-edit select{border:0;border-radius:16px;background:var(--soft);padding:13px 14px;font-size:14.5px;color:var(--ink)}
+/* 編集フォーム：影で浮く面カード。入力欄は線なしの面、チェックは四角、操作は格分け。
+   ピッカー内のタグ追加フォーム（.tag-add-form）も同じ文法で揃える */
+.tag-manager .tag-edit,.tag-add-form{background:var(--surface);border-radius:24px;box-shadow:0 8px 30px #0002;padding:18px 16px 16px;margin-top:20px}
+.tag-manager .tag-edit h3,.tag-add-form h3{font-size:14.5px}
+.tag-manager .tag-edit label,.tag-add-form label{font-size:11.5px;font-weight:600;color:var(--muted);gap:7px}
+.tag-manager .tag-edit input:not([type=checkbox]),.tag-manager .tag-edit select,.tag-add-form input:not([type=checkbox]),.tag-add-form select{border:0;border-radius:16px;background:var(--soft);padding:13px 14px;font-size:14.5px;color:var(--ink)}
 .tag-manager .tag-edit label.check{font-size:14px;font-weight:400;color:var(--ink);display:flex;align-items:center;gap:11px}
 .tag-manager .tag-edit .check input{appearance:none;width:23px;height:23px;border-radius:7px;background:var(--soft);padding:0;display:grid;place-items:center;flex:none;cursor:pointer}
 .tag-manager .tag-edit .check input::after{content:"";width:11px;height:6px;border-left:2.5px solid var(--bg);border-bottom:2.5px solid var(--bg);transform:rotate(-45deg) translate(1px,-1px);opacity:0}
@@ -616,7 +619,7 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
 .tag-accent-swatches .selected{outline:2px solid var(--ink);outline-offset:2px}
 .tag-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tag-edit-cancel{font-size:13.5px;color:var(--muted);padding:10px 6px}
-.tag-manager .tag-edit .tag-edit-save{background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 26px;font-size:13.5px;font-weight:600}
+.tag-manager .tag-edit .tag-edit-save,.tag-add-form .tag-edit-save{background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 26px;font-size:13.5px;font-weight:600}
 
 /* Tag display modes apply to every tag mark (2026-10-26). The ⋮ choice
    on the journal used to restyle only the journal's own entry tags;
