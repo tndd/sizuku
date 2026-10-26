@@ -48,7 +48,10 @@ export const TAG_ACCENT_COLORS: readonly { id: TagAccentColor; name: string }[] 
 ];
 // The pre-unification palette (the six automatic chart colors plus two
 // achromatic tones). Retained in the schema only for backward
-// compatibility with already-saved catalogs; see the note above.
+// compatibility with already-saved catalogs; see the note above. At
+// resolution time a saved legacy color is shown as its nearest unified
+// palette color (nearestTagAccentColor in lib/tag-charts.ts); the
+// stored value itself is never rewritten.
 export const LEGACY_TAG_ACCENT_COLORS: readonly { id: TagAccentColor; name: string }[] = [
     { id: '#78a99a', name: 'みどり' }, { id: '#8da7cb', name: 'あお' }, { id: '#b49ac3', name: 'むらさき' },
     { id: '#d0a174', name: 'オレンジ' }, { id: '#b59c6b', name: 'からし' }, { id: '#bf8f99', name: 'ピンク' },
