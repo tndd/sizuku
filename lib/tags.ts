@@ -28,21 +28,42 @@ export const catalogSchema = z.object({
     groupStyles: z.record(name, appearanceSchema).optional(),
     deletedNames: z.array(name).max(5000).optional(),
     groups: z.array(name.refine(n => n !== FREQUENT, 'よく使うタグは自動集計用の名前です')).max(50),
-    tags: z.array(z.object({ name, group: name, quantified: z.boolean(), unit: z.string().trim().max(10), archived: z.boolean(), color: z.enum(['#78a99a', '#8da7cb', '#b49ac3', '#d0a174', '#b59c6b', '#bf8f99', '#87908b', '#b5b5b5']).optional() }).strict()).max(1000)
+    tags: z.array(z.object({ name, group: name, quantified: z.boolean(), unit: z.string().trim().max(10), archived: z.boolean(), color: z.enum(['#cc473d', '#dd7f24', '#e0a80c', '#2e9e77', '#3d7bd0', '#8a54c2', '#de5f92', '#7d8a83', '#74b72e', '#63aed6', '#78a99a', '#8da7cb', '#b49ac3', '#d0a174', '#b59c6b', '#bf8f99', '#87908b', '#b5b5b5']).optional() }).strict()).max(1000)
 }).strict().refine(c => c.groups.includes(UNGROUPED) && new Set(c.groups).size === c.groups.length, 'グループ名の重複、または未分類の削除はできません').refine(c => new Set(c.tags.map(t => t.name)).size === c.tags.length, '同じ名前のタグは一つまでです').refine(c => c.tags.every(t => c.groups.includes(t.group)), 'タグの所属先を確認してください').transform(c => ({ ...c, groups: orderedGroups(c.groups) }));
 export type Catalog = z.infer<typeof catalogSchema>;
 export type TagDefinition = Catalog['tags'][number];
 export type TagAccentColor = NonNullable<TagDefinition['color']>;
 // The fixed palette a tag's accent color is picked from in the tag editor:
-// the six automatic chart colors (lib/tag-charts.ts TAG_CHART_COLORS) plus
-// the two achromatic tones already used elsewhere in the product (the gray
-// group tone and the statistics "uncertain" tone). No other values can be
-// stored — the catalog schema above rejects anything outside this set.
+// the unified palette fixed by sizuku-tag-color-anchor.md — the basic
+// eight colors plus 黄緑 and 水色 (adopted 2026-10-27), ten in all. No
+// values outside the anchor are offered here. The catalog schema above
+// additionally keeps accepting the previous palette (LEGACY_TAG_ACCENT_
+// COLORS below) so tags saved before this palette existed keep loading
+// exactly as they were; legacy values are parseable, not pickable.
 export const TAG_ACCENT_COLORS: readonly { id: TagAccentColor; name: string }[] = [
+    { id: '#cc473d', name: 'あか' }, { id: '#dd7f24', name: 'オレンジ' }, { id: '#e0a80c', name: 'きいろ' },
+    { id: '#2e9e77', name: 'みどり' }, { id: '#3d7bd0', name: 'あお' }, { id: '#8a54c2', name: 'むらさき' },
+    { id: '#de5f92', name: 'ピンク' }, { id: '#7d8a83', name: 'グレー' },
+    { id: '#74b72e', name: '黄緑' }, { id: '#63aed6', name: '水色' },
+];
+// The pre-unification palette (the six automatic chart colors plus two
+// achromatic tones). Retained in the schema only for backward
+// compatibility with already-saved catalogs; see the note above.
+export const LEGACY_TAG_ACCENT_COLORS: readonly { id: TagAccentColor; name: string }[] = [
     { id: '#78a99a', name: 'みどり' }, { id: '#8da7cb', name: 'あお' }, { id: '#b49ac3', name: 'むらさき' },
     { id: '#d0a174', name: 'オレンジ' }, { id: '#b59c6b', name: 'からし' }, { id: '#bf8f99', name: 'ピンク' },
     { id: '#87908b', name: 'グレー' }, { id: '#b5b5b5', name: 'うすグレー' },
 ];
+// Group colors are no longer a separate palette: each group color id
+// resolves by name into the same unified palette above (anchor decision
+// 2026-10-26). This map is the name resolution; app/globals.css carries
+// the same values as the --group-tone custom properties keyed by
+// [data-group-color], and a unit test keeps the two in step. 青緑 and 緑
+// both resolve to みどり, and 黄土 resolves to きいろ.
+export const GROUP_TONE_COLORS: Record<GroupAppearance['color'], TagAccentColor> = {
+    gray: '#7d8a83', blue: '#3d7bd0', teal: '#2e9e77', green: '#2e9e77',
+    amber: '#e0a80c', rose: '#de5f92', violet: '#8a54c2',
+};
 export function defaultCatalog(): Catalog { return { revision: 0, groups: ['生活', '症状', '薬・運動', UNGROUPED], tags: DEFAULT_TAGS.map((name, i) => ({ name, group: name === '服薬' ? '薬・運動' : '生活', quantified: false, unit: '', archived: false })) }; }
 export function mergeCatalog(c: Catalog, names: string[]): Catalog { const known = new Set([...c.tags.map(t => t.name), ...(c.deletedNames ?? [])]); return { ...c, groups: orderedGroups(c.groups), tags: [...c.tags, ...[...new Set(names)].filter(n => !known.has(n)).map(name => ({ name, group: UNGROUPED, quantified: false, unit: '', archived: false }))] }; }
 export function frequentTags(c: Catalog, usage: Record<string, number>) { return c.tags.filter(t => !t.archived && (usage[t.name] ?? 0) > 0).sort((a, b) => (usage[b.name] ?? 0) - (usage[a.name] ?? 0) || a.name.localeCompare(b.name, 'ja')).slice(0, 6); }
