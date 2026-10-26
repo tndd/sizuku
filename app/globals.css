@@ -462,40 +462,39 @@ html:not([data-tag-style=underline]) .journal-entry .entry-tags .tag-mark .tag-l
    the text spacing unchanged, so the line reads as one). Pill display
    paints the pill's rounded tail cap in the tag's own color. Dot display
    keeps the pill frame and fills the whole mark with the tag's own
-   color (at quarter strength since 2026-10-26, see the dot rule below);
-   it has no tail element, and its only dot is the leading group dot,
-   in the same position as the other displays. */
+   color (at the reader's chosen strength since 2026-10-27, see the
+   dot rule below); it has no tail element, and its only dot is the
+   leading group dot, in the same position as the other displays. */
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark .tag-label{text-decoration-color:var(--tag-tone-safe,var(--tag-tone));padding-right:3px}
 html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px}
 html:not([data-tag-style=underline]):not([data-tag-style=dot]) .journal-entry .entry-tags .tag-mark::after{content:"";width:12px;align-self:stretch;margin:-3px -9px -3px 0;border-radius:0 999px 999px 0;background:var(--tag-tone-safe,var(--tag-tone));flex:none}
 /* Dot display (form corrected 2026-10-25, dot position re-corrected
-   2026-10-26): the pill frame above still applies (same border and
-   radius as the pill display), but the whole mark is filled with the
-   tag's own accent color. The only dot is the leading group dot — the
-   same dot, in the same head position, as the pill and underline
-   displays — and there is no tail element (the generic ::after cap rule
-   above already excludes this mode). The text on the fill takes the
-   theme's ink: the fill is three quarters surface color, so it follows
-   the theme — pale on the light theme, dark on the dark theme — and
-   fixed dark text on the darkened fill was illegible (user report
-   2026-10-26; measured contrast as low as 1.4). On the light theme
-   var(--ink) is exactly the #272b2a the fixed color used to be, so the
-   light appearance is unchanged. Unlike the other displays, here the leading dot sits on the
-   fill rather than on the surface, so it wears a thin ring in the
-   surface color to stay visible on fills whose hue is close to the
-   group's. Fill strength 2026-10-26 (user feedback, twice the same
-   day: the full-strength fill overpowered the entry bubbles, and the
-   half mix was still too strong): the fill is now the accent at 25%
-   mixed with 75% surface color — the same color-mix idiom the tag
-   manager's option buttons use — while the leading group dot keeps
-   its full-strength color and ring (it is allowed to stand out). The accent that is mixed is the neutralized one
-   (--tag-tone-safe), so an extreme accent is pulled to light gray
-   before the mix. On the dark theme the text is then weakened to
-   four fifths of the ink (user feedback 2026-10-26: the tags should
-   sit quieter than the entry bubbles above them, not speak at the
-   same full strength); the light theme keeps the full ink. */
-html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface))!important;color:var(--ink)}
-html[data-theme=dark][data-tag-style=dot] .journal-entry .entry-tags .tag-mark{color:color-mix(in srgb,var(--ink) 80%,transparent)}
+   2026-10-26, fill unified 2026-10-27): the pill frame above still
+   applies (same border and radius as the pill display), but the whole
+   mark is filled with the tag's own accent color. The only dot is the
+   leading group dot — the same dot, in the same head position, as the
+   pill and underline displays — and there is no tail element (the
+   generic ::after cap rule above already excludes this mode). Unlike
+   the other displays, here the leading dot sits on the fill rather
+   than on the surface, so it wears a thin ring in the surface color
+   only (white on the light theme, the dark surface on the dark theme)
+   to stay visible on fills whose hue is close to the group's.
+   Fill derivation (2026-10-27, superseding the separate light 25%
+   surface mix / dark full-strength variant and the dark theme's
+   weakened light text): both themes derive the fill the same way —
+   the accent (the neutralized one, --tag-tone-safe) mixed toward
+   white at the reader's chosen strength, --tag-dot-fill-pct. The
+   default strength is 0.6 (60%); "原色" is 100%, which mixes in no
+   white at all and paints the basic color itself. Because the fill
+   is lightened toward white in both themes, the text on it is the
+   fixed dark #272b2a for every tag color in both themes. */
+:root{--tag-dot-fill-pct:60%}
+html[data-tag-dot-fill="100"]{--tag-dot-fill-pct:100%}
+html[data-tag-dot-fill="80"]{--tag-dot-fill-pct:80%}
+html[data-tag-dot-fill="60"]{--tag-dot-fill-pct:60%}
+html[data-tag-dot-fill="40"]{--tag-dot-fill-pct:40%}
+html[data-tag-dot-fill="25"]{--tag-dot-fill-pct:25%}
+html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark{background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) var(--tag-dot-fill-pct,60%),#fff)!important;color:#272b2a}
 html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 .view-menu-wrap{margin-left:auto;position:relative}
 .view-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:208px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px #0002;padding:8px;z-index:50}
@@ -649,10 +648,9 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
    a .tag-mark: pill = neutral frame, surface ground, tail cap in the
    tag's accent; underline = no frame or cap, the accent as an underline
    under the name and the quantity; dot = the pill frame filled with
-   the accent at quarter strength mixed with the surface color (the
-   journal's fill), text in the theme's ink (the fill is mostly surface
-   color, so the dark theme's dark fill takes the light ink), no tail,
-   the leading group dot ringed
+   the accent mixed toward white at the reader's chosen strength
+   (the journal's fill, default 0.6), text in the fixed dark #272b2a
+   in both themes, no tail, the leading group dot ringed
    in the surface color. The journal's entry tags implement exactly
    this above and are not repeated here. Sizes stay per surface; only
    the shape grammar is shared. The accent is read from
@@ -665,13 +663,10 @@ html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics
 html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:none}
 html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;padding-right:3px}
 html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{text-decoration:underline;text-decoration-color:var(--tag-tone-safe,var(--tag-tone));text-decoration-thickness:1px;text-underline-offset:4px;margin-left:-3px;border:0;padding:0}
-html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) 25%,var(--surface));color:var(--ink);padding:3px 9px;gap:4px}
+html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--tag-tone-safe,var(--tag-tone)) var(--tag-dot-fill-pct,60%),#fff);color:#272b2a;padding:3px 9px;gap:4px}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark::after{content:none}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>.tag-group-dot{box-shadow:0 0 0 1.5px var(--surface)}
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{border:0;padding-left:0;margin-left:0}
-/* Dark dot text weakened to four fifths of the ink, as in the journal
-   (see the note there); the light theme keeps the full ink. */
-html[data-theme=dark][data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{color:color-mix(in srgb,var(--ink) 80%,transparent)}
 :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{max-width:100%}
 :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{min-width:0;overflow-wrap:anywhere}
 /* Hosts stop carrying a competing shape, so the mark itself is the

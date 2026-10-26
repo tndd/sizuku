@@ -25,4 +25,7 @@ export const themeBootstrap = `(function(){
  var tagStyle='pill';
  try { var savedTagStyle=localStorage.getItem('sizuku-tag-style'); if(savedTagStyle==='underline'||savedTagStyle==='dot') tagStyle=savedTagStyle; } catch(e) {}
  document.documentElement.dataset.tagStyle=tagStyle;
+ var tagDotFill='60';
+ try { var savedTagDotFill=localStorage.getItem('sizuku-tag-dot-fill'); if(savedTagDotFill==='100'||savedTagDotFill==='80'||savedTagDotFill==='40'||savedTagDotFill==='25') tagDotFill=savedTagDotFill; } catch(e) {}
+ document.documentElement.dataset.tagDotFill=tagDotFill;
 })();`;
