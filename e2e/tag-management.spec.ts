@@ -14,13 +14,13 @@ test('group editor receives focus, survives an empty name, and saves appearance 
  await name.fill('暮らし');await form.getByRole('combobox',{name:'グループの色'}).selectOption('rose');
  await form.getByRole('combobox',{name:'グループのアイコン'}).selectOption('heart');
  await form.getByRole('button',{name:'グループを保存'}).click();await expect(form).toHaveCount(0);
- await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('background-color','oklch(0.654228 0.117675 3.71417)') /* group dot drawn boosted: rose #bd8995 at OKLCH L-0.03, Cx1.8 */;
+ await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('background-color','oklch(0.628239 0.14 357.566)') /* group dot drawn boosted: rose resolves to ピンク #de5f92 in the unified palette, at OKLCH L-0.03, Cx1.8 capped at 0.14 */;
  await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('width','7px');
  await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('height','7px');
  const group=page.locator('.tag-manager>section').filter({has:page.getByRole('heading',{name:'暮らし',exact:true})});
  await expect(group.getByRole('button',{name:'散歩',exact:true})).toBeVisible();
  await page.reload();await openManager(page);
- await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('background-color','oklch(0.654228 0.117675 3.71417)') /* group dot drawn boosted: rose #bd8995 at OKLCH L-0.03, Cx1.8 */;
+ await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('background-color','oklch(0.628239 0.14 357.566)') /* group dot drawn boosted: rose resolves to ピンク #de5f92 in the unified palette, at OKLCH L-0.03, Cx1.8 capped at 0.14 */;
  await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('width','7px');
  await expect(page.getByRole('heading',{name:'暮らし',exact:true}).locator('.tag-group-dot')).toHaveCSS('height','7px');
  await expect(page.getByRole('button',{name:'生活を編集',exact:true})).toHaveCount(0);
