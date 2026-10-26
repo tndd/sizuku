@@ -1,14 +1,15 @@
 import {test,expect} from '@playwright/test';
 import {chooseRating} from './rating-helpers';
 // 散歩's accent is the calendar tag charts' automatic color for the tag name
-// (lib/tag-charts.ts tagChartColorForTag): #b59c6b.
-const ACCENT='rgb(181, 156, 107)';
+// (lib/tag-charts.ts tagChartColorForTag): the legacy hash color #b59c6b
+// mapped to its nearest unified palette color, きいろ #e0a80c.
+const ACCENT='rgb(224, 168, 12)';
 // Dot display fill (unified 2026-10-27): the accent mixed toward
 // white at the reader's chosen strength, default 0.6 — the accent at
 // 60% mixed with 40% white, in both themes the same way.
-const ACCENT_FILL=[211,196,166];
+const ACCENT_FILL=[236,203,109];
 // The fill at 原色 (strength 1.0, no white mixed in) is the accent itself.
-const ACCENT_RGB=[181,156,107];
+const ACCENT_RGB=[224,168,12];
 // Chromium serializes a color-mix result as color(srgb r g b) with
 // 0..1 channels (6 decimal places, so rescaling lands within ~0.5 of
 // the true channel); compare per channel with a tolerance of 1.

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,tagChartColorForTag,neutralizeAccent,tagAccentTone,NEUTRALIZED_ACCENT,TAG_CHART_COLORS} from '../lib/tag-charts.ts';
+import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,tagChartColorForTag,tagColorForTag,nearestTagAccentColor,neutralizeAccent,tagAccentTone,NEUTRALIZED_ACCENT,TAG_CHART_COLORS} from '../lib/tag-charts.ts';
+import {TAG_ACCENT_COLORS} from '../lib/tags.ts';
 import {dateOf,localDateOf} from '../lib/model.ts';
 const row=(id,at,tags,quantities)=>({id,at,tags,quantities,note:'',rating:3});
 test('chart preferences preserve zero cards and default quantity; malformed/duplicate values are safe',()=>{
@@ -58,7 +59,7 @@ test('compact presentation preferences preserve legacy cards and ignore stored c
  assert.deepEqual(readTagCharts(JSON.stringify(original)),[{tag:'散歩',metric:'quantity'},{tag:'睡眠',metric:'quantity'}]);
  assert.deepEqual(readTagCharts(JSON.stringify([{tag:'散歩',color:'url(evil)',height:999}])),[{tag:'散歩',metric:'quantity'}]);
  assert.match(tagChartColor(original[1]),/^#[0-9a-f]{6}$/);assert.equal(tagChartColor(original[1]),tagChartColor(original[1]));
- assert.equal(tagChartColor(original[0]),tagChartColorForTag('散歩'));assert.equal(tagChartColor(original[0]),'#b59c6b');
+ assert.equal(tagChartColor(original[0]),tagChartColorForTag('散歩'));assert.equal(tagChartColor(original[0]),'#e0a80c');
  assert.deepEqual(renameChartTag(original,'散歩','朝の散歩'),[{tag:'朝の散歩',metric:'quantity'},{tag:'睡眠',metric:'quantity'}]);
  assert.equal(compactTagChartValue(3.5),'4');assert.equal(compactTagChartValue(12.5),'13');assert.equal(compactTagChartValue(1000.5),'1001');assert.equal(compactTagChartValue(10000),'10k');assert.equal(compactTagChartValue(1e-7),'0');assert.equal(compactTagChartValue(1e-300),'0');
 });
@@ -80,5 +81,20 @@ test('extreme accents are neutralized to light gray only at drawing time',()=>{
  // and a saved mid tone passes through untouched.
  assert.equal(tagAccentTone({tags:[{name:'黒',color:'#101010'}]},'黒'),NEUTRALIZED_ACCENT);
  assert.equal(tagAccentTone({tags:[{name:'白',color:'#f8f8f8'}]},'白'),NEUTRALIZED_ACCENT);
- assert.equal(tagAccentTone({tags:[{name:'散歩',color:'#78a99a'}]},'散歩'),'#78a99a');
+ assert.equal(tagAccentTone({tags:[{name:'散歩',color:'#78a99a'}]},'散歩'),'#2e9e77');
+});
+test('off-palette colors resolve to the nearest unified palette color at resolution time',()=>{
+ // Every palette color is its own nearest color and passes through unchanged.
+ for(const {id} of TAG_ACCENT_COLORS)assert.equal(nearestTagAccentColor(id),id);
+ // The legacy colors (the six automatic chart colors and the two saved
+ // achromatic tones) map to the palette color nearest by CIEDE2000.
+ const nearest={'#78a99a':'#2e9e77','#8da7cb':'#63aed6','#b49ac3':'#de5f92','#d0a174':'#dd7f24','#b59c6b':'#e0a80c','#bf8f99':'#de5f92','#87908b':'#7d8a83','#b5b5b5':'#7d8a83'};
+ for(const [legacy,mapped] of Object.entries(nearest))assert.equal(nearestTagAccentColor(legacy),mapped);
+ // A saved legacy color resolves through tagColorForTag, and resolving
+ // never rewrites the stored value.
+ const catalog={tags:[{name:'散歩',color:'#b59c6b'}]};
+ assert.equal(tagColorForTag(catalog,'散歩'),'#e0a80c');
+ assert.equal(catalog.tags[0].color,'#b59c6b');
+ // The effective color of any tag is always one of the ten palette colors.
+ for(const tag of ['散歩','睡眠','仕事','食事','読書','休憩','服薬','日常','頭痛','新しいタグ'])assert.ok(TAG_ACCENT_COLORS.some(c=>c.id===tagColorForTag(undefined,tag)));
 });
