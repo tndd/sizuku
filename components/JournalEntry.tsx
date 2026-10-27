@@ -54,10 +54,12 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
  };
  const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" style={position} onFocus={focusReveal} onBlur={hide} onPointerDown={clearHide} onClick={()=>{hide();onEdit();}}><Pencil size={14} aria-hidden="true"/></button>:null;
  return <article className="journal-entry" data-record-id={r.id}>
+  <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
+  <div className="entry-head">
+   <time className="entry-time" dateTime={r.at}>{new Intl.DateTimeFormat('ja',{timeZone:local?undefined:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}).format(new Date(r.at))}</time>
+  </div>
   {r.tags.length>0&&<div className="entry-tags">{r.tags.map(tag=><button type="button" key={tag} onClick={()=>{if(onEdit)reveal();}}><TagMark catalog={catalog} name={tag} quantity={quantityOf(r.quantities,tag)}/></button>)}</div>}
   <div className={`entry-main ${onEdit?'is-editable':''}`}>
-   <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
-   <time className="entry-time" dateTime={r.at}>{new Intl.DateTimeFormat('ja',{timeZone:local?undefined:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}).format(new Date(r.at))}</time>
    <div ref={anchor} className="entry-content">
     {editControl}
    {r.note.trim()?<div className="bubble" {...tapHandlers} style={{background:bubbleColors[score-1],color:'#242824'}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}

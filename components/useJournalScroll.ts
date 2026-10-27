@@ -41,13 +41,13 @@ export function useJournalScroll(enabled:boolean,resetKey:string,totalRecords:nu
    const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
    if(resuming){
     // Rebase in this same hook instance, never turn resumption into initial navigation.
-    const desired=pinned?max:resuming.anchor?.isConnected?window.scrollY+anchorDelta(resuming):resuming.scrollY;
+    const desired=pinned?0:resuming.anchor?.isConnected?window.scrollY+anchorDelta(resuming):resuming.scrollY;
     window.scrollTo({top:Math.max(0,Math.min(max,desired)),behavior:'instant'});
     resuming=null;followRecords=false;initial=false;
    }
-   else if(initial||followRecords){window.scrollTo({top:max,behavior:'instant'});initial=false;followRecords=false;}
+   else if(initial||followRecords){window.scrollTo({top:0,behavior:'instant'});initial=false;followRecords=false;}
    else if(previousTop!==undefined&&(Math.abs(top-previousTop)>.5||settledLayout?.width!==window.innerWidth||settledLayout?.height!==window.innerHeight)){
-    window.scrollTo({top:pinned?max:anchoredScroll(before,previousTop,top,max),behavior:'instant'});
+    window.scrollTo({top:pinned?0:anchoredScroll(before,previousTop,top,max),behavior:'instant'});
    }
    previousTop=top;settledLayout=layout();
   };
