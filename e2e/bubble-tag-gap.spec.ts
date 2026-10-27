@@ -19,10 +19,11 @@ test('吹き出しのある記録も体調だけの記録も、本文とタグ�
  await expect(page.locator('.journal-entry')).toHaveCount(2);
  await expect(page.locator('.journal-entry').last().locator('.bubble')).toContainText('吹き出しのある記録');
  const gaps=await page.evaluate(()=>{
+  // 並びはタグが上・本文が下（2026-10-28）。隙間はタグの下端から本文の上端で測る
   const gap=(entry:Element)=>{
    const body=entry.querySelector('.bubble,.entry-rating-bar')!.getBoundingClientRect();
    const tags=entry.querySelector('.entry-tags')!.getBoundingClientRect();
-   return tags.top-body.bottom;
+   return body.top-tags.bottom;
   };
   const entries=[...document.querySelectorAll('.journal-entry')];
   return {bar:gap(entries[0]),bubble:gap(entries[1])};
