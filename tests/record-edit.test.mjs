@@ -11,7 +11,9 @@ test('editing preserves identity and allows neutral-only edits while rejecting s
  const edited={...original,note:'編集後',rating:5,ratingExplicit:true,tags:['散歩','読書'],quantities:{散歩:2,読書:1.5}};
  const result=replaceRecord(base,original,edited);assert.deepEqual(result.records,[edited]);assert.equal(base.records[0].note,'編集前');
  assert.throws(()=>replaceRecord(result,original,{...edited,note:'古い画面'}),/別の操作/);
- assert.throws(()=>replaceRecord(base,original,{...original,at:'2026-10-20T10:00:00+09:00'}),/日時/);
+ const moved=replaceRecord(base,original,{...original,at:'2026-10-20T10:00:00+09:00'});assert.equal(moved.records[0].at,'2026-10-20T10:00:00+09:00');
+ assert.throws(()=>replaceRecord(base,original,{...original,id:'00000000-0000-4000-8000-000000000062'}),/ID/);
+ assert.throws(()=>replaceRecord(base,original,{...original,at:'2999-01-01T00:00:00+09:00'}),/未来/);
  const neutralOnly=replaceRecord(base,original,{...original,note:'',tags:[],quantities:{},ratingExplicit:true});assert.equal(neutralOnly.records[0].rating,3);
  assert.throws(()=>replaceRecord(base,original,{...original,quantities:{散歩:NaN}}));
 });

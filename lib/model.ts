@@ -3,6 +3,7 @@ import { localTodayKey } from './demo.ts';
 import { z } from 'zod';
 import { catalogSchema, defaultCatalog, mergeCatalog, type Catalog } from './tags.ts';
 import { automaticDayScore } from './calendar-scoring.ts';
+import { assertRecordAtNotFuture } from './record-time.ts';
 import { todayKey, shiftDay } from './journal.ts';
 export {todayKey,shiftDay};
 export const ratingLabels=['最悪','低め','ふつう','良い','最高'];
@@ -82,7 +83,9 @@ export { demoArchive } from './demo.ts';
 export function replaceRecord(current:Archive,original:RecordItem,input:RecordItem):Archive {
  const next=RecordSchema.parse(input),previous=current.records.find(r=>r.id===original.id);
  if(!previous||stable(previous)!==stable(original))throw Error('この記録は別の操作で更新されています。編集内容を控えて閉じ、記録を読み直してください。');
- if(next.id!==original.id||next.at!==original.at)throw Error('記録のIDと日時は変更できません。');
+ if(next.id!==original.id)throw Error('記録のIDは変更できません。');
+ // 日時は編集で変更できる。日付は at から導出されるため、追随は自動。
+ if(next.at!==original.at)assertRecordAtNotFuture(next.at);
  return validateArchive({...current,records:current.records.map(r=>r.id===next.id?next:r),tags:[...new Set([...current.tags,...next.tags])]});
 }
 
