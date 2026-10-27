@@ -720,3 +720,11 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .search-screen .s
 .journal-entry .entry-tags .tag-mark>b{font-weight:600}
 .day-heading .day-num{font-size:22px;font-weight:700;color:var(--ink)}
 .day-heading .day-cap{font-size:11px;letter-spacing:.14em;color:var(--muted);margin-left:8px}
+/* Day heading placement (corrected 2026-10-28): the mocks put the
+   heading at the left edge of the content column, like the tags.
+   PR #102 first kept the old centred heading with a rule on each
+   side; the owner pointed out that placement is part of the spec,
+   so the centring and the rules go away and the heading box takes
+   the content column's width, anchored to its left edge. */
+.day-heading{display:block;align-self:flex-end;width:calc(100% - var(--entry-rail-reserve))}
+.day-heading::before,.day-heading::after{content:none;border-top:0}
