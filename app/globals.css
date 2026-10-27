@@ -681,9 +681,23 @@ html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-
    search forms (plain wrapper buttons), tag management drops its
    tinted button ground (the mark carries the shape there too, like
    everywhere else), and the composer's suggestion tag button gives up
-   its own outline. The pressed ring moves outside the mark so it
-   reads the same on a filled dot display as on a pill. */
+   its own outline. The pressed ring sits on the mark itself: the
+   host button's box is larger than the chip (the editor keeps a
+   44px min-height hit area), so a ring drawn on the button floats
+   around the pill with uneven air. A zero-offset shadow on the mark
+   hugs the visible chip exactly, and because the shadow is drawn
+   outside the mark's own background it reads the same on a filled
+   dot display as on a pill. The mark's border takes the ring color
+   while pressed, so border and ring fuse into one frame instead of
+   leaving a dark seam between the fill and the ring. */
 .journal-editor .tag-browser .tag-options button{border:0;border-radius:999px;padding:0;min-height:44px;max-width:100%;background:transparent}
-.tag-browser .tag-options [aria-pressed=true]{background:transparent;box-shadow:0 0 0 2px var(--muted)}
+.tag-browser .tag-options [aria-pressed=true]{background:transparent;box-shadow:none}
+html:not([data-tag-style=underline]):not([data-tag-style=dot]) .tag-browser .tag-options [aria-pressed=true] .tag-mark,html[data-tag-style=dot] .tag-browser .tag-options [aria-pressed=true] .tag-mark,html[data-tag-style=underline] .tag-browser .tag-options [aria-pressed=true] .tag-mark{box-shadow:0 0 0 2px var(--muted);border-color:var(--muted)}
+html[data-tag-style=underline] .tag-browser .tag-options [aria-pressed=true] .tag-mark{border-radius:999px}
+/* The search filter pill carries the shape itself, so the mark
+   inside it stays bare in every display mode — otherwise the
+   display-mode frame rules hand the mark a second border and
+   ground inside the pill, doubling the contour. */
+html:not([data-tag-style=underline]):not([data-tag-style=dot]) .search-screen .search-filter button .tag-mark,html[data-tag-style=dot] .search-screen .search-filter button .tag-mark,html[data-tag-style=underline] .search-screen .search-filter button .tag-mark{border:0;background:none;color:inherit}
 .tag-manager .tag-options button{background:transparent;padding:2px 4px}
 .composer-suggestions .suggestion-option>button:first-child{border:0;background:none}
