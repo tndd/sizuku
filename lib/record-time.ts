@@ -1,0 +1,25 @@
+// 記録日時の編集用の変換。表示は Asia/Tokyo 固定なので、入力欄の値も端末の
+// タイムゾーンではなく Asia/Tokyo の壁時計として読み書きする。日本は夏時間が
+// なくオフセットは常に +09:00 のため、入力値へそのまま付けて往復できる。
+const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** ISO 文字列（オフセット付き）を Asia/Tokyo の `YYYY-MM-DDTHH:mm` に変換する。 */
+export function tokyoDateTimeInputValue(at: string): string {
+  const values: Record<string, string> = {};
+  for (const part of parts.formatToParts(new Date(at))) values[part.type] = part.value;
+  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+}
+
+/** 入力欄の値を Asia/Tokyo の壁時計と解釈し、オフセット付き ISO 文字列に戻す。 */
+export function recordAtFromTokyoInput(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw Error('日時を確認してください');
+  const at = `${value}:00+09:00`;
+  // 2月30日のような存在しない日時は、往復変換で元に戻らないことで弾く。
+  if (Number.isNaN(Date.parse(at)) || tokyoDateTimeInputValue(at) !== value) throw Error('日時を確認してください');
+  return at;
+}
+
+/** journal.ts の entrySchema と同じ上限（時計のずれとして1分まで許容）。 */
+export function assertRecordAtNotFuture(at: string, now = new Date()): void {
+  if (Date.parse(at) > now.getTime() + 60000) throw Error('未来の時刻には記録できません');
+}
