@@ -728,3 +728,43 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .search-screen .s
    the content column's width, anchored to its left edge. */
 .day-heading{display:block;align-self:flex-end;width:calc(100% - var(--entry-rail-reserve))}
 .day-heading::before,.day-heading::after{content:none;border-top:0}
+
+/* Mock alignment (2026-10-28, measured against layout mock #3):
+   the record list takes the mock's own geometry instead of the old
+   rail-reserve layout. The gutter column outside the records goes
+   away: the content column starts 45px from the phone's left edge
+   (390px basis), the timeline dots sit 18px left of the column on
+   the line through x=27, the time becomes its own row inside the
+   column above the tags, and the day heading gains the mock's
+   two-line caption (year · month / weekday) and a right-aligned
+   record count. Display order is newest day first, so the list is
+   anchored at the top and the old bottom spacer no longer applies.
+   Tag colour assignment, bubble/bar rating colours and every other
+   screen stay as they were. */
+html,body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+.app main.journal-main{padding-right:19px}
+.chat::before{flex:0 0 0px}
+.chat>.entry-wrap{align-items:stretch;padding-left:23px}
+.chat .day-heading{display:flex;align-items:center;gap:10px;align-self:stretch;width:auto;padding:16px 0 4px}
+.chat .day-heading>span{position:static;background:none}
+.chat .day-heading .day-num{letter-spacing:.01em;line-height:1;font-variant-numeric:tabular-nums}
+.chat .day-heading .day-cap{display:flex;flex-direction:column;gap:2px;margin-left:0;line-height:1.25}
+.chat .day-heading .day-cap-line{display:block}
+.chat .day-heading .day-count{margin-left:auto;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
+.chat .journal-entry{margin:0;padding:10px 0 8px}
+.chat .journal-entry>.timeline-dot{position:absolute;left:-22.5px;top:15px;transform:none;width:9px;height:9px;border-radius:50%;box-shadow:none;z-index:2}
+.chat .journal-entry .entry-head{height:14px}
+.chat .journal-entry .entry-time{display:block;padding:0;font-size:12px;font-weight:600;letter-spacing:.06em;line-height:14px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chat .journal-entry .entry-tags{width:auto;margin:6px 0 0;gap:4px;justify-content:flex-start}
+.chat .journal-entry .entry-tags>button{padding:0}
+html:not([data-tag-style=underline]) .chat .journal-entry .entry-tags .tag-mark{padding:3px 7px 3px 9px!important;gap:5px}
+html:not([data-tag-style=underline]):not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark::after{margin:-3px -7px -3px 2px}
+.chat .journal-entry .entry-tags .tag-mark{line-height:1.3}
+.chat .journal-entry .entry-tags .tag-label{letter-spacing:.05em}
+.chat .journal-entry .entry-tags .tag-mark>b{letter-spacing:.05em}
+html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{color:var(--ink)}
+.chat .journal-entry .entry-main{display:block;min-height:0;margin-top:10px}
+.chat .journal-entry:has(.entry-rating-bar) .entry-main{margin-top:3px}
+.chat .journal-entry .entry-content{display:flex;align-items:center;width:auto;margin-left:0;min-height:22px}
+.chat .journal-entry .entry-content>.bubble,.chat .journal-entry .is-editable .entry-content>.bubble{max-width:82%;padding:11px 13px;border-radius:16px 16px 16px 5px;letter-spacing:.01em}
+.chat .journal-entry .entry-rating-bar{width:33%;height:8px}

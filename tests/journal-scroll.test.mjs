@@ -25,7 +25,7 @@ test('scroll limits and composer growth remain bounded',()=>{
  assert.equal(anchoredScroll(0,400,700,1000),0);
 });
 
-test('only appending records follows the end, not controls or loading older records',()=>{
+test('only appending a single record follows the start, not controls or loading older records',()=>{
  assert.equal(hasAppendedRecord({count:10,last:'end'},{count:11,last:'new'}),true);
  // count is total stored records, not the capped 100-node display window.
  assert.equal(hasAppendedRecord({count:200,last:'end'},{count:201,last:'new'}),true);

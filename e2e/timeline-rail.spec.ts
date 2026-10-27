@@ -6,7 +6,7 @@ async function navigate(page:import('@playwright/test').Page,label:string){
  await expect(page.locator('.sidebar-layer')).toHaveCount(0);
 }
 
-test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄せても画面からはみ出さない',async({page})=>{
+test('表示順で隣り合う記録はすべて3pxの実線グラデーションで接続し、画面からはみ出さない',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/');await navigate(page,'設定');
  const rows=[
   ['2026-10-19T22:00:00+09:00',5,'夜の記録'],
@@ -21,8 +21,8 @@ test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄�
  await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
  await navigate(page,'記録');await expect(page.locator('.journal-entry')).toHaveCount(6);
  const lines=page.locator('.journal-timeline-overlay [data-connection=solid] .timeline-connection');
- await expect(lines).toHaveCount(4);
- await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
+ await expect(lines).toHaveCount(5);
+ await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
  const measurements=await page.locator('.chat').evaluate(root=>{
   const svg=root.querySelector<SVGSVGElement>('svg.journal-timeline-overlay')!;
   const lines=[...svg.querySelectorAll('[data-connection=solid] .timeline-connection')],gradients=[...svg.querySelectorAll('linearGradient')];
@@ -35,16 +35,17 @@ test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄�
   };
  });
  expect(measurements.width).toBeCloseTo(measurements.rootWidth,0);
- expect(measurements.bubbles).toEqual(rows.map(x=>x[2]));
- expect(measurements.lines.map(x=>x.width)).toEqual(['3.5','3.5','3.5','3.5']);
- for(let i=0;i<4;i++){
+ // 表示順は新しい日が上・日の中は時刻の昇順
+ expect(measurements.bubbles).toEqual(['日付をまたぐ','5時間半後','6時間ちょうど','6時間を1秒超過','夜の記録','1時間半後']);
+ expect(measurements.lines.map(x=>x.width)).toEqual(['3','3','3','3','3']);
+ for(let i=0;i<5;i++){
   const line=measurements.lines[i];
   expect(line.units).toBe('userSpaceOnUse');
   expect(line.y1).toBeCloseTo(measurements.dots[i].y,0);
   expect(line.y2).toBeCloseTo(measurements.dots[i+1].y,0);
-  expect(line.stops.map(x=>x.at)).toEqual(['0%','38%','62%','100%']);
+  expect(line.stops.map(x=>x.at)).toEqual(['0%','100%']);
   expect(line.stops[0].color).toBe(measurements.dots[i].color);
-  expect(line.stops[3].color).toBe(measurements.dots[i+1].color);
+  expect(line.stops[1].color).toBe(measurements.dots[i+1].color);
  }
  await page.screenshot({path:'test-results/timeline-390.png'});
  await page.setViewportSize({width:320,height:844});
@@ -52,16 +53,16 @@ test('6時間以内の記録は3.5pxで接続し、色の遷移を中央に寄�
  await expect.poll(()=>page.locator('.chat').evaluate(root=>{
   const chat=root.getBoundingClientRect(),overlay=root.querySelector('.journal-timeline-overlay')!.getBoundingClientRect();
   return {left:chat.left,right:document.documentElement.clientWidth-chat.right,width:chat.width,overlayWidth:overlay.width,overlayLeft:overlay.left-chat.left,inputRight:document.querySelector('.composer')!.getBoundingClientRect().right,chatRight:chat.right};
- })).toMatchObject({left:22,right:16,overlayLeft:0});
- const edge=await page.locator('.chat').evaluate(root=>{const r=root.getBoundingClientRect(),overlay=root.querySelector('.journal-timeline-overlay')!.getBoundingClientRect();return {width:r.width,overlayWidth:overlay.width,chatRight:r.right,inputRight:document.querySelector('.composer')!.getBoundingClientRect().right,available:document.documentElement.clientWidth-38};});
- expect(edge.width).toBe(edge.available);expect(edge.overlayWidth).toBe(edge.width);expect(edge.chatRight).toBe(edge.inputRight);
- await expect(lines).toHaveCount(4);
+ })).toMatchObject({left:22,right:19,overlayLeft:0});
+ const edge=await page.locator('.chat').evaluate(root=>{const r=root.getBoundingClientRect(),overlay=root.querySelector('.journal-timeline-overlay')!.getBoundingClientRect();return {width:r.width,overlayWidth:overlay.width,chatRight:r.right,available:document.documentElement.clientWidth-41,rightInset:document.documentElement.clientWidth-r.right};});
+ expect(edge.width).toBe(edge.available);expect(edge.overlayWidth).toBe(edge.width);expect(edge.rightInset).toBe(19);
+ await expect(lines).toHaveCount(5);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/timeline-320.png'});
 });
 
 
-test('initial records, remount, rail/plus alignment, date layering and smaller tags stay consistent',async({page})=>{
+test('initial records, remount, dot position, date layering and smaller tags stay consistent',async({page})=>{
  await page.goto('/');await navigate(page,'設定');
  const records=[
   ['2026-10-19T01:00:00+09:00','同日内の長い間隔'],
@@ -73,25 +74,26 @@ test('initial records, remount, rail/plus alignment, date layering and smaller t
  await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();await navigate(page,'記録');
  for(const width of [320,390,599,600,760,1100]){
   await page.setViewportSize({width,height:844});
-  await expect(page.locator('[data-connection=solid]')).toHaveCount(1);
-  await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
+  await expect(page.locator('[data-connection=solid]')).toHaveCount(3);
+  await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
+  // 丸の中心は内容列の左端（見出しの左端）から18px左＝線の通り道の上
   await expect.poll(()=>page.evaluate(()=>{
-   const dot=document.querySelector('.timeline-dot')!.getBoundingClientRect(),plus=document.querySelector('.composer-actions>.plus')!.getBoundingClientRect();
-   return Math.abs(dot.x+dot.width/2-plus.x-plus.width/2);
+   const dot=document.querySelector('.timeline-dot')!.getBoundingClientRect(),heading=document.querySelector('.day-heading')!.getBoundingClientRect();
+   return Math.abs(dot.x+dot.width/2-(heading.x-18));
   })).toBeLessThan(1);
   const layout=await page.locator('.chat').evaluate(root=>{
    const svg=root.querySelector('.journal-timeline-overlay')!, heading=root.querySelectorAll('.day-heading')[1];
-   const bubble=root.querySelectorAll('.bubble')[1].getBoundingClientRect(),time=root.querySelectorAll('.entry-time')[1].getBoundingClientRect();
-   return {z:Number(getComputedStyle(svg).zIndex),headingZ:getComputedStyle(heading).zIndex,backing:root.querySelector('.timeline-backing')!.getAttribute('stroke'),bubbleLeft:bubble.left,timeRight:time.right,
+   const bubble=root.querySelectorAll('.bubble')[1].getBoundingClientRect(),timeEl=root.querySelectorAll('.entry-time')[1],range=document.createRange();range.selectNodeContents(timeEl);
+   return {z:Number(getComputedStyle(svg).zIndex),headingZ:getComputedStyle(heading).zIndex,backing:root.querySelectorAll('.timeline-backing').length,bubbleLeft:bubble.left,timeRight:range.getBoundingClientRect().right,
     tagSize:getComputedStyle(root.querySelector('.entry-tags>button')!).fontSize,overflow:document.documentElement.scrollWidth>innerWidth};
   });
-  expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe('var(--bg)');
+  expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe(0);
   expect(layout.bubbleLeft).toBeGreaterThan(layout.timeRight+4);expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:`test-results/timeline-gaps-${width}.png`,fullPage:true});
  }
  // Remount with existing records catches a child layout effect reading an unattached parent ref.
  await navigate(page,'カレンダー');await navigate(page,'記録');
- await expect(page.locator('[data-connection=solid]')).toHaveCount(1);await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
- await page.reload();await expect(page.locator('[data-connection=solid]')).toHaveCount(1);await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
+ await expect(page.locator('[data-connection=solid]')).toHaveCount(3);await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
+ await page.reload();await expect(page.locator('[data-connection=solid]')).toHaveCount(3);await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
 });

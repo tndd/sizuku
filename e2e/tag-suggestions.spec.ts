@@ -50,17 +50,18 @@ test('adding a suggested tag preserves another selected tag quantity',async({pag
  await expect(dialog.getByRole('spinbutton',{name:'散歩の数量・強度'})).toHaveValue('3');
 });
 
-test('suggestions opening and closing preserve bottom alignment under a synthetic keyboard',async({page})=>{
+test('suggestions opening and closing preserve top alignment under a synthetic keyboard',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{const viewport=new EventTarget();Object.assign(viewport,{height:844,width:390,offsetTop:0,offsetLeft:0,scale:1});Object.defineProperty(window,'visualViewport',{value:viewport,configurable:true});});
  await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});
  await input.fill('既存の記録');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry')).toHaveCount(1);
  await input.focus();await page.evaluate(()=>{Object.assign(visualViewport!,{height:544});visualViewport!.dispatchEvent(new Event('resize'));});
- const gap=()=>page.evaluate(()=>document.querySelector('.composer-wrap')!.getBoundingClientRect().top-document.querySelector('.journal-entry')!.getBoundingClientRect().bottom);
+ const gap=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.journal-entry')!.getBoundingClientRect().top-main.top;});
  await input.fill('散歩');await expect(page.getByRole('group',{name:'入力に一致するタグ'})).toBeVisible();
- await expect.poll(gap).toBeGreaterThanOrEqual(8);await expect.poll(gap).toBeLessThan(20);
+ // 候補の開閉で入力欄が伸縮しても、先頭固定の記録の位置は動かない
+ await expect.poll(gap).toBeGreaterThanOrEqual(55);await expect.poll(gap).toBeLessThan(60);
  await input.press('Escape');await expect(page.getByRole('group',{name:'入力に一致するタグ'})).toHaveCount(0);
- await expect.poll(gap).toBeGreaterThanOrEqual(8);await expect.poll(gap).toBeLessThan(20);
+ await expect.poll(gap).toBeGreaterThanOrEqual(55);await expect.poll(gap).toBeLessThan(60);
 });
 
 

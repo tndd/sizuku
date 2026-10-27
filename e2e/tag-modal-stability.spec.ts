@@ -63,7 +63,7 @@ test('quantity keyboard and rotation use live viewport without a permanent dead 
  await dialog.getByRole('button',{name:'完了',exact:true}).click();await expect(page.locator('.chosen-tags')).toContainText('×2');await expect(page.getByRole('button',{name:'タグを選択',exact:true})).toBeFocused();
 });
 
-for(const activation of ['pointer','keyboard'] as const)test(`${activation} activation holds a single record and pinned close returns to the end`,async({page})=>{
+for(const activation of ['pointer','keyboard'] as const)test(`${activation} activation holds a single record and pinned close returns to the start`,async({page})=>{
  await history(page,1);const input=page.getByRole('textbox',{name:'記録するひとこと'}),plus=page.getByRole('button',{name:'タグを選択',exact:true});
  await input.fill('キーボード操作の下書き');await viewport(page,390,544);await page.waitForTimeout(750);
  if(activation==='keyboard'){
@@ -82,9 +82,9 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
  await viewport(page,390,844);await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(844,0);
  await expect.poll(()=>page.locator('.journal-entry').evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(heldBottom,0);
  await page.keyboard.press('Escape');await expect(plus).toBeFocused();
- await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY)).toBeLessThan(2);
- const endGap=()=>page.evaluate(()=>document.querySelector('.composer-wrap')!.getBoundingClientRect().top-[...document.querySelectorAll('.journal-entry')].at(-1)!.getBoundingClientRect().bottom);
- await expect.poll(endGap).toBeGreaterThanOrEqual(8);await expect.poll(endGap).toBeLessThan(20);
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(2);
+ const startGap=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.journal-entry')!.getBoundingClientRect().top-main.top;});
+ await expect.poll(startGap).toBeGreaterThanOrEqual(55);await expect.poll(startGap).toBeLessThan(60);
 });
 
 test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{

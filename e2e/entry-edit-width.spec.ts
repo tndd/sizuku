@@ -17,7 +17,7 @@ for(const width of [320,390,600,1280])test(`medium-short prose keeps its readabl
   const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
   await expect(bubble).toContainText(note);await expect(edit).toHaveCSS('opacity','0');
   const before=await geometry(entry);expect(before.lines).toBe(1);expect(before.overlap).toBe(false);expect(before.overflow).toBe(false);
-  const composerRight=await page.locator('.composer').evaluate(el=>el.getBoundingClientRect().right);expect(before.right).toBeCloseTo(composerRight,1);
+  const columnRight=await page.locator('.day-heading').first().evaluate(el=>el.getBoundingClientRect().right);expect(before.right).toBeCloseTo(columnRight,1);
   await bubble.click({position:{x:8,y:8}});await expect(edit).toHaveCSS('opacity','1');expect(await geometry(entry)).toEqual(before);
   // Expiry must not reflow any prose, and reopening must still reach the editor.
   await expect(edit).toHaveCSS('opacity','0',{timeout:2500});expect(await geometry(entry)).toEqual(before);
@@ -39,7 +39,7 @@ for(const width of [320,390,600,1280])test(`one- and two-character bubbles follo
    return {bubbleWidth:b.width,textWidth:r.getBoundingClientRect().width,bubbleLeft:b.left,overflow:document.documentElement.scrollWidth>innerWidth};
   });
   const before=await measure();
-  expect(before.bubbleWidth).toBeCloseTo(before.textWidth+24,0);expect(before.bubbleWidth).toBeLessThan(70);
+  expect(before.bubbleWidth).toBeCloseTo(before.textWidth+26,0);expect(before.bubbleWidth).toBeLessThan(70);
   expect(before.overflow).toBe(false);
   await bubble.click({position:{x:8,y:8}});await expect(edit).toHaveCSS('opacity','1');expect(await measure()).toEqual(before);
   if(width===390&&note==='酒')await page.screenshot({path:'test-results/journal-compact-single-character-390.png'});
@@ -48,5 +48,6 @@ for(const width of [320,390,600,1280])test(`one- and two-character bubbles follo
  const bar=page.locator('.journal-entry').last().locator('.entry-rating-bar');
  await expect(bar).toBeVisible();
  const widthOfBar=await bar.evaluate(el=>el.getBoundingClientRect().width);
- expect(widthOfBar).toBeCloseTo(Math.min(width/3,240),0);
+ const columnWidth=await page.locator('.day-heading').first().evaluate(el=>el.getBoundingClientRect().width);
+ expect(widthOfBar).toBeCloseTo(columnWidth*0.33,0);
 });

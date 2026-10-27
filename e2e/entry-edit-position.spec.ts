@@ -9,11 +9,11 @@ for(const width of [320,390,600,1280])test(`floating edit target preserves conte
   const rect=await edit.boundingBox();expect(rect!.width).toBe(44);expect(rect!.height).toBe(44);expect(rect!.x).toBeGreaterThanOrEqual(8);expect(rect!.x+44).toBeLessThanOrEqual(width-8);expect(rect!.y).toBeGreaterThanOrEqual(52);expect(rect!.y+44).toBeLessThanOrEqual(836);
   await edit.click();const dialog=page.getByRole('dialog',{name:'記録を編集'});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'編集を閉じる',exact:true}).click();await expect(dialog).toHaveCount(0);
  }
- await page.getByRole('button',{name:'記録を送信',exact:true}).click();const empty=page.locator('.journal-entry').last();await expect(empty.locator('.entry-rating-bar')).toBeVisible();expect(await empty.locator('.entry-rating-bar').evaluate(e=>e.getBoundingClientRect().width)).toBeCloseTo(Math.min(width/3,240),0);await openEntryEditor(empty);await expect(page.getByRole('dialog',{name:'記録を編集'})).toBeVisible();
+ await page.getByRole('button',{name:'記録を送信',exact:true}).click();const empty=page.locator('.journal-entry').last();await expect(empty.locator('.entry-rating-bar')).toBeVisible();const columnWidth=await page.locator('.day-heading').first().evaluate(el=>el.getBoundingClientRect().width);expect(await empty.locator('.entry-rating-bar').evaluate(e=>e.getBoundingClientRect().width)).toBeCloseTo(columnWidth*0.33,0);await openEntryEditor(empty);await expect(page.getByRole('dialog',{name:'記録を編集'})).toBeVisible();
 });
 
 async function openEntryEditor(entry:import('@playwright/test').Locator){
- await entry.locator('.bubble,.entry-rating-bar').click({position:{x:8,y:8}});
+ await entry.locator('.bubble,.entry-rating-bar').click({position:{x:8,y:4}});
  await expect(entry.locator('.entry-edit')).toHaveCSS('opacity','1');
  await entry.locator('.entry-edit').click();
 }
