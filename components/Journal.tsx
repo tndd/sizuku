@@ -28,6 +28,9 @@ import {sidebarIconDataUrl} from '../lib/brand-variants';
 import {Menu,Search,BookOpen,CalendarDays,ChartNoAxesCombined,Tags,Settings,MoreVertical,Check} from 'lucide-react';
 type Screen='検索'|'記録'|'カレンダー'|'統計'|'タグ'|'設定';
 const navigation=[{label:'記録',Icon:BookOpen},{label:'検索',Icon:Search},{label:'カレンダー',Icon:CalendarDays},{label:'統計',Icon:ChartNoAxesCombined},{label:'タグ',Icon:Tags},{label:'設定',Icon:Settings}] as const;
+// 日付見出しは「日の数字を大きく＋月・曜日を添え字に」という書体の物差しで組む。
+// 日付キーは YYYY-MM-DD（正午UTCで読めば曜日がずれない）。
+const dayHeading=(day:string)=><div className="day-heading"><span><span className="day-num">{Number(day.slice(-2))}</span><span className="day-cap">{`${Number(day.slice(5,7))}月・${'日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()]}`}</span></span></div>;
 export default function Journal(){
  const [screen,setScreen]=useState<Screen>('記録'),[archive,setArchive]=useState<Archive>(emptyArchive),[ready,setReady]=useState(false),[demo,setDemo]=useState(false),[theme,setTheme]=useState<Theme>('system'),[themeReady,setThemeReady]=useState(false),[systemDark,setSystemDark]=useState(false),[sidebar,setSidebar]=useState(false),[picker,setPicker]=useState(false),[rating,setRating]=useState(3),[note,setNote]=useState(''),[chosen,setChosen]=useState<string[]>([]),[newTag,setNewTag]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selectedDay,setSelectedDay]=useState(''),[month,setMonth]=useState(todayKey().slice(0,7)),[filter,setFilter]=useState(''),[details,setDetails]=useState(''),[method,setMethod]=useState('事前の状態を考慮');
  const [editingRecord,setEditingRecord]=useState<RecordItem|null>(null);
@@ -109,7 +112,7 @@ export default function Journal(){
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
- {visible.map((r,i)=><div className="entry-wrap" key={r.id}>{(!i||recordDay(visible[i-1])!==recordDay(r))&&<div className="day-heading"><span>{recordDay(r)}</span></div>}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}<div ref={tail} className="journal-tail"/>
+ {visible.map((r,i)=><div className="entry-wrap" key={r.id}>{(!i||recordDay(visible[i-1])!==recordDay(r))&&dayHeading(recordDay(r))}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}<div ref={tail} className="journal-tail"/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>
  <label className="calendar-tag-filter">カレンダーのタグ<select aria-label="カレンダーのタグを選択" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">すべて</option>{tags.map(t=><option key={t}>{t}</option>)}</select></label>
