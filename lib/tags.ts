@@ -67,8 +67,8 @@ export const GROUP_TONE_COLORS: Record<GroupAppearance['color'], TagAccentColor>
     gray: '#7d8a83', blue: '#3d7bd0', teal: '#2e9e77', green: '#2e9e77',
     amber: '#e0a80c', rose: '#de5f92', violet: '#8a54c2',
 };
-export function defaultCatalog(): Catalog { return { revision: 0, groups: ['生活', '症状', '薬・運動', UNGROUPED], tags: DEFAULT_TAGS.map((name, i) => ({ name, group: name === '服薬' ? '薬・運動' : '生活', quantified: false, unit: '', archived: false })) }; }
-export function mergeCatalog(c: Catalog, names: string[]): Catalog { const known = new Set([...c.tags.map(t => t.name), ...(c.deletedNames ?? [])]); return { ...c, groups: orderedGroups(c.groups), tags: [...c.tags, ...[...new Set(names)].filter(n => !known.has(n)).map(name => ({ name, group: UNGROUPED, quantified: false, unit: '', archived: false }))] }; }
+export function defaultCatalog(): Catalog { return { revision: 0, groups: ['生活', '症状', '薬・運動', UNGROUPED], tags: DEFAULT_TAGS.map((name, i) => ({ name, group: name === '服薬' ? '薬・運動' : '生活', quantified: true, unit: '', archived: false })) }; }
+export function mergeCatalog(c: Catalog, names: string[]): Catalog { const known = new Set([...c.tags.map(t => t.name), ...(c.deletedNames ?? [])]); return { ...c, groups: orderedGroups(c.groups), tags: [...c.tags, ...[...new Set(names)].filter(n => !known.has(n)).map(name => ({ name, group: UNGROUPED, quantified: true, unit: '', archived: false }))] }; }
 export function frequentTags(c: Catalog, usage: Record<string, number>) { return c.tags.filter(t => !t.archived && (usage[t.name] ?? 0) > 0).sort((a, b) => (usage[b.name] ?? 0) - (usage[a.name] ?? 0) || a.name.localeCompare(b.name, 'ja')).slice(0, 6); }
 
 // Remove the definition, not historical observations. A tombstone prevents history scans from recreating it.

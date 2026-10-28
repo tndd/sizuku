@@ -9,7 +9,7 @@ const groups=new Map();
 for(const r of fixture.records){const day=r.at.slice(0,10);if(!groups.has(day))groups.set(day,[]);groups.get(day).push(r);}
 test('730-day fixed snapshot has exact independently counted coverage and five-level observations',()=>{
  assert.deepEqual(validateArchive(fixture),fixture);
- assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'7bcfdc0aa9933c24db8b08e34dcd68a6c1932ffbce8f4dc66c7631faf71e91c8');
+ assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'ab5dbd64878706944b9f1a3a86b24aacf2149dd1a67e60df8daa7d533f733ac4');
  assert.equal(fixture.records.length,2037);assert.equal(groups.size,662);assert.equal(730-groups.size,68);
  assert.equal([...groups.keys()][0],'2024-10-19');assert.equal([...groups.keys()].at(-1),'2026-10-18');
  assert.equal(new Set(fixture.records.map(r=>r.id)).size,2037);
@@ -38,7 +38,8 @@ test('medication is a later tag-only event after explicitly low observations',()
  assert.equal(tagValue(fixture.records,'服薬','entries'),64);assert.equal(tagValue(fixture.records,'服薬','quantity'),94);
  assert.equal(tagValue(fixture.records,'睡眠','entries'),662);assert.equal(tagValue(fixture.records,'睡眠','quantity'),4496);
  assert.equal(tagValue(fixture.records,'散歩','entries'),136);assert.equal(tagValue(fixture.records,'散歩','quantity'),200);
- for(const r of fixture.records)for(const [tag,q]of Object.entries(r.quantities??{})){assert.ok(r.tags.includes(tag));assert.ok(Number.isInteger(q)&&q>0);assert.ok(fixture.catalog.tags.some(t=>t.name===tag&&t.quantified));}
+ for(const r of fixture.records)for(const [tag,q]of Object.entries(r.quantities??{})){assert.ok(r.tags.includes(tag));assert.ok(Number.isInteger(q)&&q>0);assert.ok(fixture.catalog.tags.some(t=>t.name===tag));}
+ assert.ok(fixture.catalog.tags.every(t=>t.quantified));
  assert.deepEqual([...new Set(medication.map(r=>r.quantities.服薬))].sort(),[1,2]);
 });
 
@@ -79,4 +80,4 @@ test('sparse, recent-only and window-limited tags count legacy defaults as neutr
  for(const med of missingLater){const later=groups.get(med.at.slice(0,10)).filter(r=>Date.parse(r.at)>Date.parse(med.at));assert.equal(distribution(later).n,later.length);}
 });
 
-test('fixed-reference serialized dataset has a versioned regression hash',async()=>{const {createHash}=await import('node:crypto');assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'7bcfdc0aa9933c24db8b08e34dcd68a6c1932ffbce8f4dc66c7631faf71e91c8');});
+test('fixed-reference serialized dataset has a versioned regression hash',async()=>{const {createHash}=await import('node:crypto');assert.equal(createHash('sha256').update(JSON.stringify(fixture)).digest('hex'),'ab5dbd64878706944b9f1a3a86b24aacf2149dd1a67e60df8daa7d533f733ac4');});

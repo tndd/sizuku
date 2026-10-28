@@ -36,10 +36,10 @@ test('tag edit focuses visible input, preserves invalid drafts, and cancel does 
  await form.getByRole('button',{name:'キャンセル'}).click();await expect(form).toHaveCount(0);
  await page.locator('.tag-manager').getByRole('button',{name:'散歩',exact:true}).click();await expect(name).toHaveValue('散歩');
  await name.fill('朝の散歩');await form.getByRole('combobox',{name:'所属グループ'}).selectOption('薬・運動');
- await form.getByRole('checkbox',{name:'数量を数える'}).check();await form.getByRole('button',{name:'タグを保存'}).click();
+ await form.getByRole('button',{name:'タグを保存'}).click();
  await expect(form).toHaveCount(0);await page.reload();await openManager(page);
  await page.locator('.tag-manager').getByRole('button',{name:'朝の散歩',exact:true}).click();
- await expect(form.getByRole('combobox',{name:'所属グループ'})).toHaveValue('薬・運動');await expect(form.getByRole('checkbox',{name:'数量を数える'})).toBeChecked();await expect(form.getByRole('textbox',{name:'タグの単位'})).toHaveCount(0);
+ await expect(form.getByRole('combobox',{name:'所属グループ'})).toHaveValue('薬・運動');await expect(form.getByRole('textbox',{name:'タグの単位'})).toHaveCount(0);
 });
 
 test('manager matches the mock shape: graded add buttons, round icon actions, framed form card',async({page})=>{
@@ -58,8 +58,8 @@ test('manager matches the mock shape: graded add buttons, round icon actions, fr
  const nameField=form.getByRole('textbox',{name:'タグ名'});
  await expect(nameField).toHaveCSS('border-top-width','0px');
  await expect(nameField).toHaveCSS('border-radius','16px');
- const countBox=await form.getByRole('checkbox',{name:'数量を数える'}).boundingBox();
- expect(countBox?.width).toBe(23);expect(countBox?.height).toBe(23);
+ const hideBox=await form.getByRole('checkbox',{name:'選択候補から非表示にする'}).boundingBox();
+ expect(hideBox?.width).toBe(23);expect(hideBox?.height).toBe(23);
  await form.getByRole('checkbox',{name:'選択候補から非表示にする'}).check();
  await form.getByRole('button',{name:'タグを保存'}).click();
  await expect(page.getByText('タグ設定を保存しました')).toBeVisible();
