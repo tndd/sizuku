@@ -17,7 +17,7 @@ test('吹き出しのある記録も体調だけの記録も、本文とタグ�
  // 本文あり（吹き出し）＋タグ
  await chooseWalk();await input.fill('吹き出しのある記録');await send.click();
  await expect(page.locator('.journal-entry')).toHaveCount(2);
- await expect(page.locator('.journal-entry').last().locator('.bubble')).toContainText('吹き出しのある記録');
+ await expect(page.locator('.journal-entry').first().locator('.bubble')).toContainText('吹き出しのある記録');
  const gaps=await page.evaluate(()=>{
   // 並びはタグが上・本文が下（2026-10-28）。隙間はタグの下端から本文の上端で測る
   const gap=(entry:Element)=>{
@@ -26,7 +26,8 @@ test('吹き出しのある記録も体調だけの記録も、本文とタグ�
    return body.top-tags.bottom;
   };
   const entries=[...document.querySelectorAll('.journal-entry')];
-  return {bar:gap(entries[0]),bubble:gap(entries[1])};
+  // 表示は新しい順: 先頭が吹き出しの記録、次が体調だけの記録
+  return {bar:gap(entries[1]),bubble:gap(entries[0])};
  });
  expect(gaps.bar).toBeCloseTo(10,0);
  expect(gaps.bubble).toBeCloseTo(10,0);

@@ -6,7 +6,7 @@ async function navigate(page:import('@playwright/test').Page,label:string){
  await expect(page.locator('.sidebar-layer')).toHaveCount(0);
 }
 
-test('表示順で隣り合う記録はすべて3pxの実線グラデーションで接続し、画面からはみ出さない',async({page})=>{
+test('6時間以内は実線グラデーション、6時間超の同日は点線で接続し、画面からはみ出さない',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/');await navigate(page,'設定');
  const rows=[
   ['2026-10-19T22:00:00+09:00',5,'夜の記録'],
@@ -21,32 +21,52 @@ test('表示順で隣り合う記録はすべて3pxの実線グラデーショ�
  await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();
  await navigate(page,'記録');await expect(page.locator('.journal-entry')).toHaveCount(6);
  const lines=page.locator('.journal-timeline-overlay [data-connection=solid] .timeline-connection');
- await expect(lines).toHaveCount(5);
- await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
+ await expect(lines).toHaveCount(4);
+ await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
  const measurements=await page.locator('.chat').evaluate(root=>{
   const svg=root.querySelector<SVGSVGElement>('svg.journal-timeline-overlay')!;
   const lines=[...svg.querySelectorAll('[data-connection=solid] .timeline-connection')],gradients=[...svg.querySelectorAll('linearGradient')];
+  const dotted=svg.querySelector('[data-connection=dotted] .timeline-connection')!;
   const box=root.getBoundingClientRect();
   return {
    width:svg.getBoundingClientRect().width,rootWidth:root.clientWidth,
    dots:[...root.querySelectorAll<HTMLElement>('.timeline-dot')].map(d=>({y:d.getBoundingClientRect().top+d.getBoundingClientRect().height/2-box.top,color:getComputedStyle(d).backgroundColor})),
-   lines:lines.map((l,i)=>({width:l.getAttribute('stroke-width'),y1:Number(l.getAttribute('y1')),y2:Number(l.getAttribute('y2')),units:gradients[i].getAttribute('gradientUnits'),stops:[...gradients[i].querySelectorAll('stop')].map(s=>({at:s.getAttribute('offset'),color:getComputedStyle(s).stopColor}))})),
+   lines:lines.map((l,i)=>({width:l.getAttribute('stroke-width'),y1:Number(l.getAttribute('y1')),y2:Number(l.getAttribute('y2')),units:gradients[i+1].getAttribute('gradientUnits'),stops:[...gradients[i+1].querySelectorAll('stop')].map(s=>({at:s.getAttribute('offset'),color:getComputedStyle(s).stopColor}))})),
+   dotted:{width:dotted.getAttribute('stroke-width'),dash:dotted.getAttribute('stroke-dasharray'),opacity:dotted.getAttribute('stroke-opacity'),y1:Number(dotted.getAttribute('y1')),y2:Number(dotted.getAttribute('y2'))},
    bubbles:[...root.querySelectorAll('.journal-entry .bubble p')].map(n=>n.textContent)
   };
  });
  expect(measurements.width).toBeCloseTo(measurements.rootWidth,0);
- // 表示順は新しい日が上・日の中は時刻の昇順
- expect(measurements.bubbles).toEqual(['日付をまたぐ','5時間半後','6時間ちょうど','6時間を1秒超過','夜の記録','1時間半後']);
- expect(measurements.lines.map(x=>x.width)).toEqual(['3','3','3','3','3']);
- for(let i=0;i<5;i++){
+ // 表示順は新しい日が上・日の中も時刻の新しい順
+ expect(measurements.bubbles).toEqual(['6時間を1秒超過','6時間ちょうど','5時間半後','日付をまたぐ','1時間半後','夜の記録']);
+ expect(measurements.lines.map(x=>x.width)).toEqual(['3.5','3.5','3.5','3.5']);
+ // 先頭のペア（6時間1秒・同日）だけが点線で、丸と丸をつなぐ
+ expect(measurements.dotted).toMatchObject({width:'1.5',dash:'1 5',opacity:'0.35'});
+ expect(measurements.dotted.y1).toBeCloseTo(measurements.dots[0].y,0);
+ expect(measurements.dotted.y2).toBeCloseTo(measurements.dots[1].y,0);
+ // 実線は表示順で2番目以降のペア（丸の index 1→2, 2→3, 3→4, 4→5）
+ for(let i=0;i<4;i++){
   const line=measurements.lines[i];
   expect(line.units).toBe('userSpaceOnUse');
-  expect(line.y1).toBeCloseTo(measurements.dots[i].y,0);
-  expect(line.y2).toBeCloseTo(measurements.dots[i+1].y,0);
-  expect(line.stops.map(x=>x.at)).toEqual(['0%','100%']);
-  expect(line.stops[0].color).toBe(measurements.dots[i].color);
+  expect(line.y1).toBeCloseTo(measurements.dots[i+1].y,0);
+  expect(line.y2).toBeCloseTo(measurements.dots[i+2].y,0);
+  expect(line.stops.map(x=>x.at)).toEqual(['0%','38%','62%','100%']);
+  expect(line.stops[0].color).toBe(measurements.dots[i+1].color);
   expect(line.stops[1].color).toBe(measurements.dots[i+1].color);
+  expect(line.stops[2].color).toBe(measurements.dots[i+2].color);
+  expect(line.stops[3].color).toBe(measurements.dots[i+2].color);
  }
+ // 今年の見出しには年を出さない
+ await expect(page.locator('.day-heading .day-cap-line').first()).toHaveText('10月');
+ // 比例余白: 上の記録の下端から時刻行までの間隔が時間間隔で変わる
+ const gaps=await page.locator('.chat').evaluate(root=>{
+  const entries=[...root.querySelectorAll('.journal-entry')];
+  const gap=(upper:number,lower:number)=>{const b=entries[upper].querySelector('.bubble')!.getBoundingClientRect(),t=entries[lower].querySelector('.entry-time')!.getBoundingClientRect();return t.top-b.bottom;};
+  return {overSix:gap(0,1),six:gap(1,2),oneHalf:gap(4,5)};
+ });
+ expect(gaps.overSix).toBeCloseTo(40,0);
+ expect(gaps.six).toBeCloseTo(40,0);
+ expect(gaps.oneHalf).toBeCloseTo(24,0);
  await page.screenshot({path:'test-results/timeline-390.png'});
  await page.setViewportSize({width:320,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -56,7 +76,7 @@ test('表示順で隣り合う記録はすべて3pxの実線グラデーショ�
  })).toMatchObject({left:22,right:19,overlayLeft:0});
  const edge=await page.locator('.chat').evaluate(root=>{const r=root.getBoundingClientRect(),overlay=root.querySelector('.journal-timeline-overlay')!.getBoundingClientRect();return {width:r.width,overlayWidth:overlay.width,chatRight:r.right,available:document.documentElement.clientWidth-41,rightInset:document.documentElement.clientWidth-r.right};});
  expect(edge.width).toBe(edge.available);expect(edge.overlayWidth).toBe(edge.width);expect(edge.rightInset).toBe(19);
- await expect(lines).toHaveCount(5);
+ await expect(lines).toHaveCount(4);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/timeline-320.png'});
 });
@@ -74,8 +94,8 @@ test('initial records, remount, dot position, date layering and smaller tags sta
  await expect(page.getByText('重複を除いて追加しました。',{exact:true})).toBeVisible();await navigate(page,'記録');
  for(const width of [320,390,599,600,760,1100]){
   await page.setViewportSize({width,height:844});
-  await expect(page.locator('[data-connection=solid]')).toHaveCount(3);
-  await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
+  await expect(page.locator('[data-connection=solid]')).toHaveCount(1);
+  await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
   // 丸の中心は内容列の左端（見出しの左端）から18px左＝線の通り道の上
   await expect.poll(()=>page.evaluate(()=>{
    const dot=document.querySelector('.timeline-dot')!.getBoundingClientRect(),heading=document.querySelector('.day-heading')!.getBoundingClientRect();
@@ -87,13 +107,13 @@ test('initial records, remount, dot position, date layering and smaller tags sta
    return {z:Number(getComputedStyle(svg).zIndex),headingZ:getComputedStyle(heading).zIndex,backing:root.querySelectorAll('.timeline-backing').length,bubbleLeft:bubble.left,timeRight:range.getBoundingClientRect().right,
     tagSize:getComputedStyle(root.querySelector('.entry-tags>button')!).fontSize,overflow:document.documentElement.scrollWidth>innerWidth};
   });
-  expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe(0);
+  expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe(1);
   expect(layout.bubbleLeft).toBeGreaterThan(layout.timeRight+4);expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:`test-results/timeline-gaps-${width}.png`,fullPage:true});
  }
  // Remount with existing records catches a child layout effect reading an unattached parent ref.
  await navigate(page,'カレンダー');await navigate(page,'記録');
- await expect(page.locator('[data-connection=solid]')).toHaveCount(3);await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
- await page.reload();await expect(page.locator('[data-connection=solid]')).toHaveCount(3);await expect(page.locator('[data-connection=dotted]')).toHaveCount(0);
+ await expect(page.locator('[data-connection=solid]')).toHaveCount(1);await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
+ await page.reload();await expect(page.locator('[data-connection=solid]')).toHaveCount(1);await expect(page.locator('[data-connection=dotted]')).toHaveCount(1);
 });

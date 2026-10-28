@@ -14,7 +14,7 @@ for(const width of [320,390,600,1280])test(`medium-short prose keeps its readabl
  const input=page.getByRole('textbox',{name:'記録するひとこと'});
  for(const note of ['なぜか良い','1234567890','普通の短い記録']){
   await input.fill(note);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await page.keyboard.press('Escape');
-  const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
+  const entry=page.locator('.journal-entry').first(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
   await expect(bubble).toContainText(note);await expect(edit).toHaveCSS('opacity','0');
   const before=await geometry(entry);expect(before.lines).toBe(1);expect(before.overlap).toBe(false);expect(before.overflow).toBe(false);
   const columnRight=await page.locator('.day-heading').first().evaluate(el=>el.getBoundingClientRect().right);expect(before.right).toBeCloseTo(columnRight,1);
@@ -31,7 +31,7 @@ for(const width of [320,390,600,1280])test(`one- and two-character bubbles follo
  const input=page.getByRole('textbox',{name:'記録するひとこと'});
  for(const note of ['酒','短文','🙂']){
   await input.fill(note);await page.getByRole('button',{name:'記録を送信',exact:true}).click();await page.keyboard.press('Escape');
-  const entry=page.locator('.journal-entry').last(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
+  const entry=page.locator('.journal-entry').first(),bubble=entry.locator('.bubble'),edit=entry.getByRole('button',{name:'この記録を編集'});
   await expect(bubble).toHaveText(note);
   const measure=()=>entry.evaluate(root=>{
    const bubble=root.querySelector('.bubble')!,text=bubble.querySelector('p')!,button=root.querySelector('.entry-edit')!;
@@ -45,7 +45,7 @@ for(const width of [320,390,600,1280])test(`one- and two-character bubbles follo
   if(width===390&&note==='酒')await page.screenshot({path:'test-results/journal-compact-single-character-390.png'});
  }
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
- const bar=page.locator('.journal-entry').last().locator('.entry-rating-bar');
+ const bar=page.locator('.journal-entry').first().locator('.entry-rating-bar');
  await expect(bar).toBeVisible();
  const widthOfBar=await bar.evaluate(el=>el.getBoundingClientRect().width);
  const columnWidth=await page.locator('.day-heading').first().evaluate(el=>el.getBoundingClientRect().width);
