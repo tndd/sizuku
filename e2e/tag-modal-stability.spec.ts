@@ -95,10 +95,13 @@ test('resize-content opening keeps captured sheet edge until its bounded settle 
  await page.setViewportSize({width:390,height:544});await viewport(page,390,544);
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('位置確認');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- expect(await dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBe(544);
+ // The entrance is a 340ms transform rise; the captured edge is a layout
+ // property, so read the bottom with the transform offset removed.
+ const edge=()=>dialog.evaluate(el=>Math.round(el.getBoundingClientRect().bottom-new DOMMatrixReadOnly(getComputedStyle(el).transform).m42));
+ expect(await edge()).toBe(544);
  await page.setViewportSize({width:390,height:844});await viewport(page,390,844);await page.clock.runFor(16);
- expect(await dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBe(544);
- await page.clock.runFor(900);expect(await dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBe(844);
+ expect(await edge()).toBe(544);
+ await page.clock.runFor(900);expect(await edge()).toBe(844);
 });
 
 test('normal motion settles once to the live bottom rather than keeping a keyboard-sized gap',async({page})=>{
@@ -109,9 +112,10 @@ test('normal motion settles once to the live bottom rather than keeping a keyboa
   document.addEventListener('transitionend',event=>{if(event.target instanceof Element&&event.target.matches('.tag-picker-sheet'))state.pickerTransitions.push((event as TransitionEvent).propertyName);},true);
   // Start dismissal immediately after React's click commit, not after multiple
   // browser round trips that can outlast the 250ms opening window on a busy host.
+  // The recorded bottom excludes the entrance transform's offset.
   button.addEventListener('click',()=>setTimeout(()=>{
    const sheet=document.querySelector('.tag-picker-sheet');if(!sheet)return;
-   state.pickerOpeningBottom=sheet.getBoundingClientRect().bottom;
+   state.pickerOpeningBottom=Math.round(sheet.getBoundingClientRect().bottom-new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42);
    Object.assign(window.visualViewport!,{width:390,height:844,offsetTop:0,offsetLeft:0});window.visualViewport!.dispatchEvent(new Event('resize'));
   },0),{once:true,capture:true});
  });
