@@ -8,6 +8,11 @@ import {TagMark,quantityOf} from './TagControls';
 
 export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;onEdit?:()=>void}) {
  const score=recordRating(r);
+ // Plan C type ruler (mock sizuku-10): the hour renders large and the
+ // colon + minutes small, so the time is split into two spans here.
+ const timeParts=new Intl.DateTimeFormat('ja',{timeZone:local?undefined:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(r.at));
+ const hour=timeParts.find(part=>part.type==='hour')?.value??'';
+ const minute=timeParts.find(part=>part.type==='minute')?.value??'';
  const menuId=useId(),anchor=useRef<HTMLDivElement>(null);
  const [position,setPosition]=useState({left:0,top:0});
  const [editVisible,setEditVisible]=useState(false);
@@ -54,9 +59,9 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
  };
  const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" style={position} onFocus={focusReveal} onBlur={hide} onPointerDown={clearHide} onClick={()=>{hide();onEdit();}}><Pencil size={14} aria-hidden="true"/></button>:null;
  return <article className="journal-entry" data-record-id={r.id}>
-  <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
   <div className="entry-head">
-   <time className="entry-time" dateTime={r.at}>{new Intl.DateTimeFormat('ja',{timeZone:local?undefined:'Asia/Tokyo',hour:'2-digit',minute:'2-digit'}).format(new Date(r.at))}</time>
+   <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
+   <time className="entry-time" dateTime={r.at}><span className="time-hh">{hour}</span><span className="time-mm">:{minute}</span></time>
   </div>
   {r.tags.length>0&&<div className="entry-tags">{r.tags.map(tag=><button type="button" key={tag} onClick={()=>{if(onEdit)reveal();}}><TagMark catalog={catalog} name={tag} quantity={quantityOf(r.quantities,tag)}/></button>)}</div>}
   <div className={`entry-main ${onEdit?'is-editable':''}`}>
