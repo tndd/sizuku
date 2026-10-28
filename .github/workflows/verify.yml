@@ -45,7 +45,9 @@ jobs:
         if: github.event_name != 'pull_request'
         run: echo "Browser suite runs on pull requests only; this push verified the merged tree's install, unit tests, typecheck and build."
       - uses: actions/upload-artifact@v4
-        if: always()
+        # Failure only (same shape as dots-gpt): uploading on every run made
+        # the artifact-storage quota fail whole jobs whose tests had passed.
+        if: failure()
         with:
           name: browser-results
           path: test-results
