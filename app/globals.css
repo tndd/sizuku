@@ -768,3 +768,10 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
 .chat .journal-entry .entry-content{display:flex;align-items:center;width:auto;margin-left:0;min-height:22px}
 .chat .journal-entry .entry-content>.bubble,.chat .journal-entry .is-editable .entry-content>.bubble{max-width:82%;padding:11px 13px;border-radius:16px 16px 16px 5px;letter-spacing:.01em}
 .chat .journal-entry .entry-rating-bar{width:33%;height:8px}
+/* Proportional entry spacing (provisional, 2026-10-28): within a day, the
+   gap above an entry's time row follows the time distance to the entry
+   above it. Journal.tsx sets --entry-pad-top on the entry wrap (target gap
+   minus the previous entry's 8px bottom padding); the first entry of a day
+   and the day heading keep the default rhythm. Record screen only: the
+   search list does not set the variable and is not under .chat. */
+.chat .entry-wrap>.journal-entry{padding-top:var(--entry-pad-top,10px)}
