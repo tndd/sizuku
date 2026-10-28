@@ -84,7 +84,10 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
  await page.keyboard.press('Escape');await expect(plus).toBeFocused();
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(2);
  const startGap=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.journal-entry')!.getBoundingClientRect().top-main.top;});
- await expect.poll(startGap).toBeGreaterThanOrEqual(55);await expect.poll(startGap).toBeLessThan(60);
+ // 先頭の記録までは3段見出しのブロックが積み重なる: main 上余白8
+ // + 年帯（先頭だけの余白18 + 96px×行高1.2） + 月帯（年→月の間隔64 + 64px×行高1.2）
+ // + 日見出し（月→日の間隔48 + 数字48px + 下余白4） = 382（行高の端数丸めで実測は約381.98）
+ await expect.poll(startGap).toBeGreaterThanOrEqual(381);await expect.poll(startGap).toBeLessThan(386);
 });
 
 test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{
