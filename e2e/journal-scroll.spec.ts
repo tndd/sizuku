@@ -22,11 +22,12 @@ async function keyboard(page:Page,height:number,offsetTop=0){
  await page.evaluate(({height,offsetTop})=>{Object.assign(window.visualViewport!,{height,offsetTop});window.visualViewport!.dispatchEvent(new Event('resize'));},{height,offsetTop});
 }
 // Synthetic viewport tests exercise our layout logic, not a native mobile keyboard.
-// The list is anchored at its start (newest day first): the first day heading
-// keeps a fixed gap below the header whatever the keyboard does.
+// The list is anchored at its start: the first heading block (the year band
+// opening the first day section) keeps a fixed gap below the header whatever
+// the keyboard does.
 for(const count of [1,30])test(`journal top alignment and keyboard movement (${count} records)`,async({page})=>{
  await seed(page,count);
- const measure=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.day-heading')!.getBoundingClientRect().top-main.top;});
+ const measure=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.year-band,.month-band,.day-heading')!.getBoundingClientRect().top-main.top;});
  await expect.poll(measure).toBeGreaterThanOrEqual(6);await expect.poll(measure).toBeLessThanOrEqual(10);
  await page.getByRole('textbox',{name:'記録するひとこと'}).focus();
  await keyboard(page,544);

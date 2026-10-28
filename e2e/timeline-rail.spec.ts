@@ -56,8 +56,9 @@ test('6時間以内は実線グラデーション、6時間超の同日は点線
   expect(line.stops[2].color).toBe(measurements.dots[i+1].color);
   expect(line.stops[3].color).toBe(measurements.dots[i+1].color);
  }
- // 今年の見出しには年を出さない
- await expect(page.locator('.day-heading .day-cap-line').first()).toHaveText('10月');
+ // 先頭セクションには年帯・月帯の両方が出る（文脈アンカー）
+ await expect(page.locator('.year-band').first()).toHaveText('2026年');
+ await expect(page.locator('.month-band').first()).toHaveText('10月');
  // 比例余白: 上の記録の下端から時刻行までの間隔が時間間隔で変わる
  const gaps=await page.locator('.chat').evaluate(root=>{
   const entries=[...root.querySelectorAll('.journal-entry')];
@@ -109,8 +110,8 @@ test('initial records, remount, dot position, date layering and smaller tags sta
   });
   expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe(1);
   // 吹き出しは時刻の行と重ならない（案Cで時刻が幅広になったため、横方向ではなく
-  // 吹き出しの上端が時刻行の下端より下にあることで見る）。日付の数字は案Cで26px。
-  expect(layout.bubbleTop).toBeGreaterThan(layout.timeBottom);expect(layout.dayNumSize).toBe('26px');expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
+  // 吹き出しの上端が時刻行の下端より下にあることで見る）。日の数字は3段見出しで48px。
+  expect(layout.bubbleTop).toBeGreaterThan(layout.timeBottom);expect(layout.dayNumSize).toBe('48px');expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:`test-results/timeline-gaps-${width}.png`,fullPage:true});
  }

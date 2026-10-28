@@ -28,10 +28,26 @@ import {sidebarIconDataUrl} from '../lib/brand-variants';
 import {Menu,Search,BookOpen,CalendarDays,ChartNoAxesCombined,Tags,Settings,MoreVertical,Check} from 'lucide-react';
 type Screen='検索'|'記録'|'カレンダー'|'統計'|'タグ'|'設定';
 const navigation=[{label:'記録',Icon:BookOpen},{label:'検索',Icon:Search},{label:'カレンダー',Icon:CalendarDays},{label:'統計',Icon:ChartNoAxesCombined},{label:'タグ',Icon:Tags},{label:'設定',Icon:Settings}] as const;
-// 日付見出しは「日の数字を大きく＋月／曜日を2行の添え字に＋右端に件数」で組む。
-// 年は今年と違う年だけ出す（毎回「2026」と出るのはくどい、という本人の指摘で
-// 2026-10-28 に変更）。日付キーは YYYY-MM-DD（正午UTCで読めば曜日がずれない）。
-const dayHeading=(day:string,count:number)=>{const year=Number(day.slice(0,4));const caption=year===new Date().getFullYear()?`${Number(day.slice(5,7))}月`:`${year} · ${Number(day.slice(5,7))}月`;return <div className="day-heading"><span className="day-num">{Number(day.slice(-2))}</span><span className="day-cap"><span className="day-cap-line">{caption}</span><span className="day-cap-line">{`${'日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()]}曜日`}</span></span><span className="day-count">{count}件</span></div>;};
+// 日付見出しは3段構え（モック sizuku-15 パターンT改、2026-10-29 承認）:
+// 年帯「2025年」96px／月帯「12月」64px／日の見出し「15日」48px＋曜日20px、
+// 件数は右端。帯は、その年・その月が表示リストで初めて現れる日セクションの
+// 上にだけ出す（先頭セクションには文脈アンカーとして両方出す。「以前の記録」
+// で範囲が広がれば全体から再計算される）。間隔も大きさと同じ序列で上位ほど
+// 広く開く（CSS 側: 日の間隔40px＜月→日48px＜年→月64px＜年ブロックの上100px、
+// リスト先頭のブロックだけ18px）。日曜日は日の見出し全体（数字＋「日」＋曜日）
+// を あか #CC473D にする（帯と件数には付けない）。従来の「M月／曜日」2行の
+// 添え字と、今年以外の年表示は廃止。日付キーは YYYY-MM-DD（正午UTCで読めば
+// 曜日がずれない）。
+const dayHeader=(day:string,count:number,first:boolean,prevDay:string|undefined)=>{
+ const weekday='日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()];
+ const showYear=first||prevDay===undefined||prevDay.slice(0,4)!==day.slice(0,4);
+ const showMonth=first||prevDay===undefined||prevDay.slice(0,7)!==day.slice(0,7);
+ return <>
+  {showYear&&<div className={`year-band${first?' is-first':''}`}>{day.slice(0,4)}年</div>}
+  {showMonth&&<div className="month-band">{Number(day.slice(5,7))}月</div>}
+  <div className={`day-heading${showMonth?' after-band':''}${weekday==='日'?' is-sunday':''}`}><span className="day-num">{Number(day.slice(-2))}日</span><span className="day-weekday">{weekday}曜日</span><span className="day-count">{count}件</span></div>
+ </>;
+};
 // 比例余白（暫定採用、2026-10-28）: 同じ日の中で、上の記録の下端から時刻行までの
 // 余白を2件の時間間隔で変える。近い記録は詰まり、空いた記録の前は広く空く。
 const entryGapPx=(elapsedMs:number):number=>{const minutes=elapsedMs/60000;return minutes<=30?12:minutes<=60?18:minutes<=120?24:minutes<=240?32:minutes<=480?40:46;};
@@ -121,7 +137,7 @@ export default function Journal(){
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
- {displayVisible.map((r,i)=>{const prev=i?displayVisible[i-1]:undefined;const elapsed=prev&&recordDay(prev)===recordDay(r)?Date.parse(r.at)-Date.parse(prev.at):NaN;const gapStyle=Number.isFinite(elapsed)&&elapsed>=0?{'--entry-pad-top':`${entryGapPx(elapsed)-8}px`} as React.CSSProperties:undefined;return <div className="entry-wrap" key={r.id} style={gapStyle}>{(!i||recordDay(displayVisible[i-1])!==recordDay(r))&&dayHeading(recordDay(r),rowsFor(recordDay(r)).length)}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>;})}
+ {displayVisible.map((r,i)=>{const prev=i?displayVisible[i-1]:undefined;const elapsed=prev&&recordDay(prev)===recordDay(r)?Date.parse(r.at)-Date.parse(prev.at):NaN;const gapStyle=Number.isFinite(elapsed)&&elapsed>=0?{'--entry-pad-top':`${entryGapPx(elapsed)-8}px`} as React.CSSProperties:undefined;return <div className="entry-wrap" key={r.id} style={gapStyle}>{(!i||recordDay(displayVisible[i-1])!==recordDay(r))&&dayHeader(recordDay(r),rowsFor(recordDay(r)).length,!i,i?recordDay(displayVisible[i-1]):undefined)}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>;})}
  <div ref={tail} className="journal-tail"/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>
