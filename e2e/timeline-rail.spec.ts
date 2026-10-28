@@ -103,12 +103,14 @@ test('initial records, remount, dot position, date layering and smaller tags sta
   })).toBeLessThan(1);
   const layout=await page.locator('.chat').evaluate(root=>{
    const svg=root.querySelector('.journal-timeline-overlay')!, heading=root.querySelectorAll('.day-heading')[1];
-   const bubble=root.querySelectorAll('.bubble')[1].getBoundingClientRect(),timeEl=root.querySelectorAll('.entry-time')[1],range=document.createRange();range.selectNodeContents(timeEl);
-   return {z:Number(getComputedStyle(svg).zIndex),headingZ:getComputedStyle(heading).zIndex,backing:root.querySelectorAll('.timeline-backing').length,bubbleLeft:bubble.left,timeRight:range.getBoundingClientRect().right,
+   const bubble=root.querySelectorAll('.bubble')[1].getBoundingClientRect(),timeEl=root.querySelectorAll('.entry-time')[1];
+   return {z:Number(getComputedStyle(svg).zIndex),headingZ:getComputedStyle(heading).zIndex,backing:root.querySelectorAll('.timeline-backing').length,bubbleTop:bubble.top,timeBottom:timeEl.getBoundingClientRect().bottom,dayNumSize:getComputedStyle(heading.querySelector('.day-num')!).fontSize,
     tagSize:getComputedStyle(root.querySelector('.entry-tags>button')!).fontSize,overflow:document.documentElement.scrollWidth>innerWidth};
   });
   expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe(1);
-  expect(layout.bubbleLeft).toBeGreaterThan(layout.timeRight+4);expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
+  // 吹き出しは時刻の行と重ならない（案Cで時刻が幅広になったため、横方向ではなく
+  // 吹き出しの上端が時刻行の下端より下にあることで見る）。日付の数字は案Cで26px。
+  expect(layout.bubbleTop).toBeGreaterThan(layout.timeBottom);expect(layout.dayNumSize).toBe('26px');expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:`test-results/timeline-gaps-${width}.png`,fullPage:true});
  }
