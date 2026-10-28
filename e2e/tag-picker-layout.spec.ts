@@ -19,10 +19,10 @@ test('picker keeps its accessible name but uses centered reset and done controls
 test('picker adds a brand-new tag, selects it, and rejects duplicate names',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- const addButton=dialog.getByRole('button',{name:'新たなタグ追加',exact:true});
+ const addButton=dialog.getByRole('button',{name:'タグ追加',exact:true});
  await expect(addButton).toBeVisible();
  await addButton.click();
- const form=dialog.getByRole('form',{name:'新たなタグ追加',exact:true});
+ const form=dialog.getByRole('form',{name:'タグ追加',exact:true});
  await expect(form).toBeVisible();
  const name=form.getByRole('textbox',{name:'タグ名',exact:true});
  await expect(name).toBeFocused();
@@ -52,8 +52,8 @@ test('editor adds a brand-new tag without closing or reloading the edit session'
  const entry=page.locator('.journal-entry').last();await entry.locator('.bubble').click();await entry.getByRole('button',{name:'この記録を編集'}).click();
  const editor=page.getByRole('dialog',{name:'記録を編集'});await expect(editor).toBeVisible();
  await editor.locator('summary').filter({hasText:'タグ・数量を編集'}).click();
- await editor.getByRole('button',{name:'新たなタグ追加',exact:true}).click();
- const form=editor.getByRole('form',{name:'新たなタグ追加',exact:true});
+ await editor.getByRole('button',{name:'タグ追加',exact:true}).click();
+ const form=editor.getByRole('form',{name:'タグ追加',exact:true});
  await expect(form).toBeVisible();
  await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('編集タグ');
  // A native form submission would reload the page and wipe this marker.
@@ -70,26 +70,32 @@ test('editor adds a brand-new tag without closing or reloading the edit session'
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'タグを選択',exact:true}).getByRole('button',{name:'編集タグ',exact:true})).toBeVisible();
 });
-for(const width of [320,360])test(`narrow picker row keeps the all-tags pill on one line and moves the rating below (${width}px)`,async({page})=>{
+for(const width of [320,360])test(`narrow picker keeps list, add and rating on one aligned row (${width}px)`,async({page})=>{
  await page.setViewportSize({width,height:844});
  await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
  await expect(page.locator('.demo-banner')).toContainText('デモ');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
  await expect(dialog).toBeVisible();
+ // The sheet rises from below (340ms); measure boxes only once it settles,
+ // or separately fetched boxes straddle the motion and disagree.
+ await expect.poll(()=>dialog.evaluate(el=>Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m42))).toBe(0);
  const summary=dialog.locator('.all-tag-groups>summary');
  const summaryBox=(await summary.boundingBox())!;
- // The pill never wraps into a tall lump: one 44px line at its natural width.
- expect(summaryBox.height).toBe(44);expect(summaryBox.width).toBeGreaterThanOrEqual(118);
- const addBox=(await dialog.getByRole('button',{name:'新たなタグ追加',exact:true}).boundingBox())!;
- // Summary and the add button share the first segment without overlapping.
+ // The pill never wraps into a tall lump: one 44px line.
+ expect(summaryBox.height).toBe(44);
+ const addBox=(await dialog.getByRole('button',{name:'タグ追加',exact:true}).boundingBox())!;
+ // Summary and the add button share the row without overlapping, centres aligned.
+ expect(addBox.height).toBe(44);
  expect(addBox.x).toBeGreaterThanOrEqual(summaryBox.x+summaryBox.width);
- expect(Math.abs((summaryBox.y+summaryBox.height/2)-(addBox.y+addBox.height/2))).toBeLessThan(12);
+ expect(Math.abs((summaryBox.y+summaryBox.height/2)-(addBox.y+addBox.height/2))).toBeLessThan(2);
  const dial=dialog.getByRole('button',{name:/体調を選択：/});
  const dialBox=(await dial.boundingBox())!;
  expect(dialBox.width).toBe(40);expect(dialBox.height).toBe(40);
- // The rating sits on the segment below, right-aligned, not squeezed beside the pill.
- expect(dialBox.y).toBeGreaterThanOrEqual(summaryBox.y+summaryBox.height);
+ // The rating stays on the same row, centre-aligned, at its right end
+ // (it used to drop to a segment below the row at this width).
+ expect(dialBox.x).toBeGreaterThan(addBox.x+addBox.width);
+ expect(Math.abs((summaryBox.y+summaryBox.height/2)-(dialBox.y+dialBox.height/2))).toBeLessThan(2);
  const sheetBox=(await dialog.boundingBox())!;
  expect(sheetBox.x+sheetBox.width-dialBox.x-dialBox.width).toBeLessThanOrEqual(25);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -105,17 +111,17 @@ test('demo picker offers tag creation and keeps the created tag inside the demo 
  await expect(page.locator('.demo-banner')).toContainText('デモ');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- const addButton=dialog.getByRole('button',{name:'新たなタグ追加',exact:true});
+ const addButton=dialog.getByRole('button',{name:'タグ追加',exact:true});
  await expect(addButton).toBeVisible();
  await addButton.click();
- const form=dialog.getByRole('form',{name:'新たなタグ追加',exact:true});
+ const form=dialog.getByRole('form',{name:'タグ追加',exact:true});
  await expect(form).toBeVisible();
  await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('デモ内タグ');
  await form.getByRole('button',{name:'タグを保存'}).click();
  await expect(form).toHaveCount(0);
  await expect(dialog).toBeVisible();
  await expect(dialog.locator('.quantity-cart')).toContainText('デモ内タグ');
- await dialog.locator('summary').filter({hasText:'すべてのタグ'}).click();
+ await dialog.locator('summary').filter({hasText:'タグ一覧'}).click();
  await expect(dialog.getByRole('button',{name:'デモ内タグ',exact:true})).toHaveAttribute('aria-pressed','true');
  await dialog.getByRole('button',{name:'完了',exact:true}).click();
  await page.locator('.demo-banner').getByRole('button',{name:'自分の記録へ',exact:true}).click();

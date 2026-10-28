@@ -51,8 +51,8 @@ test('picker add form shares the tag manager form grammar and the quantity note 
  await page.goto('/');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- await dialog.getByRole('button',{name:'新たなタグ追加',exact:true}).click();
- const form=dialog.getByRole('form',{name:'新たなタグ追加',exact:true});
+ await dialog.getByRole('button',{name:'タグ追加',exact:true}).click();
+ const form=dialog.getByRole('form',{name:'タグ追加',exact:true});
  await expect(form).toBeVisible();
  await expect(form).toHaveCSS('background-color','rgb(255, 255, 255)');
  await expect(form).toHaveCSS('border-radius','24px');

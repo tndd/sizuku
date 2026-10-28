@@ -234,9 +234,10 @@
 .journal-entry .entry-tags>button,.composer-wrap>.chosen-tags .tag-mark{font-size:12px}
 .entry-rating-bar{max-width:calc(100% - var(--entry-rail-reserve))}
 
-.tag-picker-actions{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:20px}
-.tag-picker-actions>.pill{min-width:104px;min-height:44px;margin:0}
-.tag-picker-actions>.tag-picker-reset{border:1px solid var(--muted);background:transparent}
+.tag-picker-actions{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:20px}
+.tag-picker-actions>.pill{flex:1 1 50px;min-width:0;height:48px;min-height:48px;margin:0}
+.tag-picker-actions>.tag-picker-reset{border:1px solid var(--border);background:transparent;color:var(--muted)}
+.tag-picker-actions>.tag-picker-done{background:var(--ink);color:var(--bg);border:0;font-weight:600}
 
 /* Picker chips share the composer pill; journal tags remain plain links.
    The record editor's picker wears the same form as the sheet's (its
@@ -258,6 +259,12 @@
 @media(max-width:480px){.manager-actions .manager-add{flex:1 1 140px}}
 
 /* In-picker tag creation: a compact header row at the top of the picker. */
+/* Fixed-width icon slot for the picker nav buttons (tag list / tag add), so
+   both labels start at the same x. The slot only shows inside the tag
+   picker sheet; the editor's and search's summaries keep their current
+   face (chevron / plain), where the slot is hidden. */
+.nav-ic{display:inline-flex;align-items:center;justify-content:center;width:20px;flex:none;color:var(--muted)}
+.journal-editor .all-tag-groups>summary .nav-ic,.search-screen .all-tag-groups>summary .nav-ic{display:none}
 .tag-add-button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:500}
 .tag-add-button svg{flex-shrink:0;color:var(--muted)}
 .tag-add-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -395,7 +402,21 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 /* The backdrop covers the screen; only the sheet follows the usable visual viewport. */
 .tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:min(54dvh,var(--picker-height,calc(100dvh - 16px)));overscroll-behavior:contain;touch-action:pan-y}
 .tag-picker-layer .tag-picker-sheet.is-settling{transition:bottom 180ms ease-out,max-height 180ms ease-out}
-@media(prefers-reduced-motion:reduce){.tag-picker-layer .tag-picker-sheet.is-settling{transition:none}}
+/* Sheet entrance/exit (mock sizuku-9): rises from below on open and sinks
+   back on close, 340ms with the drawer's easing; the layer's backdrop
+   fades at the same speed. The closing half is driven by Journal keeping
+   the sheet mounted with .is-closing for one animation, the same pattern
+   as the sidebar. The keyframes carry the -50% self-centering translate
+   the sheet's fixed positioning relies on. */
+.tag-picker-layer.is-open{animation:tag-layer-in 340ms cubic-bezier(.22,.8,.25,1) both}
+.tag-picker-layer.is-closing{animation:tag-layer-out 340ms cubic-bezier(.22,.8,.25,1) both}
+.tag-picker-layer.is-open .tag-picker-sheet{animation:tag-sheet-in 340ms cubic-bezier(.22,.8,.25,1) both}
+.tag-picker-layer.is-closing .tag-picker-sheet{animation:tag-sheet-out 340ms cubic-bezier(.22,.8,.25,1) both}
+@keyframes tag-sheet-in{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+@keyframes tag-sheet-out{to{transform:translate(-50%,100%)}}
+@keyframes tag-layer-in{from{background-color:#0000}}
+@keyframes tag-layer-out{to{background-color:#0000}}
+@media(prefers-reduced-motion:reduce){.tag-picker-layer .tag-picker-sheet.is-settling{transition:none}.tag-picker-layer,.tag-picker-layer .tag-picker-sheet{animation:none}}
 
 .bubble>.entry-edit:hover{background:#ffffff40}
 
@@ -443,6 +464,36 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .tag-picker-sheet .all-tag-groups>summary::-webkit-details-marker,.journal-editor .all-tag-groups>summary::-webkit-details-marker{display:none}
 .tag-picker-sheet .all-tag-groups>summary::before,.journal-editor .all-tag-groups>summary::before{content:'›';font-size:18px;line-height:1;color:var(--muted);transition:transform 300ms}
 .tag-picker-sheet .all-tag-groups[open]>summary::before,.journal-editor .all-tag-groups[open]>summary::before{transform:rotate(90deg)}
+/* Tag picker sheet: one aligned row (mock sizuku-9, color plan 3 with the
+   user's swap). "タグ一覧", "タグ追加" and the rating group share a single
+   row, the rating sits at the row's right end with its centre aligned, and
+   the two nav controls are equal-width 44px pills at 13px/500 — the old
+   absolute positioning of the rating (and its narrow-screen move to a
+   second segment below the row) is cancelled inside the sheet. Color
+   grammar: outline-vs-surface contrast, with the filled side on タグ一覧
+   (the user swapped the mock's assignment): list = soft surface, add =
+   outline only, reset = outline with muted text, done = inverted
+   surface. All values are theme variables, so the light theme carries
+   the same grammar with its own surface/border/ink values. The equal
+   widths rely on the flex basis being a mid length (50px): with a 0
+   (or near-0) basis Chromium takes each item's content width as its
+   base size and the equal pair lands uneven (measured 116/138 for
+   identical contents); a 50px basis distributes the free space
+   evenly at both wide and 320px widths, and the nav buttons and the
+   action pair both pin it. */
+.tag-picker-sheet .all-tags-row{align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tag-picker-sheet .all-tags-row:has(>.sheet-rating){padding-right:0;padding-bottom:0}
+.tag-picker-sheet .all-tags-row:has(>.all-tag-groups[open]){align-items:flex-start}
+.tag-picker-sheet .all-tag-groups{flex:1 1 50px;min-width:0;margin-top:0}
+.tag-picker-sheet .all-tag-groups>summary{display:flex;width:100%;height:44px;min-height:44px;padding:0 10px;align-items:center;justify-content:center;gap:6px;background:var(--soft);color:var(--ink);font-size:13px;font-weight:500}
+.tag-picker-sheet .all-tag-groups>summary::before{content:none}
+.tag-picker-sheet .all-tags-row>.tag-add-button{flex:1 1 50px;min-width:0;height:44px;min-height:44px;margin-top:0;padding:0 10px;justify-content:center;gap:6px;background:transparent;font-size:13px}
+.tag-picker-sheet .all-tags-row .sheet-rating{position:static;flex:none}
+@media(max-width:380px){
+.tag-picker-sheet .all-tags-row{gap:6px}
+.tag-picker-sheet .all-tag-groups>summary,.tag-picker-sheet .all-tags-row>.tag-add-button{padding:0 6px}
+.tag-picker-sheet .all-tags-row .sheet-rating{gap:4px}
+}
 .sheet-rating-menu{position:fixed;width:210px;padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:50;--mood-1:#EE536B;--mood-2:#EDCB66;--mood-3:#D7DADC;--mood-4:#78D6A6;--mood-5:#4299EF}
 html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--mood-3:#A8B0AD;--mood-4:#72CCA6;--mood-5:#62AEF5}
 .sheet-rating-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-size:14px}

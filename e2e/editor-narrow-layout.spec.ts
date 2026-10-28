@@ -16,8 +16,8 @@ async function openEditorWithLongTags(page:Page){
  await expect(editor).toBeVisible();
  await editor.locator('summary').filter({hasText:'タグ・数量を編集'}).click();
  for(const name of ['フェントステープ','バファリン']){
-  await editor.getByRole('button',{name:'新たなタグ追加',exact:true}).click();
-  const form=editor.getByRole('form',{name:'新たなタグ追加',exact:true});
+  await editor.getByRole('button',{name:'タグ追加',exact:true}).click();
+  const form=editor.getByRole('form',{name:'タグ追加',exact:true});
   await form.getByRole('textbox',{name:'タグ名',exact:true}).fill(name);
   await form.getByRole('button',{name:'タグを保存'}).click();
   await expect(form).toHaveCount(0);

@@ -5,6 +5,9 @@ test('tag sheet dial opens a drop-up rating list that drives the posted rating',
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
  await expect(dialog).toBeVisible();
+ // The sheet rises from below (340ms); measure boxes only once it settles,
+ // or separately fetched boxes straddle the motion and disagree.
+ await expect.poll(()=>dialog.evaluate(el=>Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m42))).toBe(0);
  const dial=dialog.getByRole('button',{name:'体調を選択：ふつう',exact:true});
  await expect(dial).toBeVisible();
  const dialBox=(await dial.boundingBox())!;
@@ -14,7 +17,7 @@ test('tag sheet dial opens a drop-up rating list that drives the posted rating',
  await expect(label).toHaveText('体調');
  const labelBox=(await label.boundingBox())!;
  expect(labelBox.x+labelBox.width).toBeLessThanOrEqual(dialBox.x);
- // The dial sits on the same row as the すべてのタグ summary, to its right.
+ // The dial sits on the same row as the タグ一覧 summary, to its right.
  const summaryBox=(await dialog.locator('summary').boundingBox())!;
  expect(Math.abs((summaryBox.y+summaryBox.height/2)-(dialBox.y+dialBox.height/2))).toBeLessThan(10);
  expect(dialBox.x).toBeGreaterThan(summaryBox.x+summaryBox.width/2);
