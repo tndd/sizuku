@@ -706,14 +706,15 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .search-screen .s
    right. Everything else about the entry — bubble and bar colours,
    tag chips and their selection ring, the timeline gradient, the
    composer — stays exactly as it was.
-   The tags<->body gap keeps the 10px ruler from PR #99, mirrored:
+   The tags<->body gap keeps the ruler from PR #99 (12px since
+   2026-10-28), mirrored:
    the rating bar is centred in its 22px row, so it already sits
    about 5px below the tags before any margin; a text bubble fills
    its row, so bubble entries get the other 5px here and both shapes
-   show the same 10px between the tags and the body. */
+   show the same 12px between the tags and the body. */
 .journal-entry .entry-tags{justify-content:flex-start;margin:0 0 0 auto}
 .journal-entry:has(.entry-tags) .entry-main{margin-top:5px}
-.journal-entry:has(.entry-tags):has(.bubble) .entry-main{margin-top:10px}
+.journal-entry:has(.entry-tags):has(.bubble) .entry-main{margin-top:12px}
 .journal-entry .entry-content>.bubble,.journal-entry .is-editable .entry-content>.bubble{max-width:80%}
 .journal-entry .bubble p{line-height:1.7}
 .entry-main>.entry-time{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -766,8 +767,12 @@ html:not([data-tag-style=underline]):not([data-tag-style=dot]) .chat .journal-en
 html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{color:var(--ink)}
 .chat .journal-entry .entry-main{display:block;min-height:0;margin-top:10px}
 .chat .journal-entry:has(.entry-rating-bar) .entry-main{margin-top:3px}
+/* With tags, the bar entry shows the same 12px tags-to-body gap as the
+   bubble entry: the bar is centred in its 22px row (7px inset), so a 5px
+   margin lands it at 12px below the tags. */
+.chat .journal-entry:has(.entry-tags):has(.entry-rating-bar) .entry-main{margin-top:5px}
 .chat .journal-entry .entry-content{display:flex;align-items:center;width:auto;margin-left:0;min-height:22px}
-.chat .journal-entry .entry-content>.bubble,.chat .journal-entry .is-editable .entry-content>.bubble{max-width:84%;padding:11px 13px;border-radius:16px;font-size:15px;letter-spacing:.01em}
+.chat .journal-entry .entry-content>.bubble,.chat .journal-entry .is-editable .entry-content>.bubble{max-width:84%;padding:8px 11px;border-radius:16px 16px 5px 16px;font-size:15px;letter-spacing:.01em}
 .chat .journal-entry .entry-rating-bar{width:33%;height:8px}
 /* Proportional entry spacing (provisional, 2026-10-28): within a day, the
    gap above an entry's time row follows the time distance to the entry
