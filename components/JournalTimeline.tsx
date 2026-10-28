@@ -17,8 +17,8 @@ export default function JournalTimeline({records,container,dayOf}:{records:Recor
    const markers=Array.from(root.querySelectorAll<HTMLElement>('.timeline-dot'));
    const segments:Segment[]=[];
    for(let i=1;i<Math.min(markers.length,records.length);i++){
-    // 表示は新しい順なので、隣接ペアは時系列（下の記録が前、上の記録が後）に直して判定する。
-    const kind=timelineConnection(records[i],records[i-1],dayOf);
+    // 表示は古い順なので、隣接ペアはそのまま時系列（上が前、下が後）で判定する。
+    const kind=timelineConnection(records[i-1],records[i],dayOf);
     if(!kind)continue;
     const a=markers[i-1].getBoundingClientRect(),b=markers[i].getBoundingClientRect();
     const y1=a.top+a.height/2-bounds.top,y2=b.top+b.height/2-bounds.top;

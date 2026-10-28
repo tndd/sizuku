@@ -53,21 +53,17 @@ test('older record reading follows keyboard and restores the user-adjusted posit
  await keyboard(page,844);
  await expect.poll(async()=>Math.abs((await scrollY())-(before+100))).toBeLessThanOrEqual(2);
 });
-test('composer tags and orientation retain the start; other screens are not anchored',async({page})=>{
+test('composer tags and orientation retain the end; other screens are not anchored',async({page})=>{
  await seed(page,30);
- const measure=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.day-heading')!.getBoundingClientRect().top-main.top;});
- await expect.poll(measure).toBeGreaterThanOrEqual(6);await expect.poll(measure).toBeLessThanOrEqual(10);
+ const measure=()=>page.evaluate(()=>{const entries=document.querySelectorAll('.journal-entry');return document.querySelector('.composer-wrap')!.getBoundingClientRect().top-entries[entries.length-1].getBoundingClientRect().bottom;});
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).first().click();
  await page.getByRole('button',{name:'完了',exact:true}).click();
- await expect.poll(measure).toBeGreaterThanOrEqual(6);await expect.poll(measure).toBeLessThanOrEqual(10);
- await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+ await expect.poll(measure).toBeLessThan(20);
  await page.setViewportSize({width:844,height:390});await keyboard(page,390);
- // 600px以上では main の上余白が18pxになる
- await expect.poll(measure).toBeGreaterThanOrEqual(16);await expect.poll(measure).toBeLessThanOrEqual(20);
+ await expect.poll(measure).toBeGreaterThanOrEqual(8);await expect.poll(measure).toBeLessThan(20);
  await page.setViewportSize({width:1280,height:900});await keyboard(page,900);
- await expect.poll(measure).toBeGreaterThanOrEqual(16);await expect.poll(measure).toBeLessThanOrEqual(20);
- await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+ await expect.poll(measure).toBeLessThan(20);
  await page.getByRole('button',{name:'メニューを開く'}).click();
  await page.getByRole('navigation').getByRole('button',{name:'カレンダー',exact:true}).click();
  await expect(page.locator('.composer-wrap')).toHaveCount(0);
@@ -77,12 +73,11 @@ test('composer tags and orientation retain the start; other screens are not anch
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(position);
 });
 
-test('new record follows the start when the visible window remains capped at 100',async({page})=>{
+test('new record follows the end when the visible window remains capped at 100',async({page})=>{
  await seed(page,110);
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('新しい末尾');
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  await expect(page.locator('.journal-entry')).toHaveCount(100);
- // 新しい記録は先頭の日（今日）の組に入り、先頭固定のまま表示される
- await expect(page.locator('.journal-entry').first()).toContainText('新しい末尾');
- await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(2);
+ await expect(page.locator('.journal-entry').last()).toContainText('新しい末尾');
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight-window.innerHeight-window.scrollY)).toBeLessThan(2);
 });

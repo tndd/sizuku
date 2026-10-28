@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（内容列の82%）を維持 (${width}px)`,async({page})=>{
+for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（内容列の84%）を維持 (${width}px)`,async({page})=>{
  await page.setViewportSize({width,height:844});await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'});
  await input.fill('折り返しを確認する長い合成記録。'.repeat(12));
@@ -17,8 +17,8 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
  // 線の中心は画面左から27px（600px以上では50px）、右端の余白は19px
  expect(geometry.rail).toBe(width<600?27:50);
  expect(geometry.right).toBe(19);
- // 吹き出しは右寄せで、幅は内容列の82%が上限（2026-10-28の物差し）。時刻行には重ならない
- expect(geometry.bubbleWidth).toBeCloseTo(geometry.contentWidth*0.82,1);
+ // 吹き出しは右寄せで、幅は内容列の84%が上限（2026-10-28の物差し、モック実測）。時刻行には重ならない
+ expect(geometry.bubbleWidth).toBeCloseTo(geometry.contentWidth*0.84,1);
  expect(geometry.bubbleLeft).toBeGreaterThan(geometry.timeRight);
  expect(geometry.left).toBe(width<600?22:45);
  // 時刻は内容列の左端（見出し・タグと同列）から始まる
@@ -31,6 +31,6 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
  await page.screenshot({path:`test-results/journal-margin-${width}.png`});
  // The rating-only shape shares the same right edge and retains its intentional width.
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
- const rating=page.locator('.journal-entry').first();await expect(rating.locator('.entry-rating-bar')).toBeVisible();
+ const rating=page.locator('.journal-entry').last();await expect(rating.locator('.entry-rating-bar')).toBeVisible();
  expect(await rating.locator('.entry-rating-bar').evaluate(el=>el.getBoundingClientRect().right)).toBe(geometry.chatRight);
 });

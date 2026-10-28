@@ -31,30 +31,30 @@ test('6時間以内は実線グラデーション、6時間超の同日は点線
   return {
    width:svg.getBoundingClientRect().width,rootWidth:root.clientWidth,
    dots:[...root.querySelectorAll<HTMLElement>('.timeline-dot')].map(d=>({y:d.getBoundingClientRect().top+d.getBoundingClientRect().height/2-box.top,color:getComputedStyle(d).backgroundColor})),
-   lines:lines.map((l,i)=>({width:l.getAttribute('stroke-width'),y1:Number(l.getAttribute('y1')),y2:Number(l.getAttribute('y2')),units:gradients[i+1].getAttribute('gradientUnits'),stops:[...gradients[i+1].querySelectorAll('stop')].map(s=>({at:s.getAttribute('offset'),color:getComputedStyle(s).stopColor}))})),
+   lines:lines.map((l,i)=>({width:l.getAttribute('stroke-width'),y1:Number(l.getAttribute('y1')),y2:Number(l.getAttribute('y2')),units:gradients[i].getAttribute('gradientUnits'),stops:[...gradients[i].querySelectorAll('stop')].map(s=>({at:s.getAttribute('offset'),color:getComputedStyle(s).stopColor}))})),
    dotted:{width:dotted.getAttribute('stroke-width'),dash:dotted.getAttribute('stroke-dasharray'),opacity:dotted.getAttribute('stroke-opacity'),y1:Number(dotted.getAttribute('y1')),y2:Number(dotted.getAttribute('y2'))},
    bubbles:[...root.querySelectorAll('.journal-entry .bubble p')].map(n=>n.textContent)
   };
  });
  expect(measurements.width).toBeCloseTo(measurements.rootWidth,0);
- // 表示順は新しい日が上・日の中も時刻の新しい順
- expect(measurements.bubbles).toEqual(['6時間を1秒超過','6時間ちょうど','5時間半後','日付をまたぐ','1時間半後','夜の記録']);
+ // 表示順は古い日が上・日の中も時刻の古い順
+ expect(measurements.bubbles).toEqual(['夜の記録','1時間半後','日付をまたぐ','5時間半後','6時間ちょうど','6時間を1秒超過']);
  expect(measurements.lines.map(x=>x.width)).toEqual(['3.5','3.5','3.5','3.5']);
- // 先頭のペア（6時間1秒・同日）だけが点線で、丸と丸をつなぐ
+ // 最後のペア（6時間1秒・同日）だけが点線で、丸と丸をつなぐ
  expect(measurements.dotted).toMatchObject({width:'1.5',dash:'1 5',opacity:'0.35'});
- expect(measurements.dotted.y1).toBeCloseTo(measurements.dots[0].y,0);
- expect(measurements.dotted.y2).toBeCloseTo(measurements.dots[1].y,0);
- // 実線は表示順で2番目以降のペア（丸の index 1→2, 2→3, 3→4, 4→5）
+ expect(measurements.dotted.y1).toBeCloseTo(measurements.dots[4].y,0);
+ expect(measurements.dotted.y2).toBeCloseTo(measurements.dots[5].y,0);
+ // 実線は表示順で最初の4ペア（丸の index 0→1, 1→2, 2→3, 3→4）
  for(let i=0;i<4;i++){
   const line=measurements.lines[i];
   expect(line.units).toBe('userSpaceOnUse');
-  expect(line.y1).toBeCloseTo(measurements.dots[i+1].y,0);
-  expect(line.y2).toBeCloseTo(measurements.dots[i+2].y,0);
+  expect(line.y1).toBeCloseTo(measurements.dots[i].y,0);
+  expect(line.y2).toBeCloseTo(measurements.dots[i+1].y,0);
   expect(line.stops.map(x=>x.at)).toEqual(['0%','38%','62%','100%']);
-  expect(line.stops[0].color).toBe(measurements.dots[i+1].color);
-  expect(line.stops[1].color).toBe(measurements.dots[i+1].color);
-  expect(line.stops[2].color).toBe(measurements.dots[i+2].color);
-  expect(line.stops[3].color).toBe(measurements.dots[i+2].color);
+  expect(line.stops[0].color).toBe(measurements.dots[i].color);
+  expect(line.stops[1].color).toBe(measurements.dots[i].color);
+  expect(line.stops[2].color).toBe(measurements.dots[i+1].color);
+  expect(line.stops[3].color).toBe(measurements.dots[i+1].color);
  }
  // 今年の見出しには年を出さない
  await expect(page.locator('.day-heading .day-cap-line').first()).toHaveText('10月');
@@ -62,7 +62,7 @@ test('6時間以内は実線グラデーション、6時間超の同日は点線
  const gaps=await page.locator('.chat').evaluate(root=>{
   const entries=[...root.querySelectorAll('.journal-entry')];
   const gap=(upper:number,lower:number)=>{const b=entries[upper].querySelector('.bubble')!.getBoundingClientRect(),t=entries[lower].querySelector('.entry-time')!.getBoundingClientRect();return t.top-b.bottom;};
-  return {overSix:gap(0,1),six:gap(1,2),oneHalf:gap(4,5)};
+  return {overSix:gap(4,5),six:gap(3,4),oneHalf:gap(0,1)};
  });
  expect(gaps.overSix).toBeCloseTo(40,0);
  expect(gaps.six).toBeCloseTo(40,0);
