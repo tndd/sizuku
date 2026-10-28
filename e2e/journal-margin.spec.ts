@@ -31,6 +31,6 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
  await page.screenshot({path:`test-results/journal-margin-${width}.png`});
  // The rating-only shape shares the same right edge and retains its intentional width.
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
- const rating=page.locator('.journal-entry').last();await expect(rating.locator('.entry-rating-bar')).toBeVisible();
+ const rating=page.locator('.journal-entry').first();await expect(rating.locator('.entry-rating-bar')).toBeVisible();
  expect(await rating.locator('.entry-rating-bar').evaluate(el=>el.getBoundingClientRect().right)).toBe(geometry.chatRight);
 });
