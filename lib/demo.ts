@@ -54,7 +54,7 @@ export function demoArchive(today = localTodayKey(), local = false): Archive {
   }
   const catalog = defaultCatalog();
   catalog.tags = catalog.tags.map(t => t.name === '服薬' ? { ...t, quantified: true } : t.name === '睡眠' ? { ...t, quantified: true } : t.name === '散歩' ? { ...t, group: '薬・運動', quantified: true } : t);
-  catalog.tags.push(...['旅行','ストレッチ','通院','音楽'].map(name => ({ name, group: name === 'ストレッチ' ? '薬・運動' : '生活', quantified: false, unit: '', archived: false })));
-  catalog.tags.push(...['頭痛', '疲れ'].map(name => ({ name, group: '症状', quantified: false, unit: '', archived: false })));
+  catalog.tags.push(...['旅行','ストレッチ','通院','音楽'].map(name => ({ name, group: name === 'ストレッチ' ? '薬・運動' : '生活', quantified: true, unit: '', archived: false })));
+  catalog.tags.push(...['頭痛', '疲れ'].map(name => ({ name, group: '症状', quantified: true, unit: '', archived: false })));
   return { format: 'sizuku-v1', records, tags: catalog.tags.map(t => t.name), catalog };
 }
