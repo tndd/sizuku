@@ -30,16 +30,16 @@ function mount(sourcePath=new URL('../components/useJournalScroll.ts',import.met
  return {win,style,control,flush,dispatch,gap,cleanup};
 }
 
-test('orientation scroll before resize keeps a pinned journal at its start',()=>{
- const h=mount();assert.equal(h.win.scrollY,0);
+test('orientation scroll before resize keeps a pinned journal at its 12px gap',()=>{
+ const h=mount();assert.equal(h.gap(),12);
  h.win.innerWidth=844;h.win.innerHeight=390;
  h.dispatch('scroll'); // Browser scroll notification can precede the resize RAF.
- h.dispatch('resize');h.flush();assert.equal(h.win.scrollY,0);
+ h.dispatch('resize');h.flush();assert.equal(h.gap(),12);
  h.cleanup();
 });
 test('orientation resize before scroll has the same result',()=>{
  const h=mount();h.win.innerWidth=844;h.win.innerHeight=390;
- h.dispatch('resize');h.flush();h.dispatch('scroll');assert.equal(h.win.scrollY,0);h.cleanup();
+ h.dispatch('resize');h.flush();h.dispatch('scroll');assert.equal(h.gap(),12);h.cleanup();
 });
 test('genuine reader scroll remains unpinned through orientation',()=>{
  const h=mount();h.win.scrollY=400;h.dispatch('scroll');
@@ -47,8 +47,8 @@ test('genuine reader scroll remains unpinned through orientation',()=>{
  assert.equal(h.win.scrollY,854); // only composer movement, not a jump to document end
  h.cleanup();
 });
-test('width-only breakpoint reflow also keeps a pinned journal at its start',()=>{
- const h=mount();h.win.innerWidth=844;h.dispatch('scroll');h.dispatch('resize');h.flush();assert.equal(h.win.scrollY,0);h.cleanup();
+test('width-only breakpoint reflow also realigns a pinned end',()=>{
+ const h=mount();h.win.innerWidth=844;h.dispatch('scroll');h.dispatch('resize');h.flush();assert.equal(h.gap(),12);h.cleanup();
 });
 
 test('content-only reflow does not prevent genuine reader scrolling from unpinning',()=>{
