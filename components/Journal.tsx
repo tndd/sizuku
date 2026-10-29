@@ -124,7 +124,10 @@ export default function Journal(){
  const changeMonth=(delta:number)=>{const d=new Date(`${month}-15T12:00:00+09:00`);d.setUTCMonth(d.getUTCMonth()+delta);setMonth(d.toISOString().slice(0,7));};
  const first=new Date(`${month}-01T12:00:00+09:00`).getUTCDay(),length=new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
  const allVisible=useMemo(()=>(selectedDay?(byDay.get(selectedDay)??[]):data.records).slice().sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)),[selectedDay,byDay,data]);
- const visible=visibleRecordWindow(allVisible,visibleLimit,focusedRecord);
+ // 表示リストの同一性を安定させる: JournalTimeline の計測（レイアウト効果での
+ // 同期計測と ResizeObserver の張り替え）が、無関係な再描画（入力のたび等）で
+ // 走らないようにするため。並びの内容が変わったときだけ新しい配列になる。
+ const visible=useMemo(()=>visibleRecordWindow(allVisible,visibleLimit,focusedRecord),[allVisible,visibleLimit,focusedRecord]);
  // 表示順: 日も日の中も古い順（昇順）。画面を下へ読むほど時間が進み、
  // 一番下が最新になる（PR #104 以前の並び。保存側の順序・窓の取り方は不変）。
  const displayVisible=visible;
