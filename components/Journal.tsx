@@ -28,16 +28,19 @@ import {sidebarIconDataUrl} from '../lib/brand-variants';
 import {Menu,Search,BookOpen,CalendarDays,ChartNoAxesCombined,Tags,Settings,MoreVertical,Check} from 'lucide-react';
 type Screen='検索'|'記録'|'カレンダー'|'統計'|'タグ'|'設定';
 const navigation=[{label:'記録',Icon:BookOpen},{label:'検索',Icon:Search},{label:'カレンダー',Icon:CalendarDays},{label:'統計',Icon:ChartNoAxesCombined},{label:'タグ',Icon:Tags},{label:'設定',Icon:Settings}] as const;
-// 日付見出しは3段構え（モック sizuku-15 パターンT改、2026-10-29 承認）:
-// 年帯「2025年」96px／月帯「12月」64px／日の見出し「15日」48px＋曜日20px、
-// 件数は右端。帯は、その年・その月が表示リストで初めて現れる日セクションの
+// 日付見出しは3段構え（骨格はモック sizuku-15 パターンT改、寸法はモック
+// sizuku-16 案C、どちらも2026-10-29 承認）:
+// 年帯「2025年」／月帯「12月」／日の見出し「15日」＋曜日、件数は右端。
+// 寸法は固定ではなく画面幅で規制する（年の clamp(44px, 8px+11.46vw, 96px)
+// など、CSS 側。広い画面ではパターンT改の 96/64/48px に一致する）。
+// 帯は、その年・その月が表示リストで初めて現れる日セクションの
 // 上にだけ出す（先頭セクションには文脈アンカーとして両方出す。「以前の記録」
-// で範囲が広がれば全体から再計算される）。間隔も大きさと同じ序列で上位ほど
-// 広く開く（CSS 側: 日の間隔40px＜月→日48px＜年→月64px＜年ブロックの上100px、
-// リスト先頭のブロックだけ18px）。日曜日は日の見出し全体（数字＋「日」＋曜日）
-// を あか #CC473D にする（帯と件数には付けない）。従来の「M月／曜日」2行の
-// 添え字と、今年以外の年表示は廃止。日付キーは YYYY-MM-DD（正午UTCで読めば
-// 曜日がずれない）。
+// で範囲が広がれば全体から再計算される）。間隔も年寸法への比例で上位ほど
+// 広く開く（CSS 側: 日の間隔×0.4167＜月→日×0.5＜年→月×0.6667＜年ブロック
+// の上×1.0417、リスト先頭のブロックだけ×0.1875）。日曜日は日の見出し全体
+// （数字＋「日」＋曜日）を あか #CC473D にする（帯と件数には付けない）。
+// 従来の「M月／曜日」2行の添え字と、今年以外の年表示は廃止。日付キーは
+// YYYY-MM-DD（正午UTCで読めば曜日がずれない）。
 const dayHeader=(day:string,count:number,first:boolean,prevDay:string|undefined)=>{
  const weekday='日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()];
  const showYear=first||prevDay===undefined||prevDay.slice(0,4)!==day.slice(0,4);
