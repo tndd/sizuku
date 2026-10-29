@@ -59,12 +59,14 @@ test('suggestions opening and closing preserve top alignment under a synthetic k
  const gap=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.journal-entry')!.getBoundingClientRect().top-main.top;});
  await input.fill('散歩');await expect(page.getByRole('group',{name:'入力に一致するタグ'})).toBeVisible();
  // 候補の開閉で入力欄が伸縮しても、先頭固定の記録の位置は動かない。
- // 位置は3段見出しのブロック分: main 上余白8 + 年帯（先頭だけの余白18 + 96px×行高1.2）
- // + 月帯（年→月の間隔64 + 64px×行高1.2） + 日見出し（月→日の間隔48 + 数字48px + 下余白4）
- // = 382（行高の端数丸めで実測は約381.98）
- await expect.poll(gap).toBeGreaterThanOrEqual(381);await expect.poll(gap).toBeLessThan(386);
+ // 位置は3段見出しのブロック分。寸法は幅連動（モック sizuku-16 案C）で、
+ // このテストの幅390では年52.69px・月35.45px・日27.33px、間隔は年寸法への
+ // 比例。main 上余白8 + 年帯（先頭だけの余白 年×0.1875 + 年×行高1.2）
+ // + 月帯（年×0.6667 + 月×行高1.2） + 日見出し（年×0.5 + 日×行高1 + 下余白4）
+ // = 約216.5
+ await expect.poll(gap).toBeGreaterThanOrEqual(216);await expect.poll(gap).toBeLessThan(221);
  await input.press('Escape');await expect(page.getByRole('group',{name:'入力に一致するタグ'})).toHaveCount(0);
- await expect.poll(gap).toBeGreaterThanOrEqual(381);await expect.poll(gap).toBeLessThan(386);
+ await expect.poll(gap).toBeGreaterThanOrEqual(216);await expect.poll(gap).toBeLessThan(221);
 });
 
 
