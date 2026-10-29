@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   apple:[{url:'/icons/apple-touch-icon-v10.png',sizes:'180x180',type:'image/png'}],
  }
 };
-export const viewport:Viewport={width:'device-width',initialScale:1,interactiveWidget:'resizes-content'};
+export const viewport:Viewport={width:'device-width',initialScale:1,interactiveWidget:'resizes-content',viewportFit:'cover'};
 export default function RootLayout({children}:{children:React.ReactNode}) {
  return <html lang="ja" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:themeBootstrap}}/><link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials"/></head><body>{children}</body></html>;
 }
