@@ -84,7 +84,7 @@ export default function JournalComposer({note,onNote,chosen,onChosen,quantities,
  }
  function closeDial(){setDial(false);if(document.activeElement!==input.current)trigger.current?.focus({preventScroll:true});}
  const value=useAnimatedRating(rating),color=blend(colors,value);
- function submit(){if(!canSend)return;setSuggestionDraft({source:'',quantities:{}});setDial(false);onSend();}
+ function submit(){if(!canSend)return;setSuggestionDraft({source:'',quantities:{}});setDial(false);onSend();input.current?.blur();setEditing(false);}
  useEffect(()=>{
   const viewport=window.visualViewport;
   // Browser chrome and pinch zoom also resize the visual viewport. Only follow a keyboard-sized inset while this input is focused.
