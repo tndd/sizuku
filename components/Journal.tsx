@@ -28,11 +28,15 @@ import {sidebarIconDataUrl} from '../lib/brand-variants';
 import {Menu,Search,BookOpen,CalendarDays,ChartNoAxesCombined,Tags,Settings,MoreVertical,Check} from 'lucide-react';
 type Screen='検索'|'記録'|'カレンダー'|'統計'|'タグ'|'設定';
 const navigation=[{label:'記録',Icon:BookOpen},{label:'検索',Icon:Search},{label:'カレンダー',Icon:CalendarDays},{label:'統計',Icon:ChartNoAxesCombined},{label:'タグ',Icon:Tags},{label:'設定',Icon:Settings}] as const;
-// 日付見出しは3段構え（骨格はモック sizuku-15 パターンT改、寸法はモック
-// sizuku-16 案C、どちらも2026-10-29 承認）:
+// 日付見出しは3段構え（骨格はモック sizuku-15 パターンT改、
+// 2026-10-29 承認）:
 // 年帯「2025年」／月帯「12月」／日の見出し「15日」＋曜日、件数は右端。
-// 寸法は固定ではなく画面幅で規制する（年の clamp(44px, 8px+11.46vw, 96px)
-// など、CSS 側。広い画面ではパターンT改の 96/64/48px に一致する）。
+// 寸法はモック sizuku-33 の「1つの比例系」（A段を試行、2026-10-31。
+// CSS 側）: 基準単位 u＝clamp(16px, 4.87vw, 26px) から 時＝u／分＝
+// 0.65u／日＝1.8u／曜日＝0.42×日／月＝1.449×日／年＝2.0×日 を引き、
+// 件数は 11px 固定。比率（日÷時 1.80・年÷月 1.38・月÷日 1.45）は
+// clamp の両端でも含め全幅で固定される。例外は年帯だけで、本文が
+// 帯の幅に収まらない場合に限ってその帯を縮める（下の YearBand）。
 // 帯は、その年・その月が表示リストで初めて現れる日セクションの
 // 上にだけ出す（先頭セクションには文脈アンカーとして両方出す。「以前の記録」
 // で範囲が広がれば全体から再計算される）。間隔も年寸法への比例で上位ほど
@@ -41,12 +45,39 @@ const navigation=[{label:'記録',Icon:BookOpen},{label:'検索',Icon:Search},{l
 // （数字＋「日」＋曜日）を あか #CC473D にする（帯と件数には付けない）。
 // 従来の「M月／曜日」2行の添え字と、今年以外の年表示は廃止。日付キーは
 // YYYY-MM-DD（正午UTCで読めば曜日がずれない）。
+// 年帯だけの縮小例外（本人の追加措置、2026-10-31）: 比例系の寸法が
+// 原則で、年帯の本文（「2026年」）が帯の幅に収まらない場合に限って、
+// その年帯だけを実測の比で収まる寸法へ縮める。収まる幅ではインライン
+// の寸法を持たず、CSS の比例系の値そのままで描く。判定は実測ベース:
+// 自然な寸法での scrollWidth が clientWidth を超えたときだけ、
+// 超過比の逆数をフォント寸法へかける（字間も em 単位なので本文幅は
+// 寸法に比例し、1回で収まる）。幅の変化（リサイズ）とフォントの
+// 読み込み完了のたびに測り直す。
+function YearBand({first,text}:{first:boolean;text:string}){
+ const ref=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{
+  const el=ref.current;if(!el)return;
+  const fit=()=>{
+   el.style.fontSize='';
+   const natural=el.scrollWidth,avail=el.clientWidth;
+   if(natural>avail){
+    const base=parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize=`${(base*avail/natural).toFixed(2)}px`;
+   }
+  };
+  fit();
+  window.addEventListener('resize',fit);
+  document.fonts?.ready.then(fit,()=>{});
+  return()=>window.removeEventListener('resize',fit);
+ },[text]);
+ return <div ref={ref} className={`year-band${first?' is-first':''}`}>{text}</div>;
+}
 const dayHeader=(day:string,count:number,first:boolean,prevDay:string|undefined)=>{
  const weekday='日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()];
  const showYear=first||prevDay===undefined||prevDay.slice(0,4)!==day.slice(0,4);
  const showMonth=first||prevDay===undefined||prevDay.slice(0,7)!==day.slice(0,7);
  return <>
-  {showYear&&<div className={`year-band${first?' is-first':''}`}>{day.slice(0,4)}年</div>}
+  {showYear&&<YearBand first={first} text={`${day.slice(0,4)}年`}/>}
   {showMonth&&<div className="month-band">{Number(day.slice(5,7))}月</div>}
   <div className={`day-heading${showMonth?' after-band':''}${weekday==='日'?' is-sunday':''}`}><span className="day-num">{Number(day.slice(-2))}日</span><span className="day-weekday">{weekday}曜日</span><span className="day-count">{count}件</span></div>
  </>;
