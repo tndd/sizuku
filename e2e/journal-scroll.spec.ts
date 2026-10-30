@@ -22,19 +22,20 @@ async function keyboard(page:Page,height:number,offsetTop=0){
  await page.evaluate(({height,offsetTop})=>{Object.assign(window.visualViewport!,{height,offsetTop});window.visualViewport!.dispatchEvent(new Event('resize'));},{height,offsetTop});
 }
 // Synthetic viewport tests exercise our layout logic, not a native mobile keyboard.
-// The list is anchored at its start: the first heading block (the year band
-// opening the first day section) keeps a fixed gap below the header whatever
-// the keyboard does.
+// The list is anchored at its start: the first day card keeps a fixed gap
+// below the header whatever the keyboard does. The gap is derived from the
+// layout: main's 8px top padding plus the card's 14px margin (mock
+// sizuku-29 plan A spacing), so the card top sits 22px below main's top.
 for(const count of [1,30])test(`journal top alignment and keyboard movement (${count} records)`,async({page})=>{
  await seed(page,count);
- const measure=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.year-band,.month-band,.day-heading')!.getBoundingClientRect().top-main.top;});
- await expect.poll(measure).toBeGreaterThanOrEqual(6);await expect.poll(measure).toBeLessThanOrEqual(10);
+ const measure=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.day-card')!.getBoundingClientRect().top-main.top;});
+ await expect.poll(measure).toBeGreaterThanOrEqual(20);await expect.poll(measure).toBeLessThanOrEqual(24);
  await page.getByRole('textbox',{name:'記録するひとこと'}).focus();
  await keyboard(page,544);
- await expect.poll(measure).toBeGreaterThanOrEqual(6);await expect.poll(measure).toBeLessThanOrEqual(10);
+ await expect.poll(measure).toBeGreaterThanOrEqual(20);await expect.poll(measure).toBeLessThanOrEqual(24);
  await keyboard(page,844);
  await page.getByRole('textbox',{name:'記録するひとこと'}).blur();
- await expect.poll(measure).toBeGreaterThanOrEqual(6);await expect.poll(measure).toBeLessThanOrEqual(10);
+ await expect.poll(measure).toBeGreaterThanOrEqual(20);await expect.poll(measure).toBeLessThanOrEqual(24);
 });
 test('older record reading follows keyboard and restores the user-adjusted position',async({page})=>{
  await seed(page,40);
@@ -56,7 +57,9 @@ test('older record reading follows keyboard and restores the user-adjusted posit
 });
 test('composer tags and orientation retain the end; other screens are not anchored',async({page})=>{
  await seed(page,30);
- const measure=()=>page.evaluate(()=>{const entries=document.querySelectorAll('.journal-entry');return document.querySelector('.composer-wrap')!.getBoundingClientRect().top-entries[entries.length-1].getBoundingClientRect().bottom;});
+ // The retained end is the last day card's bottom: the last entry sits a
+ // spec'd 20px above it inside the card (mock sizuku-29 plan A spacing).
+ const measure=()=>page.evaluate(()=>{const cards=document.querySelectorAll('.day-card');return document.querySelector('.composer-wrap')!.getBoundingClientRect().top-cards[cards.length-1].getBoundingClientRect().bottom;});
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).first().click();
  await page.getByRole('button',{name:'完了',exact:true}).click();

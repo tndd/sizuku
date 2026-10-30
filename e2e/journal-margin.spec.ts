@@ -15,8 +15,10 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
   return {rail:dot.x+dot.width/2-app.x,right:app.right-chat.right,plus:plus.x+plus.width/2-app.x,left:chat.left-app.left,timeLeft:time.left-app.left,timeRight:range.getBoundingClientRect().right,timeBottom:time.bottom,bubbleTop:bubble.top,hhFont:getComputedStyle(hh).fontSize,mmFont:getComputedStyle(mm).fontSize,editLeft:edit.left,editWidth:edit.width,editHeight:edit.height,editRight:edit.right,bubbleLeft:bubble.left,bubbleRight:bubble.right,bubbleWidth:bubble.width,contentWidth:content.width,chatRight:chat.right,inputRight:inputBox.right,composerWidth:composer.width,appWidth:app.width,overflow:document.documentElement.scrollWidth>innerWidth};
  });
  const geometry=await measure();
- // 線の中心は画面左から27px（600px以上では50px）、右端の余白は19px
- expect(geometry.rail).toBe(width<600?27:50);
+ // 線の中心は画面左から35px（600px以上では58px）。日カードの幾何
+ // （モック sizuku-29 版A）: 内容列は chat 左端＋31px、ドットは列の
+ // 18px左が中心。右端の余白は19px
+ expect(geometry.rail).toBe(width<600?35:58);
  expect(geometry.right).toBe(19);
  // 吹き出しは右寄せで、幅は内容列の84%が上限（2026-10-28の物差し、モック実測）。時刻行には重ならない
  // （案Cで時刻が大きくなり幅も広がった。時刻は独立した行で吹き出しはその下の行にあるため、
@@ -27,15 +29,17 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
  expect(geometry.hhFont).toBe('20px');expect(geometry.mmFont).toBe('13px');
  expect(geometry.left).toBe(width<600?22:45);
  // 時刻は内容列の左端（見出し・タグと同列）から始まる
- expect(geometry.timeLeft).toBe(width<600?45:68);
+ expect(geometry.timeLeft).toBe(width<600?53:76);
  expect(geometry.editWidth).toBe(44);expect(geometry.editHeight).toBe(44);
 
- expect(geometry.bubbleRight).toBe(geometry.chatRight);
+ // 吹き出しの右端はカード右縁の内側16.5px。chat の右端からは
+ // 16.5 −（19 − 14）= 11.5px 内側になる
+ expect(geometry.bubbleRight).toBeCloseTo(geometry.chatRight-11.5,1);
  expect(geometry.composerWidth).toBe(geometry.appWidth);
  expect(geometry.overflow).toBe(false);
  await page.screenshot({path:`test-results/journal-margin-${width}.png`});
  // The rating-only shape shares the same right edge and retains its intentional width.
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const rating=page.locator('.journal-entry').last();await expect(rating.locator('.entry-rating-bar')).toBeVisible();
- expect(await rating.locator('.entry-rating-bar').evaluate(el=>el.getBoundingClientRect().right)).toBe(geometry.chatRight);
+ expect(await rating.locator('.entry-rating-bar').evaluate(el=>el.getBoundingClientRect().right)).toBeCloseTo(geometry.chatRight-11.5,1);
 });

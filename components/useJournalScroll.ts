@@ -68,7 +68,7 @@ export function useJournalScroll(enabled:boolean,resetKey:string,totalRecords:nu
   const trackScroll=()=>{if(held){schedule();return;}if(resuming)return;const current=layout();pinned=scrollPinAfterEvent(pinned,settledLayout,current,window.scrollY);};
   window.addEventListener('scroll',trackScroll,{passive:true});
   const recordSnapshot=()=>{
-   const entries=chat.querySelectorAll<HTMLElement>(':scope>.entry-wrap [data-record-id]');
+   const entries=chat.querySelectorAll<HTMLElement>(':scope>.day-section>.entry-wrap [data-record-id]');
    return {count:total.current,last:entries[entries.length-1]?.dataset.recordId};
   };
   let records=recordSnapshot();
@@ -78,7 +78,8 @@ export function useJournalScroll(enabled:boolean,resetKey:string,totalRecords:nu
    if(!held&&hasAppendedRecord(records,next))followRecords=pinned;
    records=next;schedule();
   });
-  mutations.observe(chat,{childList:true});
+  // 記録の追加は日セクション（.day-section）の中で起きるため、子ツリーまで見る。
+  mutations.observe(chat,{childList:true,subtree:true});
   window.addEventListener('resize',schedule);
   window.addEventListener('sizuku:composer-position',schedule);
   schedule();

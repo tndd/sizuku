@@ -6,7 +6,7 @@ import {ratingLabels,recordRating} from '../lib/model';
 import type {Catalog} from '../lib/tags';
 import {TagMark,quantityOf} from './TagControls';
 
-export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;onEdit?:()=>void}) {
+export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,dark=false,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;dark?:boolean;onEdit?:()=>void}) {
  const score=recordRating(r);
  // Plan C type ruler (mock sizuku-10): the hour renders large and the
  // colon + minutes small, so the time is split into two spans here.
@@ -67,7 +67,7 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
   <div className={`entry-main ${onEdit?'is-editable':''}`}>
    <div ref={anchor} className="entry-content">
     {editControl}
-   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{background:bubbleColors[score-1],color:'#242824'}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
+   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{backgroundColor:bubbleColors[score-1],backgroundImage:dark?undefined:`linear-gradient(180deg, color-mix(in srgb, ${bubbleColors[score-1]} 86%, #ffffff), ${bubbleColors[score-1]})`,color:'#242824'}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
    </div>
   </div>
   {r.note.trim()&&<span className="sr-only">{ratingLabels[score-1]}</span>}
