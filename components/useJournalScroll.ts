@@ -51,10 +51,18 @@ export function useJournalScroll(enabled:boolean,resetKey:string,totalRecords:nu
    }
    previousTop=top;settledLayout=layout();
   };
-  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update);};
+  // schedule は「保留中のフレームを取り消して再登録」してはいけない。
+  // コンポーザーの settle ループ（毎フレーム sizuku:composer-position を
+  // 発火）とコンポーザーの ResizeObserver が同時に駆動すると、先に走る側の
+  // 発火が、そのフレームで走るはずの update を毎回取り消し続け、
+  // padding-bottom とピン留めの追随が数百ms 凍結する（実測で約370ms）。
+  // その間は新しい記録の予約スペースが古い値のままになり、レールの線が
+  // 一呼吸置いてからつながって見えた。保留中は追加登録せず、update が
+  // 翌フレームに必ず走る形にする。
+  const schedule=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;update();});};
   const actions:ScrollControl={
    hold:()=>{
-    if(held)return;cancelAnimationFrame(frame);
+    if(held)return;cancelAnimationFrame(frame);frame=0;
     const top=Math.max(window.visualViewport?.offsetTop??0,document.querySelector('header')?.getBoundingClientRect().bottom??0);
     const anchor=[...chat.querySelectorAll<HTMLElement>('[data-record-id]')].find(node=>node.getBoundingClientRect().bottom>top)??null;
     const style=getComputedStyle(chat);
