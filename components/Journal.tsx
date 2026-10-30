@@ -131,6 +131,21 @@ export default function Journal(){
  // 表示順: 日も日の中も古い順（昇順）。画面を下へ読むほど時間が進み、
  // 一番下が最新になる（PR #104 以前の並び。保存側の順序・窓の取り方は不変）。
  const displayVisible=visible;
+ // 日カードの単位: 表示リストで連続する同じ日を1グループに束ねるだけ
+ // （並び・窓の取り方は displayVisible のまま変えない）。記録どうしの
+ // 経過時間（比例余白）は従来どおり表示リスト全体の隣接で計算する。
+ const dayGroups=useMemo(()=>{
+  const groups:{day:string;items:{record:RecordItem;gapStyle?:React.CSSProperties}[]}[]=[];
+  displayVisible.forEach((r,i)=>{
+   const prev=i?displayVisible[i-1]:undefined;
+   const elapsed=prev&&recordDay(prev)===recordDay(r)?Date.parse(r.at)-Date.parse(prev.at):NaN;
+   const gapStyle=Number.isFinite(elapsed)&&elapsed>=0?{'--entry-pad-top':`${entryGapPx(elapsed)-8}px`} as React.CSSProperties:undefined;
+   const day=recordDay(r),group=groups[groups.length-1];
+   if(group&&group.day===day)group.items.push({record:r,gapStyle});
+   else groups.push({day,items:[{record:r,gapStyle}]});
+  });
+  return groups;
+ },[displayVisible,demo]);
  function sidebarDay(day:string){const rows=rowsFor(day),score=dailyRating(rows,day,new Date(),demo),title=dayTitle(rows,day,demo),preview=title===day?'体調の記録':title.startsWith(day+' · ')?title.slice(day.length+3):title;return <button className="sidebar-day" key={day} aria-label={`${day} ${preview}`} onClick={()=>goDay(day)}><span className="sidebar-date" style={score?{'--day-rating':colors[score-1]} as React.CSSProperties:undefined}>{dayLabel(day)}</span><strong>{preview}</strong></button>;}
  return <div className="app" style={{'--rating':colors[rating-1],'--rating-text':'#242824'} as React.CSSProperties}>
  <header inert={sidebar||picker||!!details}><button ref={menuTrigger} className="icon" aria-label="メニューを開く" aria-expanded={sidebar} onClick={()=>setSidebar(true)}><Menu size={19} strokeWidth={1.6} aria-hidden="true"/></button><h1>{screen}</h1>{screen==='記録'&&<div className="view-menu-wrap" ref={viewMenuRef} onKeyDown={event=>{if(event.key==='Escape'&&viewMenu){setViewMenu(false);viewMenuTrigger.current?.focus();}}}><button ref={viewMenuTrigger} type="button" className="icon" aria-label="表示設定" aria-haspopup="menu" aria-expanded={viewMenu} onClick={()=>setViewMenu(!viewMenu)}><MoreVertical size={19} strokeWidth={1.6} aria-hidden="true"/></button>{viewMenu&&<div className="view-menu" role="menu" aria-label="記録の表示設定"><p className="view-menu-title">記録のタグ表示</p>{(['pill','underline','dot'] as const).map(mode=><button key={mode} type="button" role="menuitemradio" aria-checked={tagStyle===mode} className="view-menu-item" onClick={()=>chooseTagStyle(mode)}>{tagStyle===mode?<Check size={15} aria-hidden="true"/>:<span className="view-menu-check" aria-hidden="true"/>}{mode==='pill'?'ピル型':mode==='dot'?'ドット型':'アンダーライン型'}</button>)}<p className="view-menu-title">ドット型のタグ色倍率</p>{tagDotFillOptions.map(option=><button key={option.value} type="button" role="menuitemradio" aria-checked={tagDotFill===option.value} className="view-menu-item" onClick={()=>chooseTagDotFill(option.value)}>{tagDotFill===option.value?<Check size={15} aria-hidden="true"/>:<span className="view-menu-check" aria-hidden="true"/>}{option.label}</button>)}</div>}</div>}</header>
@@ -143,7 +158,7 @@ export default function Journal(){
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
- {displayVisible.map((r,i)=>{const prev=i?displayVisible[i-1]:undefined;const elapsed=prev&&recordDay(prev)===recordDay(r)?Date.parse(r.at)-Date.parse(prev.at):NaN;const gapStyle=Number.isFinite(elapsed)&&elapsed>=0?{'--entry-pad-top':`${entryGapPx(elapsed)-8}px`} as React.CSSProperties:undefined;return <div className="entry-wrap" key={r.id} style={gapStyle}>{(!i||recordDay(displayVisible[i-1])!==recordDay(r))&&dayHeader(recordDay(r),rowsFor(recordDay(r)).length,!i,i?recordDay(displayVisible[i-1]):undefined)}<JournalEntry record={r} catalog={catalog} local={demo} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>;})}
+ {dayGroups.map((group,gi)=><section className="day-section" key={group.day} data-day={group.day}><div className="day-card" aria-hidden="true"/>{dayHeader(group.day,rowsFor(group.day).length,gi===0,gi?dayGroups[gi-1].day:undefined)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</section>)}
  <div ref={tail} className="journal-tail"/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>
