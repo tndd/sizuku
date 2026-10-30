@@ -1,4 +1,5 @@
-"""Regenerate app icons from the approved B master; never alter favicon/sidebar assets.
+"""Regenerate app icons from the R8 master (logo-master-r8.png);
+never alter favicon/sidebar assets.
 Requires Pillow. Run from the repository root after approving deterministic resizing.
 """
 from pathlib import Path
@@ -7,19 +8,19 @@ import json
 import math
 from PIL import Image
 
-MASTER_SHA256 = '8cbbb862bb1cff4864e61286662a14d33fd14fcf8c5ffba37f6400c0677edfcb'
+MASTER_SHA256 = '0694b389db82d679294708dd56bde1f5bd2ca12a8669c4a6637d5a733bfea3af'
 SCALE = 0.95
 root = Path(__file__).resolve().parents[1]
-master_path = root / 'public/icons/logo-master-selected-b.png'
+master_path = root / 'public/icons/logo-master-r8.png'
 assert sha256(master_path.read_bytes()).hexdigest() == MASTER_SHA256, 'Approved master changed'
 master = Image.open(master_path).convert('RGBA')
 crop = master.crop(master.getchannel('A').getbbox())
 metrics = []
 for name, size, old_ratio, opaque in [
-    ('icon-192-v10.png', 192, .57, False),
-    ('icon-512-v10.png', 512, .57, False),
-    ('apple-touch-icon-v10.png', 180, .57, False),
-    ('maskable-512-v10.png', 512, .62, True),
+    ('icon-192-v11.png', 192, .57, False),
+    ('icon-512-v11.png', 512, .57, False),
+    ('apple-touch-icon-v11.png', 180, .57, False),
+    ('maskable-512-v11.png', 512, .62, True),
 ]:
     width = round(size * old_ratio * SCALE)
     height = round(width * crop.height / crop.width)
