@@ -86,12 +86,14 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
  const startGap=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.journal-entry')!.getBoundingClientRect().top-main.top;});
  // 先頭の記録は先頭の日カードの中にあり、その上に3段見出しのブロックが
  // 積み重なる。main 上余白8 + カードの margin-top 14 + カード上端から
- // 見出しまで14（モック sizuku-29 版A の間隔） + 見出しブロック約208.5。
- // 見出しの寸法は幅連動（モック sizuku-16 案C）で、このテストの幅390では
- // 年52.69px・月35.45px・日27.33px、間隔は年寸法への比例。年帯（先頭だけ
- // の余白 年×0.1875 + 年×行高1.2） + 月帯（年×0.6667 + 月×行高1.2）
- // + 日見出し（年×0.5 + 日×行高1 + 下余白4） = 約208.5、合計で約244.5
- await expect.poll(startGap).toBeGreaterThanOrEqual(244);await expect.poll(startGap).toBeLessThan(249);
+ // 見出しまで14（モック sizuku-29 版A の間隔） + 見出しブロック約272.3。
+ // 見出しの寸法は1つの比例系（モック sizuku-33 A段: u=clamp(16px,
+ // 4.87vw, 26px)、年=2.0×日・月=1.449×日・日=1.8u）で、このテストの
+ // 幅390では u=18.99px・年68.37px・月49.54px・日34.19px、間隔は年寸法
+ // への比例。年帯（先頭だけの余白 年×0.1875 + 年×行高1.2） + 月帯
+ // （年×0.6667 + 月×行高1.2） + 日見出し（年×0.5 + 日×行高1
+ // + 下余白4） = 約272.3、合計で約308.3
+ await expect.poll(startGap).toBeGreaterThanOrEqual(308);await expect.poll(startGap).toBeLessThan(313);
 });
 
 test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{
