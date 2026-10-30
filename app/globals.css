@@ -651,6 +651,61 @@ html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark>.tag-group-dot{box
 .statistics .association-detail{padding:2px 0 2px}
 .stat-note{font-size:11px;line-height:1.7;color:var(--muted);margin:22px 2px 0}
 
+/* Statistics departments (tabs) and future impact: ported from the approved
+   mock (sizuku-20) onto the app's theme variables. Plus/minus colours are
+   the anchor green/red used for tag groups. */
+.statistics{--fx-plus:#2e9e77;--fx-minus:#cc473d}
+.stat-tabs{display:flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px;margin:0 0 22px}
+.stat-tabs button{flex:1;text-align:center;font-size:12.5px;font-weight:600;padding:8px 4px;border-radius:999px;color:var(--muted);letter-spacing:.03em;white-space:nowrap}
+.stat-tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(23,28,25,.14)}
+html[data-theme=dark] .stat-tabs button.on{box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.statistics .stat-sec-title .stat-sec-sub{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:.02em}
+.statistics .stat-sec-title.stat-first{margin-top:2px}
+.fx-lead{font-size:12.5px;color:var(--muted);line-height:1.85;letter-spacing:.02em;margin:0 2px 14px}
+.fx-lead b{color:var(--ink)}
+.fx-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+.win-chip{display:inline-flex;font-size:11px;font-weight:600;color:var(--muted);background:var(--soft);border-radius:999px;padding:6px 12px;letter-spacing:.04em}
+.fx-base{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.fx-base b{color:var(--ink)}
+.fx-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);letter-spacing:.08em;margin:14px 2px 2px 30px}
+.fx-row{padding:13px 2px 14px;border-bottom:1px solid var(--border)}
+.fx-row summary{cursor:pointer;list-style:none}
+.fx-row summary::-webkit-details-marker{display:none}
+.fx-row.dim{opacity:.52}
+.fx-head{display:flex;align-items:center;gap:10px}
+.fx-rank{width:20px;flex:none;font-size:14px;font-weight:700;color:var(--muted);text-align:right}
+.fx-tags{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+.fx-val{margin-left:auto;flex:none;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.fx-val.plus{color:var(--fx-plus)}
+.fx-val.minus{color:var(--fx-minus)}
+.fx-chart{position:relative;display:block;height:14px;margin:10px 0 0 30px}
+.fx-track{position:absolute;left:0;right:0;top:3px;height:8px;border-radius:999px;background:var(--soft)}
+.fx-zero{position:absolute;left:50%;top:0;height:14px;border-left:1.5px solid var(--muted);opacity:.55}
+.fx-bar{position:absolute;top:3px;height:8px;border-radius:999px}
+.fx-bar.plus{background:var(--fx-plus)}
+.fx-bar.minus{background:var(--fx-minus)}
+.fx-meta{margin:7px 0 0 30px;font-size:11.5px;color:var(--muted);letter-spacing:.02em;display:flex;gap:6px;flex-wrap:wrap}
+.fx-meta.flat{margin-left:0}
+.fx-meta b{color:var(--ink);font-weight:600}
+.fx-detail{margin:12px 0 2px 30px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:13px 15px;box-shadow:0 2px 10px rgba(23,28,25,.05)}
+html[data-theme=dark] .fx-detail{box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.fx-detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px;line-height:1.6}
+.fx-detail dt{color:var(--muted);white-space:nowrap}
+.fx-detail dd{margin:0;font-weight:600}
+.fx-detail p{margin:9px 0 0;font-size:11.5px;color:var(--muted);line-height:1.75}
+.fx-detail p b{color:var(--ink)}
+.fx-short{margin-top:16px;background:var(--soft);border-radius:20px;padding:15px 16px 13px}
+.fx-short h5{font-size:12px;font-weight:700;letter-spacing:.08em;margin:0 0 10px}
+.fx-short-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px;flex-wrap:wrap}
+.fx-short-row .rest{margin-left:auto;color:var(--muted);font-size:11.5px;flex:none}
+.combo-join{font-size:12px;color:var(--muted);font-weight:700;margin:0 1px}
+.chain-row{padding:13px 2px 14px;border-bottom:1px solid var(--border)}
+.chain-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chain-arrow{font-size:13px;color:var(--muted);font-weight:700}
+.chain-rate{margin-left:auto;flex:none;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.chain-rate small{font-size:11px;font-weight:600;color:var(--muted);margin-left:2px;letter-spacing:.02em}
+.chain-row .fx-meta{margin-left:0}
+
 /* ---------- タグ管理：モック画面6の形（スコープは .tag-manager 内のみ） ---------- */
 /* 追加ボタンは格を分ける：タグ追加＝プライマリ（近黒の塗り）、グループ追加＝面ありピル */
 .tag-manager{margin-top:20px}
