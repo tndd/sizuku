@@ -112,10 +112,22 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
   }
   async function storeChunk(plain:Buffer) {
     if(!encryptionKey){await immutable(`sync-v1/chunks/${digest(plain)}.bin`,plain);return;}
+    const plainDigest=digest(plain);
+    // Storing is not write-once: clients stage every chunk of every snapshot,
+    // so a leading chunk is routinely byte-identical to one already stored.
+    // A fresh random IV would mint a different ciphertext each time and the
+    // alias would then disagree with its own earlier bytes, so an existing
+    // alias is verified by decryption instead of rewritten. The IV stays
+    // random per stored chunk; nothing is re-encrypted or re-uploaded.
+    if(await read(`sync-v1/aliases/${plainDigest}.json`)){
+      const back=await fetchChunk(plainDigest);
+      if(!back.equals(plain))fail('integrity_error');
+      return;
+    }
     const stored=encryptChunk(plain);
     await immutable(`sync-v1/chunks/${digest(stored)}.bin`,stored,STORED_CHUNK_BYTES);
     // The alias is written last: it is the marker that makes the chunk v2.
-    await immutable(`sync-v1/aliases/${digest(plain)}.json`,encode({version:2,digest:digest(stored),bytes:stored.length,plainBytes:plain.length}));
+    await immutable(`sync-v1/aliases/${plainDigest}.json`,encode({version:2,digest:digest(stored),bytes:stored.length,plainBytes:plain.length}));
   }
   async function fetchChunk(plainDigest:string):Promise<Buffer> {
     const a=await read(`sync-v1/aliases/${plainDigest}.json`);

@@ -99,6 +99,56 @@ test('multi-chunk snapshot encrypts every chunk and reconstructs exactly',async(
  for(const path of chunkPaths(f)){assert.equal(path,`sync-v1/chunks/${digest(f.files.get(path))}.bin`);assert.ok(!plainNames.has(path.split('/').at(-1).slice(0,-4)));}
 });
 
+test('with a key, a second sync whose leading chunk is unchanged succeeds and rewrites nothing already stored',async()=>{
+ // The real client stages every chunk of every snapshot, so the leading chunk
+ // of a growing archive is re-staged byte-identically on the second sync.
+ const rec=i=>({id:`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`,at:'2026-10-18T09:00:00+09:00',rating:3,ratingExplicit:true,note:'日'.repeat(3000),tags:[]});
+ const big={...archive,records:Array.from({length:95},(_,i)=>rec(i+1))};
+ const bigger={...big,records:[...big.records,{id:'00000000-0000-4000-8000-000000000999',at:'2026-10-19T09:00:00+09:00',rating:5,ratingExplicit:true,note:'tail',tags:[]}]};
+ const bigBytes=Buffer.from(JSON.stringify(big)),biggerBytes=Buffer.from(JSON.stringify(bigger));
+ assert.ok(bigBytes.length>CHUNK_BYTES&&bigBytes.length<2*CHUNK_BYTES);
+ assert.equal(digest(bigBytes.subarray(0,CHUNK_BYTES)),digest(biggerBytes.subarray(0,CHUNK_BYTES)));
+ async function clientSync(s,value,device,expectedHeadSha){
+  const {bytes,out}=plainChunks(value),chunks=[];
+  for(const part of out)chunks.push(await s.stageChunk(request,part));
+  const manifest={version:1,device,digest:digest(bytes),bytes:bytes.length,chunks};
+  return s.commitStaged(request,manifest,expectedHeadSha);
+ }
+ const f=githubFixture(),s=createSyncServer(keyed,verify,f.fetcher);
+ const first=await clientSync(s,big,'journal',null);
+ assert.deepEqual((await s.readDevice(request,'journal')).archive,big);
+ // Snapshot what is stored, then run the tail-only second sync.
+ const storedBefore=new Map([...f.files].filter(([p])=>p.startsWith('sync-v1/chunks/')||p.startsWith('sync-v1/aliases/')));
+ const chunksBefore=chunkPaths(f).length,aliasesBefore=aliasPaths(f).length;
+ await clientSync(s,bigger,'journal',first.headSha);
+ assert.deepEqual((await s.readDevice(request,'journal')).archive,bigger);
+ // Idempotency: re-staging the unchanged chunk wrote nothing — every stored
+ // chunk and alias keeps its exact bytes, and storage grows only by the new
+ // tail chunk and its alias (no orphaned re-encryptions).
+ for(const [path,bytes] of storedBefore)assert.deepEqual(f.files.get(path),bytes);
+ assert.equal(chunkPaths(f).length,chunksBefore+1);
+ assert.equal(aliasPaths(f).length,aliasesBefore+1);
+ // Staging the same chunk yet again still succeeds and still writes nothing.
+ const again=await s.stageChunk(request,bigBytes.subarray(0,CHUNK_BYTES));
+ assert.deepEqual(again,{digest:digest(bigBytes.subarray(0,CHUNK_BYTES)),bytes:CHUNK_BYTES});
+ for(const [path,bytes] of storedBefore)assert.deepEqual(f.files.get(path),bytes);
+});
+
+test('with a key, re-publishing an overlapping snapshot succeeds',async()=>{
+ const rec=i=>({id:`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`,at:'2026-10-18T09:00:00+09:00',rating:3,ratingExplicit:true,note:'日'.repeat(3000),tags:[]});
+ const big={...archive,records:Array.from({length:95},(_,i)=>rec(i+1))};
+ const bigger={...big,records:[...big.records,{id:'00000000-0000-4000-8000-000000000999',at:'2026-10-19T09:00:00+09:00',rating:5,ratingExplicit:true,note:'tail',tags:[]}]};
+ const f=githubFixture(),s=createSyncServer(keyed,verify,f.fetcher);
+ const first=await s.publish(request,'phone',big,null);
+ assert.deepEqual((await s.readDevice(request,'phone')).archive,big);
+ await s.publish(request,'phone',bigger,first.headSha);
+ assert.deepEqual((await s.readDevice(request,'phone')).archive,bigger);
+ // Republishing the identical snapshot is a no-op success too.
+ const current=await s.readDevice(request,'phone');
+ await s.publish(request,'phone',bigger,current.headSha);
+ assert.deepEqual((await s.readDevice(request,'phone')).archive,bigger);
+});
+
 test('sync key parsing: valid base64 32 bytes accepted, absent is plaintext mode, malformed fails closed',()=>{
  const local={SIZUKU_GITHUB_TOKEN:'test',SIZUKU_LOCAL_ORIGIN:'http://127.0.0.1:3020'};
  const withKey=syncConfig({...local,SIZUKU_SYNC_KEY:KEY.toString('base64')});
