@@ -65,7 +65,7 @@ test('composer tags and orientation retain the end; other screens are not anchor
  const measure=()=>page.evaluate(()=>{const cards=document.querySelectorAll('.day-card');return document.querySelector('.composer-wrap')!.getBoundingClientRect().top-cards[cards.length-1].getBoundingClientRect().bottom;});
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).first().click();
- await page.getByRole('button',{name:'完了',exact:true}).click();
+ await page.getByRole('button',{name:'閉じる',exact:true}).click();
  await expect.poll(measure).toBeLessThan(20);
  await page.setViewportSize({width:844,height:390});await keyboard(page,390);
  await expect.poll(measure).toBeGreaterThanOrEqual(8);await expect.poll(measure).toBeLessThan(20);

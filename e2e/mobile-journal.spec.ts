@@ -24,7 +24,7 @@ test('twenty tags wrap independently of a short bubble and show group color dots
 
 test('search suggests tags, combines a tag with text and opens the original day',async({page})=>{
  await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});
- await input.fill('風の気持ちよい朝');await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ await input.fill('風の気持ちよい朝');await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'閉じる',exact:true}).click();await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  await input.fill('朝の読書');await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  await navigate(page,'検索');const query=page.getByRole('searchbox',{name:'ことば・タグを検索'});await expect(page.locator('.frequent-tags')).toContainText('散歩');
  await query.fill('散');await expect(page.getByRole('region',{name:'タグの候補'})).toBeVisible();await page.getByRole('region',{name:'タグの候補'}).getByRole('button',{name:/散歩/}).click();await expect(page.locator('.search-result')).toHaveCount(1);
@@ -57,7 +57,7 @@ for(const width of [320,390])test(`composer motion, aligned time and pill tags a
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),box=page.locator('.composer');
  await expect(box).toHaveCSS('height','44px');await input.fill('一行の記録');await expect(box).toHaveCSS('height','96px');
  await page.mouse.click(width-20,22);await expect(box).toHaveCSS('height','44px');await expect(input).toHaveValue('一行の記録');
- await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'完了',exact:true}).click();await expect(page.locator('.tag-picker-layer')).toHaveCount(0);await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();await page.getByRole('button',{name:'閉じる',exact:true}).click();await expect(page.locator('.tag-picker-layer')).toHaveCount(0);await chooseRating(page);await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const entry=page.locator('.journal-entry').first();await expect(entry.locator('.bubble')).toHaveCSS('border-top-left-radius','16px');await expect(entry.locator('.bubble')).toHaveCSS('border-top-right-radius','16px');await expect(entry.locator('.bubble')).toHaveCSS('border-bottom-right-radius','5px');await expect(entry.locator('.bubble')).toHaveCSS('border-bottom-left-radius','16px');await expect(entry.locator('.bubble')).toHaveCSS('padding','8px 11px');await expect(entry.locator('.tag-label')).toHaveCSS('text-decoration-line','none');
  await page.getByRole('button',{name:/体調を選択：/}).click();await page.getByRole('slider',{name:'体調',exact:true}).fill('5');await expect(page.locator('.mood-gauge')).toHaveAttribute('data-value','5');
  const gauge=await page.locator('.mood-gauge').evaluate(el=>({width:el.getBoundingClientRect().width,angle:Number(el.getAttribute('data-angle')),arc:Number(el.querySelector('.gauge-fill')!.getAttribute('stroke-dasharray')!.split(' ')[0])}));expect(gauge.width).toBe(24);expect(gauge.arc+135).toBe(gauge.angle);
@@ -102,7 +102,7 @@ test('tap reveals editing and closing preserves both record and new draft',async
 
 test('selected dark tags have no nested backgrounds and retain removal and draft',async({page})=>{
  await page.goto('/');await navigate(page,'設定');await page.getByRole('button',{name:'ダーク',exact:true}).click();await navigate(page,'記録');
- const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await page.keyboard.insertText('下書きとタグ');await page.getByRole('button',{name:'タグを選択',exact:true}).tap();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).tap();await page.getByRole('button',{name:'完了',exact:true}).tap();
+ const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.tap();await page.keyboard.insertText('下書きとタグ');await page.getByRole('button',{name:'タグを選択',exact:true}).tap();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).tap();await page.getByRole('button',{name:'閉じる',exact:true}).tap();
  const chip=page.locator('.chosen-tags button');await expect(chip).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(chip.locator('.tag-mark')).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(chip.locator('.tag-mark')).toHaveCSS('border-radius','999px');await expect(chip.locator('.tag-label')).toHaveCSS('text-decoration-line','none');await expect(chip).not.toContainText('×');await page.screenshot({path:'test-results/mobile-selected-dark-tags.png'});await chip.tap();await expect(page.locator('.chosen-tags')).toHaveCount(0);await expect(input).toHaveValue('下書きとタグ');
 });
 

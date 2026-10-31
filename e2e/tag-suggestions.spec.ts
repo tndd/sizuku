@@ -40,7 +40,7 @@ test('adding a suggested tag preserves another selected tag quantity',async({pag
  await page.goto('/');await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択'});
  await dialog.getByRole('button',{name:'服薬',exact:true}).click();await dialog.getByRole('spinbutton',{name:'服薬の数量・強度'}).fill('2');
- await dialog.getByRole('button',{name:'完了',exact:true}).click();
+ await dialog.getByRole('button',{name:'閉じる',exact:true}).click();
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('散歩');
  await page.getByRole('button',{name:'散歩の候補数量を1増やす',exact:true}).click();
  await page.getByRole('button',{name:'散歩の候補数量を1増やす',exact:true}).click();

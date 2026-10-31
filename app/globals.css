@@ -236,8 +236,10 @@
 
 .tag-picker-actions{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:20px}
 .tag-picker-actions>.pill{flex:1 1 50px;min-width:0;height:48px;min-height:48px;margin:0}
-.tag-picker-actions>.tag-picker-reset{border:1px solid var(--border);background:transparent;color:var(--muted)}
-.tag-picker-actions>.tag-picker-done{background:var(--ink);color:var(--bg);border:0;font-weight:600}
+.tag-picker-actions>.tag-picker-close{border:1px solid var(--border);background:transparent;color:var(--muted)}
+.tag-picker-actions>.tag-picker-send{background:var(--ink);color:var(--bg);border:0;font-weight:600}
+.tag-picker-note{margin-top:20px}
+.tag-picker-note textarea{display:block;width:100%;padding:12px;resize:vertical;min-height:76px;max-height:30dvh;background:var(--bg);color:var(--ink);border:1px solid var(--border);border-radius:12px;font-size:16px;line-height:1.6}
 
 /* Picker chips share the composer pill; journal tags remain plain links.
    The record editor's picker wears the same form as the sheet's (its

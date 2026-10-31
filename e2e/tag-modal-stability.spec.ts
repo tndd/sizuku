@@ -23,7 +23,10 @@ async function history(page:Page,count=40){
 
 for(const mode of ['overlay','resize-content'] as const)test(`tag opening holds older-history position during ${mode} keyboard dismissal`,async({page})=>{
  await history(page);
- const input=page.getByRole('textbox',{name:'記録するひとこと'}),plus=page.getByRole('button',{name:'タグを選択',exact:true});
+ // The sheet now holds a second box with the same accessible name (it edits
+ // the same draft), so while the sheet is open the composer's own field is
+ // addressed by element, not by role.
+ const input=page.locator('.composer textarea'),plus=page.getByRole('button',{name:'タグを選択',exact:true});
  await input.fill('残す下書き');await input.evaluate((el:HTMLTextAreaElement)=>el.setSelectionRange(1,3,'backward'));
  if(mode==='resize-content')await page.setViewportSize({width:390,height:544});await viewport(page,390,544);
  await page.waitForTimeout(750);await page.evaluate(()=>window.scrollTo({top:400,behavior:'instant'}));
@@ -35,7 +38,7 @@ for(const mode of ['overlay','resize-content'] as const)test(`tag opening holds 
  if(mode==='resize-content')await page.setViewportSize({width:390,height:844});await viewport(page,390,844);
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeCloseTo(before,0);
  await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(844,0);
- await dialog.getByRole('button',{name:'完了',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(plus).toBeFocused();
+ await dialog.getByRole('button',{name:'閉じる',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(plus).toBeFocused();
  await expect.poll(()=>page.locator(`[data-record-id="${anchor.id}"]`).evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(anchor.top,0);
  expect(await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-scrollY)).toBeGreaterThan(100);
 });
@@ -43,12 +46,15 @@ for(const mode of ['overlay','resize-content'] as const)test(`tag opening holds 
 test('tag modal traps focus, respects IME Escape and restores plus through every close path',async({page})=>{
  const input=page.getByRole('textbox',{name:'記録するひとこと'}),plus=page.getByRole('button',{name:'タグを選択',exact:true});
  await input.fill('保存しない下書き');
- for(const action of ['done','escape','backdrop']){
+ // The footer is 閉じる/送信 now (送信 posts the record, so it is not a
+ // close path). Closing without sending is 閉じる's job, and the last tab
+ // stop in the trap is 送信.
+ for(const action of ['close','escape','backdrop']){
   await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
-  const first=dialog.locator('summary'),done=dialog.getByRole('button',{name:'完了',exact:true});
-  await expect(dialog).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(done).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();
+  const first=dialog.locator('summary'),close=dialog.getByRole('button',{name:'閉じる',exact:true}),send=dialog.getByRole('button',{name:'送信',exact:true});
+  await expect(dialog).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(send).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();
   await dialog.dispatchEvent('compositionstart');await first.dispatchEvent('keydown',{key:'Escape',isComposing:true,keyCode:229,bubbles:true});await expect(dialog).toBeVisible();await dialog.dispatchEvent('compositionend');
-  if(action==='done')await done.click();else if(action==='escape')await page.keyboard.press('Escape');else await page.locator('.tag-picker-layer').click({position:{x:2,y:2}});
+  if(action==='close')await close.click();else if(action==='escape')await page.keyboard.press('Escape');else await page.locator('.tag-picker-layer').click({position:{x:2,y:2}});
   await expect(dialog).toHaveCount(0);await expect(plus).toBeFocused();await expect(input).toHaveValue('保存しない下書き');
  }
 });
@@ -60,7 +66,7 @@ test('quantity keyboard and rotation use live viewport without a permanent dead 
  await expect.poll(()=>dialog.evaluate(el=>el.getBoundingClientRect().bottom)).toBeCloseTo(544,0);
  await page.setViewportSize({width:844,height:390});await viewport(page,844,390);
  await expect.poll(()=>dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;})).toBe(true);
- await dialog.getByRole('button',{name:'完了',exact:true}).click();await expect(page.locator('.chosen-tags')).toContainText('×2');await expect(page.getByRole('button',{name:'タグを選択',exact:true})).toBeFocused();
+ await dialog.getByRole('button',{name:'閉じる',exact:true}).click();await expect(page.locator('.chosen-tags')).toContainText('×2');await expect(page.getByRole('button',{name:'タグを選択',exact:true})).toBeFocused();
 });
 
 for(const activation of ['pointer','keyboard'] as const)test(`${activation} activation holds a single record and pinned close returns to the start`,async({page})=>{

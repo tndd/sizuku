@@ -43,7 +43,7 @@ test('tag sheet dial opens a drop-up rating list that drives the posted rating',
  await menu.getByRole('button',{name:'最高',exact:true}).click();
  await expect(menu).toHaveCount(0);
  await expect(dialog.getByRole('button',{name:'体調を選択：最高',exact:true})).toBeVisible();
- await dialog.getByRole('button',{name:'完了',exact:true}).click();
+ await dialog.getByRole('button',{name:'閉じる',exact:true}).click();
  // The composer meter shows the same rating, and posting uses it.
  await expect(page.getByRole('button',{name:'体調を選択：最高',exact:true})).toBeVisible();
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('シートで選んだ体調');
