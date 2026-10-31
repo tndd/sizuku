@@ -9,11 +9,13 @@ test('picker keeps its accessible name and its footer closes without clearing',a
  await expect(dialog.getByRole('button',{name:'リセット',exact:true})).toHaveCount(0);
  const close=dialog.getByRole('button',{name:'閉じる',exact:true}),send=dialog.getByRole('button',{name:'送信',exact:true});
  await expect(close).toBeVisible();await expect(send).toBeEnabled();
- // The note box sits directly above the footer actions.
- const noteBox=dialog.locator('.tag-picker-note'),actions=dialog.locator('.tag-picker-actions');
- await expect(noteBox.getByRole('textbox',{name:'記録するひとこと',exact:true})).toBeVisible();
- const noteRect=(await noteBox.boundingBox())!,actionsRect=(await actions.boundingBox())!;
- expect(noteRect.y+noteRect.height).toBeLessThanOrEqual(actionsRect.y+1);
+ // The note box sits directly above the footer actions. Both boxes are read
+ // in one frame: separately fetched boxes can straddle the sheet's entrance
+ // motion and disagree about the relative order.
+ const actions=dialog.locator('.tag-picker-actions');
+ await expect(dialog.locator('.tag-picker-note').getByRole('textbox',{name:'記録するひとこと',exact:true})).toBeVisible();
+ const stack=await dialog.evaluate(el=>{const note=el.querySelector('.tag-picker-note')!.getBoundingClientRect(),act=el.querySelector('.tag-picker-actions')!.getBoundingClientRect();return {noteBottom:note.bottom,actionsTop:act.top};});
+ expect(stack.noteBottom).toBeLessThanOrEqual(stack.actionsTop+1);
  await dialog.getByRole('button',{name:'散歩',exact:true}).first().click();await dialog.getByRole('spinbutton',{name:'散歩の数量・強度'}).fill('3');
  await expect(dialog.getByRole('button',{name:'散歩',exact:true}).first()).toHaveAttribute('aria-pressed','true');
  const chip=dialog.getByRole('button',{name:'散歩',exact:true}).first().locator('.tag-mark');await expect(chip).toHaveCSS('border-radius','999px');await expect(chip).toHaveCSS('border-top-width','1px');
