@@ -1017,3 +1017,57 @@ html[data-theme=dark] .chat .journal-entry .bubble{box-shadow:inset 0 1px 0 rgba
 html[data-theme=dark] .chat .journal-entry .entry-rating-bar{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 10px rgba(237,242,236,.08)}
 html[data-theme=dark] .chat .journal-entry .entry-tags .tag-mark{box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 10px rgba(237,242,236,.07)}
 html[data-theme=dark] .chat .day-heading .day-num{text-shadow:none}
+/* Send effect (2026-10-31; owner's composite after mock sizuku-35 —
+   C the line grows, A-style ripples around the dot, B the bubble's
+   pop and glow; NOT B's dot pulse, the dot stays with C + ripple).
+   One gesture in three beats: the bubble pops the moment the record
+   lands (the "sent" feedback), the rail line grows from the previous
+   dot while it settles, and dot-light + ripples + the bubble's glow
+   crest together when the line arrives (~0.5s) as the confirming
+   accent — the beat that makes an accidental send noticeable. With
+   no connecting line (cross-day gap over 6h, first record of all),
+   the same crest follows the pop after a short 0.16s offset, so the
+   gesture still resolves in one beat instead of two unrelated
+   flashes. Total ≈1.1s. Everything is CSS animation on classes the
+   send path sets once (Journal's sendFx); the rail's measured,
+   settled drawing is never restyled — JournalTimeline only hides
+   the target segment while an exact clipped copy draws over it —
+   and nothing here changes layout, so the scroll follow and the
+   rail measurement see the same geometry as without the effect.
+   --send-ripple-size is the single knob for the ripple's reach.
+   prefers-reduced-motion never gets the state at all (checked in
+   send()); the media block below is a second guard. */
+.chat{--send-ripple-size:160px;--send-ripple-color:#63aed6}
+.chat .journal-entry.is-send-fx .bubble{animation:send-pop .55s cubic-bezier(.22,.8,.25,1) both;transform-origin:100% 100%}
+.chat .journal-entry.is-send-fx .entry-rating-bar{animation:send-pop .55s cubic-bezier(.22,.8,.25,1) both;transform-origin:100% 50%}
+.chat .journal-entry.is-send-fx .bubble,.chat .journal-entry.is-send-fx .entry-rating-bar{position:relative}
+.chat .journal-entry.is-send-fx .bubble::after,.chat .journal-entry.is-send-fx .entry-rating-bar::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 26px 6px color-mix(in srgb,var(--fx-glow) 48%,transparent);opacity:0;pointer-events:none;animation:send-glow .65s ease-out both}
+.chat .journal-entry.is-send-fx.fx-line .bubble::after,.chat .journal-entry.is-send-fx.fx-line .entry-rating-bar::after{animation-delay:.32s}
+.chat .journal-entry.is-send-fx.fx-noline .bubble::after,.chat .journal-entry.is-send-fx.fx-noline .entry-rating-bar::after{animation-delay:.16s}
+.chat .journal-entry.is-send-fx .entry-head>.timeline-dot{animation:send-dot-light .55s ease-out both}
+html[data-theme=dark] .chat .journal-entry.is-send-fx .entry-head>.timeline-dot{animation-name:send-dot-light-dark}
+.chat .journal-entry.is-send-fx.fx-line .entry-head>.timeline-dot{animation-delay:.5s}
+.chat .journal-entry.is-send-fx.fx-noline .entry-head>.timeline-dot{animation-delay:.16s}
+.chat .send-ripple{position:absolute;left:-18px;top:50%;width:var(--send-ripple-size);height:var(--send-ripple-size);border-radius:50%;pointer-events:none;opacity:0;z-index:1}
+.chat .send-ripple.r1{border:2px solid color-mix(in srgb,var(--send-ripple-color) 68%,transparent)}
+.chat .send-ripple.r2{border:1.5px solid color-mix(in srgb,var(--send-ripple-color) 50%,transparent)}
+.chat .journal-entry.is-send-fx .send-ripple.r1{animation:send-ripple .55s cubic-bezier(.16,.6,.3,1) both}
+.chat .journal-entry.is-send-fx .send-ripple.r2{animation:send-ripple-2 .5s cubic-bezier(.16,.6,.3,1) both}
+.chat .journal-entry.is-send-fx.fx-line .send-ripple.r1{animation-delay:.5s}
+.chat .journal-entry.is-send-fx.fx-line .send-ripple.r2{animation-delay:.6s}
+.chat .journal-entry.is-send-fx.fx-noline .send-ripple.r1{animation-delay:.16s}
+.chat .journal-entry.is-send-fx.fx-noline .send-ripple.r2{animation-delay:.26s}
+.journal-timeline-overlay .timeline-fx-clip{animation:send-fx-clip .5s cubic-bezier(.22,.8,.25,1) both}
+.journal-timeline-overlay .timeline-fx-head{animation:send-fx-head .5s cubic-bezier(.22,.8,.25,1) both}
+@keyframes send-pop{0%{opacity:0;transform:scale(.55)}55%{opacity:1;transform:scale(1.07)}76%{transform:scale(.985)}100%{opacity:1;transform:scale(1)}}
+@keyframes send-glow{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@keyframes send-dot-light{0%{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25),0 0 0 0 color-mix(in srgb,var(--fx-color) 55%,transparent)}35%{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25),0 0 0 8px color-mix(in srgb,var(--fx-color) 38%,transparent)}100%{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25),0 0 0 0 color-mix(in srgb,var(--fx-color) 0%,transparent)}}
+@keyframes send-dot-light-dark{0%{box-shadow:0 0 0 2px var(--surface),inset 0 1px 1px rgba(255,255,255,.22),0 3px 8px rgba(237,242,236,.10),0 0 0 0 color-mix(in srgb,var(--fx-color) 55%,transparent)}35%{box-shadow:0 0 0 2px var(--surface),inset 0 1px 1px rgba(255,255,255,.22),0 3px 8px rgba(237,242,236,.10),0 0 0 8px color-mix(in srgb,var(--fx-color) 38%,transparent)}100%{box-shadow:0 0 0 2px var(--surface),inset 0 1px 1px rgba(255,255,255,.22),0 3px 8px rgba(237,242,236,.10),0 0 0 0 color-mix(in srgb,var(--fx-color) 0%,transparent)}}
+@keyframes send-ripple{0%{opacity:.9;transform:translate(-50%,-50%) scale(.07)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+@keyframes send-ripple-2{0%{opacity:.65;transform:translate(-50%,-50%) scale(.06)}100%{opacity:0;transform:translate(-50%,-50%) scale(.82)}}
+@keyframes send-fx-clip{from{height:0px}to{height:var(--fx-len)}}
+@keyframes send-fx-head{0%{transform:translateY(0px);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(var(--fx-len));opacity:0}}
+@media (prefers-reduced-motion:reduce){
+ .chat .journal-entry.is-send-fx .bubble,.chat .journal-entry.is-send-fx .entry-rating-bar,.chat .journal-entry.is-send-fx .entry-head>.timeline-dot,.chat .send-ripple{animation:none!important}
+ .chat .journal-entry.is-send-fx .bubble::after,.chat .journal-entry.is-send-fx .entry-rating-bar::after,.chat .send-ripple,.journal-timeline-overlay .timeline-fx{display:none!important}
+}
