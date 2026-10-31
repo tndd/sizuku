@@ -4,7 +4,7 @@ import type {RecordItem} from '../lib/model';
 import {timelineConnection} from '../lib/timeline';
 
 type Segment={id:string;y1:number;y2:number;x:number;from:string;to:string;kind:'solid'|'dotted'};
-export default function JournalTimeline({records,container,dayOf}:{records:RecordItem[];container:React.RefObject<HTMLElement|null>;dayOf:(record:RecordItem)=>string}) {
+export default function JournalTimeline({records,container,dayOf,fx}:{records:RecordItem[];container:React.RefObject<HTMLElement|null>;dayOf:(record:RecordItem)=>string;fx:{toId:string;nonce:number}|null}) {
  const [segments,setSegments]=useState<Segment[]>([]);
  const frame=useRef(0);
  const svg=useRef<SVGSVGElement|null>(null);
@@ -53,11 +53,33 @@ export default function JournalTimeline({records,container,dayOf}:{records:Recor
  // 計測時点の高さは送信前後のコンポーザーの高さの揺れ（padding-bottom の
  // 一時的な増減）で容易に古くなるうえ、その変化は ResizeObserver の
  // 既定の content-box 観測では検知できないため、ずれたまま残り続けた。
+ // 送信時エフェクトの線の描伸（モック sizuku-35 の案C）: 対象の区間は
+ // 本来の描画を消し、同じ幾何・同じグラデーションの複製をクリップで
+ // 上から下へ開きながら重ねる。本来の描画そのものは歪めず、開き
+ // 切った複製は本来の線とピクセル単位で一致するので、エフェクト
+ // 終了時に状態が落ちても見た目は切り替わらない。光の粒は複製の
+ // 先端を一緒に進む。計測（measure）には一切触らない。
+ const fxIndex=fx?segments.findIndex(s=>s.id.slice(s.id.indexOf(':')+1)===fx.toId):-1;
+ const fxLine=fxIndex>=0?segments[fxIndex]:undefined;
+ const fxClipId=`${gradientId}-fxclip`;
+ const fxLen=fxLine?fxLine.y2-fxLine.y1:0;
  return <svg ref={svg} className="journal-timeline-overlay" width="100%" height="100%" aria-hidden="true">
-  <defs>{segments.map((line,i)=><linearGradient id={`${gradientId}-${i}`} key={line.id} gradientUnits="userSpaceOnUse" x1={line.x} y1={line.y1} x2={line.x} y2={line.y2}><stop offset="0%" stopColor={line.from}/><stop offset="38%" stopColor={line.from}/><stop offset="62%" stopColor={line.to}/><stop offset="100%" stopColor={line.to}/></linearGradient>)}</defs>
-  {segments.map((line,i)=><g key={line.id} data-connection={line.kind}>
+  <defs>{segments.map((line,i)=><linearGradient id={`${gradientId}-${i}`} key={line.id} gradientUnits="userSpaceOnUse" x1={line.x} y1={line.y1} x2={line.x} y2={line.y2}><stop offset="0%" stopColor={line.from}/><stop offset="38%" stopColor={line.from}/><stop offset="62%" stopColor={line.to}/><stop offset="100%" stopColor={line.to}/></linearGradient>)}
+  {fxLine&&<clipPath id={fxClipId}><rect className="timeline-fx-clip" x={fxLine.x-9} y={fxLine.y1} width={18} height={fxLen} style={{'--fx-len':`${fxLen}px`} as React.CSSProperties}/></clipPath>}</defs>
+  {segments.map((line,i)=><g key={line.id} data-connection={line.kind} opacity={i===fxIndex?0:undefined}>
    {line.kind==='solid'&&<line className="timeline-backing" x1={line.x} y1={line.y1} x2={line.x} y2={line.y2} stroke="var(--bg)" strokeWidth="7.5" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>}
    <line className="timeline-connection" x1={line.x} y1={line.y1} x2={line.x} y2={line.y2} stroke={line.kind==='solid'?`url(#${gradientId}-${i})`:'var(--muted)'} strokeWidth={line.kind==='solid'?'3.5':'1.5'} strokeOpacity={line.kind==='solid'?1:.35} strokeDasharray={line.kind==='dotted'?'1 5':undefined} strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
   </g>)}
+  {fx&&fxLine&&<g key={fx.nonce} className="timeline-fx">
+   <g clipPath={`url(#${fxClipId})`}>
+    {fxLine.kind==='solid'&&<line className="timeline-fx-backing" x1={fxLine.x} y1={fxLine.y1} x2={fxLine.x} y2={fxLine.y2} stroke="var(--bg)" strokeWidth="7.5" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>}
+    <line className="timeline-fx-line" x1={fxLine.x} y1={fxLine.y1} x2={fxLine.x} y2={fxLine.y2} stroke={fxLine.kind==='solid'?`url(#${gradientId}-${fxIndex})`:'var(--muted)'} strokeWidth={fxLine.kind==='solid'?'3.5':'1.5'} strokeOpacity={fxLine.kind==='solid'?1:.35} strokeDasharray={fxLine.kind==='dotted'?'1 5':undefined} strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+    <line className="timeline-fx-shine" x1={fxLine.x} y1={fxLine.y1} x2={fxLine.x} y2={fxLine.y2} stroke="#fff" strokeWidth={fxLine.kind==='solid'?'3.5':'1.5'} strokeOpacity=".28" strokeDasharray={fxLine.kind==='dotted'?'1 5':undefined} strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+   </g>
+   <g className="timeline-fx-head" style={{'--fx-len':`${fxLen}px`} as React.CSSProperties}>
+    <circle cx={fxLine.x} cy={fxLine.y1} r={7} fill={fxLine.to} opacity=".35"/>
+    <circle cx={fxLine.x} cy={fxLine.y1} r={2.6} fill="#fff"/>
+   </g>
+  </g>}
  </svg>;
 }
