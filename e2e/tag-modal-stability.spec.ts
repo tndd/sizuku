@@ -84,16 +84,17 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
  await page.keyboard.press('Escape');await expect(plus).toBeFocused();
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeLessThan(2);
  const startGap=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.journal-entry')!.getBoundingClientRect().top-main.top;});
- // 先頭の記録は先頭の日カードの中にあり、その上に3段見出しのブロックが
- // 積み重なる。main 上余白8 + カードの margin-top 14 + カード上端から
- // 見出しまで14（モック sizuku-29 版A の間隔） + 見出しブロック約317.9。
- // 見出しの寸法は1つの比例系（モック sizuku-33 B段: u=clamp(20px,
- // 4.87vw, 26px)、年=2.0×日・月=1.449×日・日=2.0u）で、このテストの
- // 幅390では下限が効いて u=20px・年80px・月57.96px・日40px、間隔は
- // 年寸法への比例。年帯（先頭だけの余白 年×0.1875 + 年×行高1.2）
- // + 月帯（年×0.6667 + 月×行高1.2） + 日見出し（年×0.5 + 日×行高1
- // + 下余白4） = 約317.9、合計で約353.9
- await expect.poll(startGap).toBeGreaterThanOrEqual(353);await expect.poll(startGap).toBeLessThan(358);
+ // 先頭の記録は先頭の日カードの中にあり、その上に日の見出しと、
+ // カードの外に出た年・月の帯が積み重なる。main 上余白8 + セクションの
+ // margin-top 14 + 年帯（先頭だけの余白 年×0.1875 + 年×行高1.2 = 111）
+ // + 月帯（年×0.6667 + 月×行高1.2 = 約122.9） + 帯→カードの間14
+ // + カード上端の余白20（見出し側の余白と重ならない1つの固定値）
+ // + 日見出し（日×行高1 + 下余白4 = 44）= 約333.9。見出しの寸法は
+ // 1つの比例系（モック sizuku-33 B段: u=clamp(20px, 4.87vw, 26px)、
+ // 年=2.0×日・月=1.449×日・日=2.0u）で、このテストの幅390では
+ // 下限が効いて u=20px・年80px・月57.96px・日40px、帯同士の間隔は
+ // 年寸法への比例。
+ await expect.poll(startGap).toBeGreaterThanOrEqual(333);await expect.poll(startGap).toBeLessThan(338);
 });
 
 test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{

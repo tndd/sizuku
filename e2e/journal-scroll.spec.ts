@@ -22,13 +22,16 @@ async function keyboard(page:Page,height:number,offsetTop=0){
  await page.evaluate(({height,offsetTop})=>{Object.assign(window.visualViewport!,{height,offsetTop});window.visualViewport!.dispatchEvent(new Event('resize'));},{height,offsetTop});
 }
 // Synthetic viewport tests exercise our layout logic, not a native mobile keyboard.
-// The list is anchored at its start: the first day card keeps a fixed gap
+// The list is anchored at its start: the first day section keeps a fixed gap
 // below the header whatever the keyboard does. The gap is derived from the
-// layout: main's 8px top padding plus the card's 14px margin (mock
-// sizuku-29 plan A spacing), so the card top sits 22px below main's top.
+// layout: main's 8px top padding plus the section's 14px margin (mock
+// sizuku-29 plan A spacing), so the section top sits 22px below main's top.
+// The section top is its year band block: the bands sit outside the card
+// (2026-10-31), so the first thing below the header is the band, not the
+// card face.
 for(const count of [1,30])test(`journal top alignment and keyboard movement (${count} records)`,async({page})=>{
  await seed(page,count);
- const measure=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.day-card')!.getBoundingClientRect().top-main.top;});
+ const measure=()=>page.evaluate(()=>{const main=document.querySelector('main')!.getBoundingClientRect();return document.querySelector('.day-section')!.getBoundingClientRect().top-main.top;});
  await expect.poll(measure).toBeGreaterThanOrEqual(20);await expect.poll(measure).toBeLessThanOrEqual(24);
  await page.getByRole('textbox',{name:'記録するひとこと'}).focus();
  await keyboard(page,544);

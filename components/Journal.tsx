@@ -39,9 +39,11 @@ const navigation=[{label:'記録',Icon:BookOpen},{label:'検索',Icon:Search},{l
 // 帯の幅に収まらない場合に限ってその帯を縮める（下の YearBand）。
 // 帯は、その年・その月が表示リストで初めて現れる日セクションの
 // 上にだけ出す（先頭セクションには文脈アンカーとして両方出す。「以前の記録」
-// で範囲が広がれば全体から再計算される）。間隔も年寸法への比例で上位ほど
-// 広く開く（CSS 側: 日の間隔×0.4167＜月→日×0.5＜年→月×0.6667＜年ブロック
-// の上×1.0417、リスト先頭のブロックだけ×0.1875）。日曜日は日の見出し全体
+// で範囲が広がれば全体から再計算される）。帯は日カードの外（カードの上、
+// 背景の上）に置き、カードの中は日の見出しと記録だけにする（カードは
+// 「日」という単位だけ、という本人の確定 2026-10-31）。帯同士の間は
+// 年寸法への比例のまま（CSS 側: 年→月＝年×0.6667＜年ブロックの上
+// ＝年×1.0417、リスト先頭のブロックだけ×0.1875）。日曜日は日の見出し全体
 // （数字＋「日」＋曜日）を あか #CC473D にする（帯と件数には付けない）。
 // 従来の「M月／曜日」2行の添え字と、今年以外の年表示は廃止。日付キーは
 // YYYY-MM-DD（正午UTCで読めば曜日がずれない）。
@@ -72,15 +74,20 @@ function YearBand({first,text}:{first:boolean;text:string}){
  },[text]);
  return <div ref={ref} className={`year-band${first?' is-first':''}`}>{text}</div>;
 }
-const dayHeader=(day:string,count:number,first:boolean,prevDay:string|undefined)=>{
- const weekday='日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()];
+// 帯（年・月）はカードの外に出すため、日の見出しとは別に組み立てる。
+// 帯を出すかどうかはセクション側（カードの包みの margin の有無）も
+// 必要とするので、判定結果ごと返す。
+const dayBands=(day:string,first:boolean,prevDay:string|undefined)=>{
  const showYear=first||prevDay===undefined||prevDay.slice(0,4)!==day.slice(0,4);
  const showMonth=first||prevDay===undefined||prevDay.slice(0,7)!==day.slice(0,7);
- return <>
+ return {showYear,showMonth,node:<>
   {showYear&&<YearBand first={first} text={`${day.slice(0,4)}年`}/>}
   {showMonth&&<div className="month-band">{Number(day.slice(5,7))}月</div>}
-  <div className={`day-heading${showMonth?' after-band':''}${weekday==='日'?' is-sunday':''}`}><span className="day-num">{Number(day.slice(-2))}日</span><span className="day-weekday">{weekday}曜日</span><span className="day-count">{count}件</span></div>
- </>;
+ </>};
+};
+const dayHeading=(day:string,count:number)=>{
+ const weekday='日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()];
+ return <div className={`day-heading${weekday==='日'?' is-sunday':''}`}><span className="day-num">{Number(day.slice(-2))}日</span><span className="day-weekday">{weekday}曜日</span><span className="day-count">{count}件</span></div>;
 };
 // 比例余白（暫定採用、2026-10-28）: 同じ日の中で、上の記録の下端から時刻行までの
 // 余白を2件の時間間隔で変える。近い記録は詰まり、空いた記録の前は広く空く。
@@ -189,7 +196,7 @@ export default function Journal(){
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
- {dayGroups.map((group,gi)=><section className="day-section" key={group.day} data-day={group.day}><div className="day-card" aria-hidden="true"/>{dayHeader(group.day,rowsFor(group.day).length,gi===0,gi?dayGroups[gi-1].day:undefined)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</section>)}
+ {dayGroups.map((group,gi)=>{const bands=dayBands(group.day,gi===0,gi?dayGroups[gi-1].day:undefined);return <section className={`day-section${bands.showYear||bands.showMonth?' has-bands':''}`} key={group.day} data-day={group.day}>{bands.node}<div className="day-card-wrap"><div className="day-card" aria-hidden="true"/>{dayHeading(group.day,rowsFor(group.day).length)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</div></section>;})}
  <div ref={tail} className="journal-tail"/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>

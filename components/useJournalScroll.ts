@@ -76,7 +76,7 @@ export function useJournalScroll(enabled:boolean,resetKey:string,totalRecords:nu
   const trackScroll=()=>{if(held){schedule();return;}if(resuming)return;const current=layout();pinned=scrollPinAfterEvent(pinned,settledLayout,current,window.scrollY);};
   window.addEventListener('scroll',trackScroll,{passive:true});
   const recordSnapshot=()=>{
-   const entries=chat.querySelectorAll<HTMLElement>(':scope>.day-section>.entry-wrap [data-record-id]');
+   const entries=chat.querySelectorAll<HTMLElement>(':scope>.day-section .entry-wrap [data-record-id]');
    return {count:total.current,last:entries[entries.length-1]?.dataset.recordId};
   };
   let records=recordSnapshot();
