@@ -948,8 +948,10 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
 .chat .entry-wrap>.journal-entry{padding-top:var(--entry-pad-top,10px)}
 /* Day cards (2026-10-31; geometry = mock sizuku-29 plan A, dark float =
    mock sizuku-31 plan 1, i.e. the W3 combination at half strength).
-   Each day section is one card: the section box carries the spacing
-   and .day-card is only its painted face — absolutely positioned with
+   Each day section carries one card: the section box carries the
+   horizontal insets and the card-to-card margin, .day-card-wrap
+   wraps the day's heading and entries, and .day-card is only the
+   wrap's painted face — absolutely positioned with
    a negative z-index inside .chat's stacking context, so the face
    stays behind the section's content, the timeline overlay (z-index
    2) and the entries (z-index 3), and the connection lines still
@@ -966,18 +968,25 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
      ends 5px right of the section, so a right-aligned bubble's right
      edge is 11.5 + 5 = 16.5px from the card's right edge — the same
      number as the left, as the owner required;
-   - card face to heading block 14px (section padding-top), last
+   - card face to heading block 14px (the wrap's padding-top), last
      element to card bottom 20px (the entry's own 8px bottom padding
-     plus the section's 12px), card to card 14px (section margin-top).
-   The bands keep their proportional padding inside the card, so the
-   year/month/day air hierarchy is unchanged, only enclosed.
+     plus the wrap's 12px), card to card 14px (section margin-top).
+   The wrap re-expands to the section's full width with negative
+   margins and carries the content insets as its own padding, so
+   the face keeps the geometry above. The year/month bands sit
+   OUTSIDE the card (owner's correction, 2026-10-31: the card is
+   one day and nothing else): they render above the wrap on the
+   list background, and a banded section puts the same 14px
+   between the band block and the card (the wrap's margin-top).
    Light carries plan A's depth (subtle list wash, element shadows)
    with the tier-3 bubble float from mock sizuku-24; dark keeps the
    element colours untouched and floats by the halved W3 shadows
    (top-edge light plus a pale shadow below, in the dark ink colour)
    from mock sizuku-31 plan 1. */
 .chat{background:radial-gradient(130% 80% at 50% -6%,var(--surface) 0%,var(--bg) 52%,color-mix(in srgb,var(--bg) 93%,#7d8a83) 100%);background-attachment:fixed}
-.chat>.day-section{position:relative;flex:none;margin-top:14px;padding:14px 11.5px 12px 31px}
+.chat>.day-section{position:relative;flex:none;margin-top:14px;padding:0 11.5px 0 31px}
+.chat .day-card-wrap{position:relative;margin-right:-11.5px;margin-left:-31px;padding:14px 11.5px 12px 31px}
+.chat .day-section.has-bands .day-card-wrap{margin-top:14px}
 .chat .day-card{position:absolute;top:0;bottom:0;left:-8px;right:-5px;z-index:-1;border-radius:22px;background:var(--surface);border:1px solid color-mix(in srgb,#7d8a83 24%,transparent);box-shadow:0 2px 4px rgba(23,28,25,.05),0 18px 36px rgba(23,28,25,.10)}
 html[data-theme=dark] .chat .day-card{border-color:color-mix(in srgb,#7d8a83 30%,transparent);box-shadow:0 2px 5px rgba(0,0,0,.40),0 18px 38px rgba(0,0,0,.32)}
 .chat .day-section .entry-wrap{align-items:stretch}
