@@ -886,10 +886,24 @@ html,body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP"
    they pointed at, with the month keeping its rebalanced
    seat between year and day. The gaps between the bands
    keep the established rule — proportional to the year
-   size, widening upwards (year->month x0.6667 < above a
-   year block x1.0417; the first block of the list keeps
-   only x0.1875 above its year band) — as padding-top on
-   the bands themselves. The month->day distance is now
+   size, widening upwards (year->month x0.6667), as
+   padding-top on the bands themselves. The air above a
+   mid-list band block was halved on 2026-11-01 (owner,
+   on the real device the space above a month band read
+   as too open): the measured total from the previous
+   card's bottom edge to the first band's glyphs — the
+   fixed 14px section gap plus the band's own top
+   padding — is now half of what it was, for a year band
+   and for a month band standing alone alike. Because
+   the total includes the fixed 14px, each padding
+   carries a -7px correction (half of the fixed part)
+   next to the reduced proportional term: above a year
+   band x0.5022 of the year size - 7px, above a lone
+   month band x0.3199 - 7px (both fitted so the measured
+   total halves at the 411px and 800px widths alike).
+   The first block of the list is untouched (only
+   x0.1875 above its year band), and the year->month
+   gap inside a block stays x0.6667. The month->day distance is now
    composed of the 14px band-to-card gap and the card's
    fixed 20px top inset (see the day-card block below):
    the day heading carries no top padding of its own, so
@@ -917,9 +931,10 @@ html,body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP"
 .chat .day-heading .day-weekday{font-size:calc(var(--band-day)*0.42);line-height:1.3;color:var(--muted)}
 .chat .day-heading.is-sunday .day-num,.chat .day-heading.is-sunday .day-weekday{color:#cc473d}
 .chat .day-heading .day-count{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted)}
-.chat .year-band{padding-top:calc(var(--band-year)*1.0417);font-size:var(--band-year);font-weight:700;letter-spacing:.02em;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chat .year-band{padding-top:calc(var(--band-year)*0.5022 - 7px);font-size:var(--band-year);font-weight:700;letter-spacing:.02em;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chat .year-band.is-first{padding-top:calc(var(--band-year)*0.1875)}
 .chat .month-band{padding-top:calc(var(--band-year)*0.6667);font-size:var(--band-month);font-weight:700;letter-spacing:.05em;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chat .day-section>.month-band:first-child{padding-top:calc(var(--band-year)*0.3199 - 7px)}
 .chat .journal-entry{margin:0;padding:10px 0 8px}
 /* Plan C type ruler (2026-10-28, mock sizuku-10): the time follows the
    day heading's treatment — the hour alone is large (700) and the
