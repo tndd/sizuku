@@ -12,6 +12,7 @@ import TagCharts,{useTagCharts} from './TagCharts';
 import {formatTagChartValue} from '../lib/tag-charts';
 import {lightRatingColors,darkRatingColors,lightBubbleColors,darkBubbleColors,themes,tagDotFillOptions,tagDotFillStorageKey,parseTagDotFill,type Theme} from '../lib/appearance';
 import {sidebarGroups,dayLabel,visibleRecordWindow} from '../lib/journal-view';
+import {timelineConnection} from '../lib/timeline';
 import RepositorySync from './RepositorySync';
 import ImportedHistory from './ImportedHistory';
 import {localTodayKey} from '../lib/demo';
@@ -95,6 +96,7 @@ const entryGapPx=(elapsedMs:number):number=>{const minutes=elapsedMs/60000;retur
 export default function Journal(){
  const [screen,setScreen]=useState<Screen>('記録'),[archive,setArchive]=useState<Archive>(emptyArchive),[ready,setReady]=useState(false),[demo,setDemo]=useState(false),[theme,setTheme]=useState<Theme>('system'),[themeReady,setThemeReady]=useState(false),[systemDark,setSystemDark]=useState(false),[sidebar,setSidebar]=useState(false),[picker,setPicker]=useState(false),[rating,setRating]=useState(3),[note,setNote]=useState(''),[chosen,setChosen]=useState<string[]>([]),[newTag,setNewTag]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selectedDay,setSelectedDay]=useState(''),[month,setMonth]=useState(todayKey().slice(0,7)),[filter,setFilter]=useState(''),[details,setDetails]=useState(''),[method,setMethod]=useState('事前の状態を考慮');
  const [editingRecord,setEditingRecord]=useState<RecordItem|null>(null);
+ const [sendFx,setSendFx]=useState<{id:string;nonce:number}|null>(null);
  const [demoSession,setDemoSession]=useState<{day:string;archive:Archive}|null>(null);
  const [tagStyle,setTagStyle]=useState<'pill'|'underline'|'dot'>('pill'),[tagStyleReady,setTagStyleReady]=useState(false),[viewMenu,setViewMenu]=useState(false);
  const [tagDotFill,setTagDotFill]=useState<number>(60),[tagDotFillReady,setTagDotFillReady]=useState(false);
@@ -145,7 +147,20 @@ export default function Journal(){
  useLayoutEffect(()=>{if(!picker)journalScroll.current?.release();},[picker,journalScroll]);
  const openPicker=(button:HTMLButtonElement)=>{pickerModal.prepare(button);journalScroll.current?.hold();setPicker(true);};
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229&&!pickerOpen.current){setSidebar(false);setDetails('');}}window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc);},[]);
- async function send(){if(saving.current||!ready||demo)return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:true,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setSelectedDay('');setFocusedRecord('');setNotice('この端末に保存しました');}catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
+ async function send(){if(saving.current||!ready||demo)return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:true,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setSelectedDay('');setFocusedRecord('');setNotice('この端末に保存しました');
+ // 送信時エフェクト（本人の確定、2026-10-31。モック sizuku-35 の
+ // C（線が伸びる）＋A風（点の周りの波紋）＋B（吹き出しのポップと
+ // 評価色の鼓動）の複合）: 本体の送信とパネルの送信はどちらも
+ // この send() を通るので、ここで発火させれば両経路で同じ効果が
+ // 出る。発火は「いま送った記録の id」と再送用の nonce だけを持ち、
+ // 形は CSS アニメーション側に寄せる（レール計測とスクロール追随
+ // には触らない）。prefers-reduced-motion の端末では発火自体を
+ // しない（記録の追加は通常どおり）。編集・読み込みでは発火しない。
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setSendFx({id:entry.id,nonce:Date.now()});
+ }catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
+ // エフェクトの寿命は約1.1秒。過ぎたら状態を落として、静止画として
+ // 描かれている本来の線・点と完全に同じ見た目へ戻す。
+ useEffect(()=>{if(!sendFx)return;const timer=setTimeout(()=>setSendFx(null),1600);return()=>clearTimeout(timer);},[sendFx]);
  // タグパネルは「＋」からのショートカット（本人の改修指定、2026-10-31）:
  // タグ選択・文章・送信までをパネルの中で完結させる。文章は本体の入力欄と
  // 同一の下書き（note）をパネル内の入力ボックスでも編集し、「閉じる」は
@@ -182,6 +197,17 @@ export default function Journal(){
  // 表示順: 日も日の中も古い順（昇順）。画面を下へ読むほど時間が進み、
  // 一番下が最新になる（PR #104 以前の並び。保存側の順序・窓の取り方は不変）。
  const displayVisible=visible;
+ // 送信エフェクトの段階の重ね方は、前の記録との接続で決まる: 線が
+ // ある送信では、線が伸び切る約0.5秒に合わせて点灯・波紋・吹き出し
+ // の鼓動を後段に寄せる（'line'）。線が無い送信では、ポップの直後
+ // に短くずらして同じ山を作る（'noline'）。判定はレール側と同じ
+ // timelineConnection を表示リストの隣接で引く。
+ const sendFxKind=useMemo(():('line'|'noline'|undefined)=>{
+  if(!sendFx)return undefined;
+  const index=displayVisible.findIndex(r=>r.id===sendFx.id);
+  if(index<0)return undefined;
+  return index>0&&timelineConnection(displayVisible[index-1],displayVisible[index],recordDay)?'line':'noline';
+ },[sendFx,displayVisible,demo]);
  // 日カードの単位: 表示リストで連続する同じ日を1グループに束ねるだけ
  // （並び・窓の取り方は displayVisible のまま変えない）。記録どうしの
  // 経過時間（比例余白）は従来どおり表示リスト全体の隣接で計算する。
@@ -204,12 +230,12 @@ export default function Journal(){
  {error&&<div role="alert" className="error">{error}</div>}
  {notice&&<div role="status" className="notice">{notice}</div>}
  <main className={screen==='記録'?'journal-main':undefined} inert={sidebar||picker||!!details}>
- {screen==='記録'&&<section className="chat" ref={timelineRef}><JournalTimeline records={displayVisible} container={timelineRef} dayOf={recordDay}/>
+ {screen==='記録'&&<section className="chat" ref={timelineRef}><JournalTimeline records={displayVisible} container={timelineRef} dayOf={recordDay} fx={sendFx?{toId:sendFx.id,nonce:sendFx.nonce}:null}/>
  {returnToSearch&&<button className="search-back" onClick={()=>{setReturnToSearch(false);navigate('検索');}}>‹ 検索結果に戻る</button>}
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
- {dayGroups.map((group,gi)=>{const bands=dayBands(group.day,gi===0,gi?dayGroups[gi-1].day:undefined);return <section className={`day-section${bands.showYear||bands.showMonth?' has-bands':''}`} key={group.day} data-day={group.day}>{bands.node}<div className="day-card-wrap"><div className="day-card" aria-hidden="true"/>{dayHeading(group.day,rowsFor(group.day).length)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</div></section>;})}
+ {dayGroups.map((group,gi)=>{const bands=dayBands(group.day,gi===0,gi?dayGroups[gi-1].day:undefined);return <section className={`day-section${bands.showYear||bands.showMonth?' has-bands':''}`} key={group.day} data-day={group.day}>{bands.node}<div className="day-card-wrap"><div className="day-card" aria-hidden="true"/>{dayHeading(group.day,rowsFor(group.day).length)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} fx={sendFxKind&&sendFx?.id===r.id?sendFxKind:undefined} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</div></section>;})}
  <div ref={tail} className="journal-tail"/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>

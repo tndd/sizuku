@@ -6,7 +6,7 @@ import {ratingLabels,recordRating} from '../lib/model';
 import type {Catalog} from '../lib/tags';
 import {TagMark,quantityOf} from './TagControls';
 
-export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,dark=false,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;dark?:boolean;onEdit?:()=>void}) {
+export default function JournalEntry({record:r,catalog,bubbleColors,colors,local=false,dark=false,fx,onEdit}:{record:RecordItem;catalog:Catalog;bubbleColors:string[];colors:string[];local?:boolean;dark?:boolean;fx?:'line'|'noline';onEdit?:()=>void}) {
  const score=recordRating(r);
  // Plan C type ruler (mock sizuku-10): the hour renders large and the
  // colon + minutes small, so the time is split into two spans here.
@@ -58,16 +58,17 @@ export default function JournalEntry({record:r,catalog,bubbleColors,colors,local
   onPointerUp:(e:React.PointerEvent<HTMLElement>)=>{const tap=gesture.current;gesture.current=null;if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8&&Date.now()-tap.at<500&&!window.getSelection()?.toString())reveal();},
  };
  const editControl=onEdit?<button ref={editButton} type="button" className={editVisible?'entry-edit is-revealed':'entry-edit'} aria-label="この記録を編集" title="編集" style={position} onFocus={focusReveal} onBlur={hide} onPointerDown={clearHide} onClick={()=>{hide();onEdit();}}><Pencil size={14} aria-hidden="true"/></button>:null;
- return <article className="journal-entry" data-record-id={r.id}>
+ return <article className={`journal-entry${fx?` is-send-fx fx-${fx}`:''}`} data-record-id={r.id}>
   <div className="entry-head">
-   <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1]}}/>
+   <span className="timeline-dot" aria-hidden="true" style={{backgroundColor:colors[score-1],...(fx?{'--fx-color':colors[score-1]} as React.CSSProperties:undefined)}}/>
+   {fx&&<><span className="send-ripple r1" aria-hidden="true"/><span className="send-ripple r2" aria-hidden="true"/></>}
    <time className="entry-time" dateTime={r.at}><span className="time-hh">{hour}</span><span className="time-mm">:{minute}</span></time>
   </div>
   {r.tags.length>0&&<div className="entry-tags">{r.tags.map(tag=><button type="button" key={tag} onClick={()=>{if(onEdit)reveal();}}><TagMark catalog={catalog} name={tag} quantity={quantityOf(r.quantities,tag)}/></button>)}</div>}
   <div className={`entry-main ${onEdit?'is-editable':''}`}>
    <div ref={anchor} className="entry-content">
     {editControl}
-   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{backgroundColor:bubbleColors[score-1],backgroundImage:dark?undefined:`linear-gradient(180deg, color-mix(in srgb, ${bubbleColors[score-1]} 86%, #ffffff), ${bubbleColors[score-1]})`,color:'#242824'}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1]}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
+   {r.note.trim()?<div className="bubble" {...tapHandlers} style={{backgroundColor:bubbleColors[score-1],backgroundImage:dark?undefined:`linear-gradient(180deg, color-mix(in srgb, ${bubbleColors[score-1]} 86%, #ffffff), ${bubbleColors[score-1]})`,color:'#242824',...(fx?{'--fx-glow':colors[score-1]} as React.CSSProperties:undefined)}}><p>{r.note}</p></div>:<span className="entry-rating-bar" {...tapHandlers} style={{background:colors[score-1],...(fx?{'--fx-glow':colors[score-1]} as React.CSSProperties:undefined)}} role="img" aria-label={`体調：${ratingLabels[score-1]}`}/>}
    </div>
   </div>
   {r.note.trim()&&<span className="sr-only">{ratingLabels[score-1]}</span>}

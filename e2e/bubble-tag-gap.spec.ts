@@ -18,6 +18,9 @@ test('吹き出しのある記録も体調だけの記録も、本文とタグ�
  await chooseWalk();await input.fill('吹き出しのある記録');await send.click();
  await expect(page.locator('.journal-entry')).toHaveCount(2);
  await expect(page.locator('.journal-entry').last().locator('.bubble')).toContainText('吹き出しのある記録');
+ // 隙間の物差しは静止した状態のもの。両方の記録とも送信時エフェクト
+ // （登場のポップ）が収まってから測る
+ await expect(page.locator('.is-send-fx')).toHaveCount(0);
  const gaps=await page.evaluate(()=>{
   // 並びはタグが上・本文が下（2026-10-28）。隙間はタグの下端から本文の上端で測る
   const gap=(entry:Element)=>{

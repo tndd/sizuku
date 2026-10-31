@@ -6,6 +6,9 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
  await input.fill('折り返しを確認する長い合成記録。'.repeat(12));
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  await expect(page.locator('.journal-entry')).toHaveCount(1);
+ // 幾何の期待値は静止した状態から引く。送信時エフェクト（登場の
+ // ポップの transform）が収まってから測る
+ await expect(page.locator('.is-send-fx')).toHaveCount(0);
  await page.keyboard.press('Escape');
  const measure=()=>page.evaluate(()=>{
   const rect=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect();
