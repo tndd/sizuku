@@ -861,15 +861,20 @@ html,body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP"
    so the day/time ratio drifted with width (1.43 at 411px,
    2.40 on wide screens) and the heading impression differed
    per device. The owner replaced it with ONE proportional
-   system: a base unit u = clamp(16px, 4.87vw, 26px), and every
+   system: a base unit u = clamp(20px, 4.87vw, 26px), and every
    size a multiple of u — hour = u, minutes = 0.65u, day =
    1.8u, weekday = 0.42 x day, month = 1.449 x day, year =
    2.0 x day; the record count stays fixed at 11px. Because
    everything rides on the same u, the ratios (day/time 1.80,
    year/month 1.38, month/day 1.45) hold at every width,
-   including the clamp plateaus (u pinned at 16px below ~329px
+   including the clamp plateaus (u pinned at 20px below ~411px
    and at 26px above ~534px); only the absolute sizes stop
-   growing there. At 411px u is 20px, so the time reads exactly
+   growing there. The floor started at 16px; the owner raised
+   it to 20px later on 2026-10-31 after feeling the time
+   shrink on a narrower phone — the time had been a fixed
+   20px before the system, so below ~411px every size now
+   holds its 411px value and the time never drops under
+   20px. At 411px u is 20px, so the time reads exactly
    as before (20/13px) and the day lands on 36px; at 800px u
    is 26px and the year is 93.6px, near the reference frame
    the owner pointed at (96/64/48) with the month rebalanced
@@ -885,7 +890,7 @@ html,body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP"
    in both themes. One exception sits on top of the system,
    in Journal.tsx: the year band alone shrinks when its text
    would overflow its line; nothing else ever deviates. */
-.chat{--u:clamp(16px,4.87vw,26px);--band-day:calc(var(--u)*1.8);--band-month:calc(var(--band-day)*1.449);--band-year:calc(var(--band-day)*2)}
+.chat{--u:clamp(20px,4.87vw,26px);--band-day:calc(var(--u)*1.8);--band-month:calc(var(--band-day)*1.449);--band-year:calc(var(--band-day)*2)}
 .chat .day-heading{display:flex;align-items:baseline;gap:14px;align-self:stretch;width:auto;padding:calc(var(--band-year)*0.4167) 0 4px}
 .chat .day-heading.after-band{padding-top:calc(var(--band-year)*0.5)}
 .chat .day-heading>span{position:static;background:none}
