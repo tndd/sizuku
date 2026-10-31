@@ -1,19 +1,28 @@
 import {test,expect} from '@playwright/test';
-test('picker keeps its accessible name but uses centered reset and done controls',async({page})=>{
+test('picker keeps its accessible name and its footer closes without clearing',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
  await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading',{name:'タグを選択',exact:true})).toHaveCount(0);
  await expect(dialog.getByRole('button',{name:'タグ・グループを管理',exact:true})).toHaveCount(0);
- const reset=dialog.getByRole('button',{name:'リセット',exact:true}),done=dialog.getByRole('button',{name:'完了',exact:true});
- await expect(reset).toBeDisabled();
+ // The footer is 閉じる/送信: リセット is gone, and 送信 carries the same
+ // availability as the composer's own send button (enabled once ready).
+ await expect(dialog.getByRole('button',{name:'リセット',exact:true})).toHaveCount(0);
+ const close=dialog.getByRole('button',{name:'閉じる',exact:true}),send=dialog.getByRole('button',{name:'送信',exact:true});
+ await expect(close).toBeVisible();await expect(send).toBeEnabled();
+ // The note box sits directly above the footer actions.
+ const noteBox=dialog.locator('.tag-picker-note'),actions=dialog.locator('.tag-picker-actions');
+ await expect(noteBox.getByRole('textbox',{name:'記録するひとこと',exact:true})).toBeVisible();
+ const noteRect=(await noteBox.boundingBox())!,actionsRect=(await actions.boundingBox())!;
+ expect(noteRect.y+noteRect.height).toBeLessThanOrEqual(actionsRect.y+1);
  await dialog.getByRole('button',{name:'散歩',exact:true}).first().click();await dialog.getByRole('spinbutton',{name:'散歩の数量・強度'}).fill('3');
  await expect(dialog.getByRole('button',{name:'散歩',exact:true}).first()).toHaveAttribute('aria-pressed','true');
  const chip=dialog.getByRole('button',{name:'散歩',exact:true}).first().locator('.tag-mark');await expect(chip).toHaveCSS('border-radius','999px');await expect(chip).toHaveCSS('border-top-width','1px');
- await reset.click();await expect(dialog.locator('.quantity-cart')).toHaveCount(0);await expect(reset).toBeDisabled();
- await dialog.getByRole('button',{name:'散歩',exact:true}).first().click();await expect(dialog.getByRole('spinbutton',{name:'散歩の数量・強度'})).toHaveValue('1');
- const controls=await dialog.locator('.tag-picker-actions').evaluate(el=>{const [a,b]=[...el.children].map(e=>e.getBoundingClientRect()),box=el.getBoundingClientRect();return {left:a.right,right:b.left,center:(a.left+b.right)/2,container:box.left+box.width/2,border:getComputedStyle(el.children[0]).borderTopWidth};});
+ const controls=await actions.evaluate(el=>{const [a,b]=[...el.children].map(e=>e.getBoundingClientRect()),box=el.getBoundingClientRect();return {left:a.right,right:b.left,center:(a.left+b.right)/2,container:box.left+box.width/2,border:getComputedStyle(el.children[0]).borderTopWidth};});
  expect(controls.left).toBeLessThan(controls.right);expect(controls.center).toBeCloseTo(controls.container,0);expect(controls.border).toBe('1px');
- await done.focus();await page.keyboard.press('Enter');await expect(dialog).toHaveCount(0);await expect(page.locator('.chosen-tags')).toContainText('散歩');await expect(page.locator('.chosen-tags')).not.toContainText('×3');
+ // 閉じる clears nothing: the composer keeps the tag and its quantity, and
+ // reopening the picker continues from the same selection.
+ await close.focus();await page.keyboard.press('Enter');await expect(dialog).toHaveCount(0);await expect(page.locator('.chosen-tags')).toContainText('散歩');await expect(page.locator('.chosen-tags')).toContainText('×3');
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();await expect(dialog.getByRole('spinbutton',{name:'散歩の数量・強度'})).toHaveValue('3');await dialog.getByRole('button',{name:'閉じる',exact:true}).click();await expect(dialog).toHaveCount(0);
  await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'タグ',exact:true}).click();await expect(page.locator('.tag-manager')).toBeVisible();
 });
 test('picker adds a brand-new tag, selects it, and rejects duplicate names',async({page})=>{
@@ -41,7 +50,7 @@ test('picker adds a brand-new tag, selects it, and rejects duplicate names',asyn
  await expect(form.getByRole('alert')).toContainText('同じ名前');
  await form.getByRole('button',{name:'キャンセル',exact:true}).click();
  await expect(form).toHaveCount(0);
- await dialog.getByRole('button',{name:'完了',exact:true}).click();
+ await dialog.getByRole('button',{name:'閉じる',exact:true}).click();
  await expect(page.locator('.chosen-tags')).toContainText('瞑想');
  await page.reload();
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
@@ -123,7 +132,7 @@ test('demo picker offers tag creation and keeps the created tag inside the demo 
  await expect(dialog.locator('.quantity-cart')).toContainText('デモ内タグ');
  await dialog.locator('summary').filter({hasText:'タグ一覧'}).click();
  await expect(dialog.getByRole('button',{name:'デモ内タグ',exact:true})).toHaveAttribute('aria-pressed','true');
- await dialog.getByRole('button',{name:'完了',exact:true}).click();
+ await dialog.getByRole('button',{name:'閉じる',exact:true}).click();
  await page.locator('.demo-banner').getByRole('button',{name:'自分の記録へ',exact:true}).click();
  await expect(page.locator('.demo-banner')).toHaveCount(0);
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();

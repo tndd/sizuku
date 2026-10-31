@@ -31,7 +31,7 @@ test('journal tag display switches between pill, underline and dot from the head
  await page.getByRole('textbox',{name:'記録するひとこと'}).fill('表示モードの確認');
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).click();
- await page.getByRole('button',{name:'完了',exact:true}).click();
+ await page.getByRole('button',{name:'閉じる',exact:true}).click();
  await chooseRating(page);
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const mark=page.locator('.journal-entry .entry-tags .tag-mark').first();
@@ -151,7 +151,7 @@ test('underline display runs the accent underline under the quantity too',async(
  const dialog=page.getByRole('dialog');
  await dialog.getByRole('button',{name:'散歩',exact:true}).click();
  await dialog.getByRole('spinbutton',{name:'散歩の数量・強度'}).fill('3');
- await page.getByRole('button',{name:'完了',exact:true}).click();
+ await page.getByRole('button',{name:'閉じる',exact:true}).click();
  await chooseRating(page);
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const mark=page.locator('.journal-entry .entry-tags .tag-mark').first();
