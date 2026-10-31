@@ -111,9 +111,9 @@ test('initial records, remount, dot position, date layering and smaller tags sta
   expect(layout.z).toBe(2);expect(layout.headingZ).toBe('auto');expect(layout.backing).toBe(1);
   // 吹き出しは時刻の行と重ならない（時刻は独立した行で吹き出しはその下に
   // あるため、横方向ではなく吹き出しの上端が時刻行の下端より下にあることで
-  // 見る）。日の数字は1つの比例系（モック sizuku-33 A段: 日=1.8u、
+  // 見る）。日の数字は1つの比例系（モック sizuku-33 B段: 日=2.0u、
   // u=clamp(20px, 4.87vw, 26px)）なので、期待値は各幅で規制式から引く。
-  expect(layout.bubbleTop).toBeGreaterThan(layout.timeBottom);expect(parseFloat(layout.dayNumSize)).toBeCloseTo(1.8*Math.min(26,Math.max(20,4.87*width/100)),1);expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
+  expect(layout.bubbleTop).toBeGreaterThan(layout.timeBottom);expect(parseFloat(layout.dayNumSize)).toBeCloseTo(2.0*Math.min(26,Math.max(20,4.87*width/100)),1);expect(layout.tagSize).toBe('12px');expect(layout.overflow).toBe(false);
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await page.screenshot({path:`test-results/timeline-gaps-${width}.png`,fullPage:true});
  }
