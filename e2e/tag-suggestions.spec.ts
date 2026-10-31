@@ -61,16 +61,16 @@ test('suggestions opening and closing preserve top alignment under a synthetic k
  // 候補の開閉で入力欄が伸縮しても、先頭固定の記録の位置は動かない。
  // 位置は、先頭の日カードとその中の3段見出しのブロック分。main 上余白8
  // + カードの margin-top 14 + カード上端から見出しまで14（モック
- // sizuku-29 版A の間隔） + 見出しブロック約272.3。見出しの寸法は
- // 1つの比例系（モック sizuku-33 A段: u=clamp(16px, 4.87vw, 26px)、
- // 年=2.0×日・月=1.449×日・日=1.8u）で、このテストの幅390では
- // u=18.99px・年68.37px・月49.54px・日34.19px、間隔は年寸法への比例。
- // 年帯（先頭だけの余白 年×0.1875 + 年×行高1.2） + 月帯（年×0.6667
- // + 月×行高1.2） + 日見出し（年×0.5 + 日×行高1 + 下余白4）
- // = 約272.3、合計で約308.3
- await expect.poll(gap).toBeGreaterThanOrEqual(308);await expect.poll(gap).toBeLessThan(313);
+ // sizuku-29 版A の間隔） + 見出しブロック約317.9。見出しの寸法は
+ // 1つの比例系（モック sizuku-33 B段: u=clamp(20px, 4.87vw, 26px)、
+ // 年=2.0×日・月=1.449×日・日=2.0u）で、このテストの幅390では
+ // 下限が効いて u=20px・年80px・月57.96px・日40px、間隔は年寸法への
+ // 比例。年帯（先頭だけの余白 年×0.1875 + 年×行高1.2） + 月帯
+ // （年×0.6667 + 月×行高1.2） + 日見出し（年×0.5 + 日×行高1
+ // + 下余白4）= 約317.9、合計で約353.9
+ await expect.poll(gap).toBeGreaterThanOrEqual(353);await expect.poll(gap).toBeLessThan(358);
  await input.press('Escape');await expect(page.getByRole('group',{name:'入力に一致するタグ'})).toHaveCount(0);
- await expect.poll(gap).toBeGreaterThanOrEqual(308);await expect.poll(gap).toBeLessThan(313);
+ await expect.poll(gap).toBeGreaterThanOrEqual(353);await expect.poll(gap).toBeLessThan(358);
 });
 
 

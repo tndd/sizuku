@@ -26,9 +26,9 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
  expect(geometry.bubbleWidth).toBeCloseTo(geometry.contentWidth*0.84,1);
  expect(geometry.bubbleTop).toBeGreaterThanOrEqual(geometry.timeBottom);
  // 時刻は案Cの形（時だけ大きく・分は小さく）のまま、寸法は1つの比例系
- // （モック sizuku-33 A段: 時=u・分=0.65u、u=clamp(16px, 4.87vw, 26px)。
+ // （モック sizuku-33 B段: 時=u・分=0.65u、u=clamp(20px, 4.87vw, 26px)。
  // 411px では従来どおり 20/13px）。期待値は各幅で規制式から引く
- const u=Math.min(26,Math.max(16,4.87*width/100));
+ const u=Math.min(26,Math.max(20,4.87*width/100));
  expect(parseFloat(geometry.hhFont)).toBeCloseTo(u,1);expect(parseFloat(geometry.mmFont)).toBeCloseTo(u*0.65,1);
  expect(geometry.left).toBe(width<600?22:45);
  // 時刻は内容列の左端（見出し・タグと同列）から始まる
