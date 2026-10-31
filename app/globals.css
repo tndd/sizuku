@@ -1063,8 +1063,8 @@ html[data-theme=dark] .chat .journal-entry.is-send-fx .entry-head>.timeline-dot{
 @keyframes send-glow{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
 @keyframes send-dot-light{0%{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25),0 0 0 0 color-mix(in srgb,var(--fx-color) 55%,transparent)}35%{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25),0 0 0 8px color-mix(in srgb,var(--fx-color) 38%,transparent)}100%{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25),0 0 0 0 color-mix(in srgb,var(--fx-color) 0%,transparent)}}
 @keyframes send-dot-light-dark{0%{box-shadow:0 0 0 2px var(--surface),inset 0 1px 1px rgba(255,255,255,.22),0 3px 8px rgba(237,242,236,.10),0 0 0 0 color-mix(in srgb,var(--fx-color) 55%,transparent)}35%{box-shadow:0 0 0 2px var(--surface),inset 0 1px 1px rgba(255,255,255,.22),0 3px 8px rgba(237,242,236,.10),0 0 0 8px color-mix(in srgb,var(--fx-color) 38%,transparent)}100%{box-shadow:0 0 0 2px var(--surface),inset 0 1px 1px rgba(255,255,255,.22),0 3px 8px rgba(237,242,236,.10),0 0 0 0 color-mix(in srgb,var(--fx-color) 0%,transparent)}}
-@keyframes send-ripple{0%{opacity:.9;transform:translate(-50%,-50%) scale(.07)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
-@keyframes send-ripple-2{0%{opacity:.65;transform:translate(-50%,-50%) scale(.06)}100%{opacity:0;transform:translate(-50%,-50%) scale(.82)}}
+@keyframes send-ripple{0%{opacity:0;transform:translate(-50%,-50%) scale(.07)}10%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+@keyframes send-ripple-2{0%{opacity:0;transform:translate(-50%,-50%) scale(.06)}12%{opacity:.65}100%{opacity:0;transform:translate(-50%,-50%) scale(.82)}}
 @keyframes send-fx-clip{from{height:0px}to{height:var(--fx-len)}}
 @keyframes send-fx-head{0%{transform:translateY(0px);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(var(--fx-len));opacity:0}}
 @media (prefers-reduced-motion:reduce){
