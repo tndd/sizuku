@@ -4,20 +4,33 @@
  */
 export const PRODUCTION_ORIGIN = 'https://sizuku-six.vercel.app';
 export const SHARED_DEVICE = 'journal';
-export type SyncConfig = { origin: string; token: string; branch: string };
+export type SyncConfig = { origin: string; token: string; branch: string; key: Buffer | null };
+
+/** Optional at-rest encryption key for stored snapshot chunks (base64, 32 bytes).
+ * Absent means plaintext storage exactly as before. Present but malformed fails
+ * closed (sync reports not_configured) instead of silently storing plaintext. */
+function syncKey(env: Record<string, string | undefined>): Buffer | null | undefined {
+  const raw = env.SIZUKU_SYNC_KEY?.trim();
+  if (!raw) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(raw) || raw.length % 4 !== 0) return undefined;
+  const key = Buffer.from(raw, 'base64');
+  return key.length === 32 ? key : undefined;
+}
 
 export function syncConfig(env: Record<string, string | undefined> = process.env): SyncConfig | null {
   const token = env.SIZUKU_GITHUB_TOKEN?.trim();
   if (!token) return null;
+  const key = syncKey(env);
+  if (key === undefined) return null;
   if (env.VERCEL === '1') {
-    return env.VERCEL_ENV === 'production' ? { origin: PRODUCTION_ORIGIN, token, branch: 'main' } : null;
+    return env.VERCEL_ENV === 'production' ? { origin: PRODUCTION_ORIGIN, token, branch: 'main', key } : null;
   }
   const origin = env.SIZUKU_LOCAL_ORIGIN;
   if (!origin) return null;
   try {
     const url = new URL(origin);
     if (url.origin !== origin || url.protocol !== 'http:' || url.hostname !== '127.0.0.1') return null;
-    return { origin, token, branch: env.SIZUKU_LOCAL_BRANCH ?? 'main' };
+    return { origin, token, branch: env.SIZUKU_LOCAL_BRANCH ?? 'main', key };
   } catch { return null; }
 }
 
