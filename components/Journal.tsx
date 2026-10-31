@@ -85,9 +85,9 @@ const dayBands=(day:string,first:boolean,prevDay:string|undefined)=>{
   {showMonth&&<div className="month-band">{Number(day.slice(5,7))}月</div>}
  </>};
 };
-const dayHeading=(day:string,count:number,afterBand:boolean)=>{
+const dayHeading=(day:string,count:number)=>{
  const weekday='日月火水木金土'[new Date(`${day}T12:00:00Z`).getUTCDay()];
- return <div className={`day-heading${afterBand?' after-band':''}${weekday==='日'?' is-sunday':''}`}><span className="day-num">{Number(day.slice(-2))}日</span><span className="day-weekday">{weekday}曜日</span><span className="day-count">{count}件</span></div>;
+ return <div className={`day-heading${weekday==='日'?' is-sunday':''}`}><span className="day-num">{Number(day.slice(-2))}日</span><span className="day-weekday">{weekday}曜日</span><span className="day-count">{count}件</span></div>;
 };
 // 比例余白（暫定採用、2026-10-28）: 同じ日の中で、上の記録の下端から時刻行までの
 // 余白を2件の時間間隔で変える。近い記録は詰まり、空いた記録の前は広く空く。
@@ -196,7 +196,7 @@ export default function Journal(){
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
  {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p><button className="pill" onClick={toggleDemo} disabled={busy}>デモを見てみる</button></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
- {dayGroups.map((group,gi)=>{const bands=dayBands(group.day,gi===0,gi?dayGroups[gi-1].day:undefined);return <section className={`day-section${bands.showYear||bands.showMonth?' has-bands':''}`} key={group.day} data-day={group.day}>{bands.node}<div className="day-card-wrap"><div className="day-card" aria-hidden="true"/>{dayHeading(group.day,rowsFor(group.day).length,bands.showMonth)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</div></section>;})}
+ {dayGroups.map((group,gi)=>{const bands=dayBands(group.day,gi===0,gi?dayGroups[gi-1].day:undefined);return <section className={`day-section${bands.showYear||bands.showMonth?' has-bands':''}`} key={group.day} data-day={group.day}>{bands.node}<div className="day-card-wrap"><div className="day-card" aria-hidden="true"/>{dayHeading(group.day,rowsFor(group.day).length)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</div></section>;})}
  <div ref={tail} className="journal-tail"/>
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>

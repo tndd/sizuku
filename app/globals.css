@@ -882,13 +882,21 @@ html,body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP"
    the trial to tier B (day = 2.0u), taking the wide-side
    year past the 96px of the reference frame (96/64/48)
    they pointed at, with the month keeping its rebalanced
-   seat between year and day. The gaps keep the established
-   rule — proportional to the year size, widening upwards
-   (plain day x0.4167 < month->day x0.5 < year->month x0.6667
-   < above a year block x1.0417; the first block of the list
-   keeps only x0.1875 above its year band) — and stay
-   padding-top on the stack elements themselves. Below the
-   day heading, the space to the first record is unchanged.
+   seat between year and day. The gaps between the bands
+   keep the established rule — proportional to the year
+   size, widening upwards (year->month x0.6667 < above a
+   year block x1.0417; the first block of the list keeps
+   only x0.1875 above its year band) — as padding-top on
+   the bands themselves. The month->day distance is now
+   composed of the 14px band-to-card gap and the card's
+   fixed 20px top inset (see the day-card block below):
+   the day heading carries no top padding of its own, so
+   the air above the day numeral inside the card is one
+   fixed value — the same 20px as the card's bottom
+   inset — instead of the old stack of a 14px section
+   padding plus a proportional heading padding (~47px).
+   Below the day heading, the space to the first record
+   is unchanged.
    On Sundays the whole day heading (numeral + weekday, not
    the count and not the bands) takes the accent red #CC473D
    in both themes. The weekday otherwise takes the count's
@@ -901,8 +909,7 @@ html,body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP"
    in Journal.tsx: the year band alone shrinks when its text
    would overflow its line; nothing else ever deviates. */
 .chat{--u:clamp(20px,4.87vw,26px);--band-day:calc(var(--u)*2);--band-month:calc(var(--band-day)*1.449);--band-year:calc(var(--band-day)*2)}
-.chat .day-heading{display:flex;align-items:baseline;gap:14px;align-self:stretch;width:auto;padding:calc(var(--band-year)*0.4167) 0 4px}
-.chat .day-heading.after-band{padding-top:calc(var(--band-year)*0.5)}
+.chat .day-heading{display:flex;align-items:baseline;gap:14px;align-self:stretch;width:auto;padding:0 0 4px}
 .chat .day-heading>span{position:static;background:none}
 .chat .day-heading .day-num{font-size:var(--band-day);letter-spacing:.01em;line-height:1;font-variant-numeric:tabular-nums}
 .chat .day-heading .day-weekday{font-size:calc(var(--band-day)*0.42);line-height:1.3;color:var(--muted)}
@@ -974,7 +981,9 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
      ends 5px right of the section, so a right-aligned bubble's right
      edge is 11.5 + 5 = 16.5px from the card's right edge — the same
      number as the left, as the owner required;
-   - card face to heading block 14px (the wrap's padding-top), last
+   - card face to heading block 20px (the wrap's padding-top —
+     one fixed value, the same as the bottom inset; the heading
+     itself carries no top padding), last
      element to card bottom 20px (the entry's own 8px bottom padding
      plus the wrap's 12px), card to card 14px (section margin-top).
    The wrap re-expands to the section's full width with negative
@@ -991,7 +1000,7 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
    from mock sizuku-31 plan 1. */
 .chat{background:radial-gradient(130% 80% at 50% -6%,var(--surface) 0%,var(--bg) 52%,color-mix(in srgb,var(--bg) 93%,#7d8a83) 100%);background-attachment:fixed}
 .chat>.day-section{position:relative;flex:none;margin-top:14px;padding:0 11.5px 0 31px}
-.chat .day-card-wrap{position:relative;margin-right:-11.5px;margin-left:-31px;padding:14px 11.5px 12px 31px}
+.chat .day-card-wrap{position:relative;margin-right:-11.5px;margin-left:-31px;padding:20px 11.5px 12px 31px}
 .chat .day-section.has-bands .day-card-wrap{margin-top:14px}
 .chat .day-card{position:absolute;top:0;bottom:0;left:-8px;right:-5px;z-index:-1;border-radius:22px;background:var(--surface);border:1px solid color-mix(in srgb,#7d8a83 24%,transparent);box-shadow:0 2px 4px rgba(23,28,25,.05),0 18px 36px rgba(23,28,25,.10)}
 html[data-theme=dark] .chat .day-card{border-color:color-mix(in srgb,#7d8a83 30%,transparent);box-shadow:0 2px 5px rgba(0,0,0,.40),0 18px 38px rgba(0,0,0,.32)}
