@@ -12,7 +12,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(manifest.id).toBe('/');
  expect(manifest.start_url).toBe('/');
  expect(manifest.icons.map((i:{src:string})=>i.src)).toEqual([
-  '/icons/icon-192-v13.png','/icons/icon-512-v13.png','/icons/maskable-512-v13.png'
+  '/icons/icon-192-v13.png','/icons/icon-512-v13.png','/icons/icon-1024-v13.png','/icons/maskable-512-v13.png'
  ]);
  for(const icon of manifest.icons){
   const dims=await page.evaluate(async(src)=>{
@@ -57,7 +57,7 @@ test('PWAマニフェストは認証付きで認識される',async({page,contex
  const cdp=await context.newCDPSession(page);
  const manifest=await cdp.send('Page.getAppManifest');
  expect(manifest.errors).toEqual([]);
- expect(JSON.parse(manifest.data!).icons).toHaveLength(3);
+ expect(JSON.parse(manifest.data!).icons).toHaveLength(4);
  expect(authenticated).toBe(true);
  await cdp.detach();
 });

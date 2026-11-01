@@ -19,6 +19,7 @@ metrics = []
 for name, size, old_ratio, opaque in [
     ('icon-192-v13.png', 192, .57, False),
     ('icon-512-v13.png', 512, .57, False),
+    ('icon-1024-v13.png', 1024, .57, False),
     ('apple-touch-icon-v13.png', 180, .57, False),
     ('maskable-512-v13.png', 512, .62, True),
 ]:
