@@ -38,14 +38,15 @@ for(const width of [320,390,599,600,1280])test(`吹き出しの右端と幅（�
  expect(geometry.timeLeft).toBe(width<600?53:76);
  expect(geometry.editWidth).toBe(44);expect(geometry.editHeight).toBe(44);
 
- // 吹き出しの右端はカード右縁の内側16.5px。chat の右端からは
- // 16.5 −（19 − 14）= 11.5px 内側になる
- expect(geometry.bubbleRight).toBeCloseTo(geometry.chatRight-11.5,1);
+ // 吹き出しの右端はカード右縁の内側16.5px（600px以上では中身の
+ // 右端を寄せて内側を揃えるため39.5px）。chat の右端からは
+ // 16.5 −（19 − 14）= 11.5px 内側（600px以上では 39.5 − 5 = 34.5px）
+ expect(geometry.bubbleRight).toBeCloseTo(geometry.chatRight-(width<600?11.5:34.5),1);
  expect(geometry.composerWidth).toBe(geometry.appWidth);
  expect(geometry.overflow).toBe(false);
  await page.screenshot({path:`test-results/journal-margin-${width}.png`});
  // The rating-only shape shares the same right edge and retains its intentional width.
  await page.getByRole('button',{name:'記録を送信',exact:true}).click();
  const rating=page.locator('.journal-entry').last();await expect(rating.locator('.entry-rating-bar')).toBeVisible();
- expect(await rating.locator('.entry-rating-bar').evaluate(el=>el.getBoundingClientRect().right)).toBeCloseTo(geometry.chatRight-11.5,1);
+ expect(await rating.locator('.entry-rating-bar').evaluate(el=>el.getBoundingClientRect().right)).toBeCloseTo(geometry.chatRight-(width<600?11.5:34.5),1);
 });

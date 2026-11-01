@@ -1075,6 +1075,29 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
 .chat .day-section.has-bands .day-card-wrap{margin-top:14px}
 .chat .day-card{position:absolute;top:0;bottom:0;left:-8px;right:-5px;z-index:-1;border-radius:22px;background:var(--surface);border:1px solid color-mix(in srgb,#7d8a83 24%,transparent);box-shadow:0 2px 4px rgba(23,28,25,.05),0 18px 36px rgba(23,28,25,.10)}
 html[data-theme=dark] .chat .day-card{border-color:color-mix(in srgb,#7d8a83 30%,transparent);box-shadow:0 2px 5px rgba(0,0,0,.40),0 18px 38px rgba(0,0,0,.32)}
+/* Wide screens (2026-11-01, owner's device report; final form after
+   mocks sizuku-39/40): from 600px the journal gutter grows on the
+   left only — main's left inset follows --journal-gutter (22 ->
+   45px) while the right inset stays at its designed 19px — so the
+   card face used to start 37px into the app and still end 14px from
+   the right edge: 23px narrower than the phone's frame and shifted
+   right, which read as the left margin being too wide and the
+   timeline feeling cramped. At >=600px the face alone reaches 23px
+   further left (left -8 -> -31px), restoring the phone's 14px
+   card-to-edge inset on both sides and widening the card by the
+   same 23px. Widening the face alone left the inner clearances
+   uneven (dot's left edge 39.5px inside the face, bubble side still
+   16.5px), so the wrap's right padding grows by the same 23px
+   (11.5 -> 34.5px): only the content's right edge (bubbles, rating
+   bars, the day count) insets by 23px, and the inner clearance
+   pairs at 39.5px on both sides, measured edge to edge. The face is
+   positioned against the wrap's padding box, so the extra padding
+   cannot move it, and the left geometry — section, rail, heading,
+   time column — keeps its exact position, so the timeline's left
+   position is unchanged at every width. Below 600px nothing
+   changes: the phone already pairs 14px outside with 16.5px inside
+   on both sides. */
+@media(min-width:600px){.chat .day-card{left:-31px}.chat .day-card-wrap{padding-right:34.5px}}
 .chat .day-section .entry-wrap{align-items:stretch}
 .chat .journal-entry .entry-head>.timeline-dot{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25)}
 .chat .journal-entry .bubble{box-shadow:0 1px 2px rgba(23,28,25,.07),0 3px 6px rgba(23,28,25,.06),0 12px 26px rgba(23,28,25,.13)}
