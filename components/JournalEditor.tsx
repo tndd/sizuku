@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {ratingLabels,recordRating,type RecordItem} from '../lib/model';
-import {tokyoDateTimeInputValue,recordAtFromTokyoInput,assertRecordAtNotFuture} from '../lib/record-time.ts';
+import {tokyoDateInputValue,tokyoTimeInputValue,recordAtFromTokyoParts,assertRecordAtNotFuture} from '../lib/record-time.ts';
 import type {Catalog} from '../lib/tags';
 import {TagPicker} from './TagControls';
 import {Gauge,useAnimatedRating,blend} from './JournalComposer';
@@ -9,8 +9,9 @@ import {Gauge,useAnimatedRating,blend} from './JournalComposer';
 export default function JournalEditor({record,catalog,usage,colors,onSave,onDelete,onClose,onSaveCatalog}:{record:RecordItem;catalog:Catalog;usage:Record<string,number>;colors:string[];onSave:(record:RecordItem)=>Promise<void>;onDelete:()=>Promise<void>;onClose:()=>void;onSaveCatalog?:(c:Catalog)=>Promise<void>}){
  const dialog=useRef<HTMLDialogElement>(null),saving=useRef(false);
  const [note,setNote]=useState(record.note),[rating,setRating]=useState(recordRating(record)),[tags,setTags]=useState(record.tags),[quantities,setQuantities]=useState(record.quantities??{}),[busy,setBusy]=useState(false),[action,setAction]=useState<'save'|'delete'>('save'),[error,setError]=useState('');
- const [atInput,setAtInput]=useState(()=>tokyoDateTimeInputValue(record.at));
- const initialAtInput=useRef(atInput);
+ const [dateInput,setDateInput]=useState(()=>tokyoDateInputValue(record.at));
+ const [timeInput,setTimeInput]=useState(()=>tokyoTimeInputValue(record.at));
+ const initialDateInput=useRef(dateInput),initialTimeInput=useRef(timeInput);
  const [ratingOpen,setRatingOpen]=useState(false);
  const ratingTrigger=useRef<HTMLButtonElement>(null),ratingRoot=useRef<HTMLDivElement>(null);
  const animatedRating=useAnimatedRating(rating),gaugeColor=blend(colors,animatedRating);
@@ -34,7 +35,7 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
  }
  async function save(){
   if(saving.current)return;saving.current=true;setAction('save');setBusy(true);setError('');
-  try{const at=atInput===initialAtInput.current?record.at:recordAtFromTokyoInput(atInput);if(at!==record.at)assertRecordAtNotFuture(at);await onSave({...record,at,note:note.trim(),rating,ratingExplicit:true,tags,quantities:Object.fromEntries(tags.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))});}
+  try{const at=dateInput===initialDateInput.current&&timeInput===initialTimeInput.current?record.at:recordAtFromTokyoParts(dateInput,timeInput);if(at!==record.at)assertRecordAtNotFuture(at);await onSave({...record,at,note:note.trim(),rating,ratingExplicit:true,tags,quantities:Object.fromEntries(tags.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))});}
   catch(e){setError((e as Error).message);}
   finally{saving.current=false;setBusy(false);}
  }
@@ -47,7 +48,10 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
  return <dialog ref={dialog} className="journal-editor" aria-labelledby="editor-title" onCancel={e=>{e.preventDefault();if(!saving.current)onClose();}}>
   <div className="section-heading"><h2 id="editor-title">記録を編集</h2><button type="button" className="icon editor-close" aria-label="編集を閉じる" disabled={busy} onClick={()=>{if(!saving.current)onClose();}}>×</button></div>
   <form onSubmit={e=>{e.preventDefault();void save();}}>
-   <label className="editor-at">日時<input type="datetime-local" aria-label="記録の日時" value={atInput} max={tokyoDateTimeInputValue(new Date().toISOString())} disabled={busy} onChange={e=>setAtInput(e.target.value)}/></label>
+   <div className="editor-datetime">
+    <label className="editor-at">日付<input type="date" aria-label="記録の日付" value={dateInput} max={tokyoDateInputValue(new Date().toISOString())} disabled={busy} onChange={e=>setDateInput(e.target.value)}/></label>
+    <label className="editor-at">時刻<input type="time" aria-label="記録の時刻" value={timeInput} disabled={busy} onChange={e=>setTimeInput(e.target.value)}/></label>
+   </div>
    <label className="editor-note">ひとこと<textarea aria-label="編集するひとこと" value={note} maxLength={4000} rows={3} disabled={busy} onChange={e=>setNote(e.target.value)}/></label>
    <div className="editor-tags-row">
     <details className="editor-tags"><summary>タグ・数量を編集{tags.length?`（${tags.length}）`:''}</summary><TagPicker catalog={catalog} usage={usage} chosen={tags} quantities={quantities} onChosen={setTags} onQuantities={setQuantities} disabled={busy} onSaveCatalog={onSaveCatalog}/></details>
