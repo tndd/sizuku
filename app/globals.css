@@ -509,6 +509,22 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 .tag-picker-sheet .all-tag-groups>summary,.tag-picker-sheet .all-tags-row>.tag-add-button{padding:0 6px}
 .tag-picker-sheet .all-tags-row .sheet-rating{gap:4px}
 }
+/* The open tag list spans the sheet's full width (2026-11-01): the
+   details is a flex item of the button row (flex:1 1 50px), so the
+   group list inside it was squeezed into that single column and the
+   chips stacked one per row. While the list is open, the details
+   itself steps out of the layout (display:contents): the summary
+   stays a flex item of the row with the same 50px basis the details
+   had, so the button row (list / add / rating, one 44px line) is
+   unchanged, and ::details-content becomes a full-width item on the
+   next line, letting the groups and chips flow across the whole
+   sheet. The block-size transition on ::details-content is
+   untouched; row-gap is 0 while open because the list used to sit
+   directly under the summary inside the details. */
+.tag-picker-sheet .all-tag-groups[open]{display:contents}
+.tag-picker-sheet .all-tag-groups[open]>summary{flex:1 1 50px;min-width:0;width:auto}
+.tag-picker-sheet .all-tag-groups[open]::details-content{flex:1 1 100%;order:1}
+.tag-picker-sheet .all-tags-row:has(>.all-tag-groups[open]){row-gap:0}
 .sheet-rating-menu{position:fixed;width:210px;padding:8px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 30px #0002;border-radius:20px;z-index:50;--mood-1:#EE536B;--mood-2:#EDCB66;--mood-3:#D7DADC;--mood-4:#78D6A6;--mood-5:#4299EF}
 html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--mood-3:#A8B0AD;--mood-4:#72CCA6;--mood-5:#62AEF5}
 .sheet-rating-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;text-align:left;font-size:14px}
