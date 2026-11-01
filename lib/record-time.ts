@@ -10,6 +10,22 @@ export function tokyoDateTimeInputValue(at: string): string {
   return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
 }
 
+/** ISO 文字列を Asia/Tokyo の日付欄の値 `YYYY-MM-DD` に変換する。 */
+export function tokyoDateInputValue(at: string): string {
+  return tokyoDateTimeInputValue(at).slice(0, 10);
+}
+
+/** ISO 文字列を Asia/Tokyo の時刻欄の値 `HH:mm` に変換する。 */
+export function tokyoTimeInputValue(at: string): string {
+  return tokyoDateTimeInputValue(at).slice(11);
+}
+
+/** 日付欄と時刻欄の値を Asia/Tokyo の壁時計として合成し、オフセット付き ISO 文字列に戻す。 */
+export function recordAtFromTokyoParts(date: string, time: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) throw Error('日時を確認してください');
+  return recordAtFromTokyoInput(`${date}T${time}`);
+}
+
 /** 入力欄の値を Asia/Tokyo の壁時計と解釈し、オフセット付き ISO 文字列に戻す。 */
 export function recordAtFromTokyoInput(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw Error('日時を確認してください');
