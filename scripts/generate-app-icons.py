@@ -8,7 +8,7 @@ import json
 import math
 from PIL import Image
 
-MASTER_SHA256 = 'efa4e8077cac1d43b880053f6989a10b191a4b45523754a18b9541bd2212b548'
+MASTER_SHA256 = 'e320d5ba20c47972b8a00cb50abd23b68dafda7d2d1d85b0ab1f00308e405056'
 SCALE = 0.95
 root = Path(__file__).resolve().parents[1]
 master_path = root / 'public/icons/logo-master-r8.png'
@@ -17,10 +17,10 @@ master = Image.open(master_path).convert('RGBA')
 crop = master.crop(master.getchannel('A').getbbox())
 metrics = []
 for name, size, old_ratio, opaque in [
-    ('icon-192-v12.png', 192, .57, False),
-    ('icon-512-v12.png', 512, .57, False),
-    ('apple-touch-icon-v12.png', 180, .57, False),
-    ('maskable-512-v12.png', 512, .62, True),
+    ('icon-192-v13.png', 192, .57, False),
+    ('icon-512-v13.png', 512, .57, False),
+    ('apple-touch-icon-v13.png', 180, .57, False),
+    ('maskable-512-v13.png', 512, .62, True),
 ]:
     width = round(size * old_ratio * SCALE)
     height = round(width * crop.height / crop.width)
