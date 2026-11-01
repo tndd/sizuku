@@ -38,7 +38,7 @@ for(const colorScheme of ['light','dark'] as const){
     const solid=await pixels(src);let alphaMismatch=0,colorMismatch=0,opaque=0;const opaqueColors:Record<string,number>={};let maxColorDelta=0;
     for(let i=0;i<solid.data.length;i+=4){
      if(solid.data[i+3]!==original.data[i+3])alphaMismatch++;
-     if(solid.data[i+3]===255){opaque++;const color=Array.from(solid.data.slice(i,i+3)).join(',');opaqueColors[color]=(opaqueColors[color]??0)+1;maxColorDelta=Math.max(maxColorDelta,Math.abs(solid.data[i]-100),Math.abs(solid.data[i+1]-159),Math.abs(solid.data[i+2]-236));if(solid.data[i]!==100||solid.data[i+1]!==159||solid.data[i+2]!==236)colorMismatch++;}
+     if(solid.data[i+3]===255){opaque++;const color=Array.from(solid.data.slice(i,i+3)).join(',');opaqueColors[color]=(opaqueColors[color]??0)+1;maxColorDelta=Math.max(maxColorDelta,Math.abs(solid.data[i]-77),Math.abs(solid.data[i+1]-137),Math.abs(solid.data[i+2]-234));if(solid.data[i]!==77||solid.data[i+1]!==137||solid.data[i+2]!==234)colorMismatch++;}
     }
     results.push({width:solid.width,alphaMismatch,colorMismatch,opaque,opaqueColors,maxColorDelta});
    }
@@ -47,15 +47,15 @@ for(const colorScheme of ['light','dark'] as const){
     if(x<20||y<20||x>=startup.width-20||y>=startup.width-20)outerAlpha=Math.max(outerAlpha,startup.data[(y*startup.width+x)*4+3]);
    const controls=[];
    for(const content of [
-    '<rect width="32" height="32" fill="#649fec"/>',
-    '<defs><filter id="c" color-interpolation-filters="sRGB"><feFlood flood-color="#649fec"/></filter></defs><rect width="32" height="32" filter="url(#c)"/>',
-    '<defs><filter id="c" color-interpolation-filters="sRGB"><feFlood flood-color="#649fec"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs><rect width="32" height="32" fill="white" filter="url(#c)"/>'
+    '<rect width="32" height="32" fill="#4d89ea"/>',
+    '<defs><filter id="c" color-interpolation-filters="sRGB"><feFlood flood-color="#4d89ea"/></filter></defs><rect width="32" height="32" filter="url(#c)"/>',
+    '<defs><filter id="c" color-interpolation-filters="sRGB"><feFlood flood-color="#4d89ea"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs><rect width="32" height="32" fill="white" filter="url(#c)"/>'
    ]){
     const control=await pixels('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">${content}</svg>`));
     let alphaMismatch=0,maxColorDelta=0;const colors:Record<string,number>={};
     for(let i=0;i<control.data.length;i+=4){
      if(control.data[i+3]!==255)alphaMismatch++;
-     maxColorDelta=Math.max(maxColorDelta,Math.abs(control.data[i]-100),Math.abs(control.data[i+1]-159),Math.abs(control.data[i+2]-236));
+     maxColorDelta=Math.max(maxColorDelta,Math.abs(control.data[i]-77),Math.abs(control.data[i+1]-137),Math.abs(control.data[i+2]-234));
      const color=Array.from(control.data.slice(i,i+4)).join(',');colors[color]=(colors[color]??0)+1;
     }
     controls.push({alphaMismatch,maxColorDelta,colors,pixels:Array.from(control.data)});

@@ -12,6 +12,6 @@ test('only sidebar and favicon select the solid-blue variant',async()=>{
  assert.match(layout,/url:faviconDataUrl,sizes:'32x32',type:'image\/svg\+xml'/);
  assert.match(variants,/<feFlood flood-color="\$\{brandBlue\}"\/><feComposite in2="SourceAlpha" operator="in"\/>/);
  assert.match(variants,/color-interpolation-filters="sRGB"/);
- const favicon=await readFile(new URL('../public/icons/favicon-32-v10.png',import.meta.url));
+ const favicon=await readFile(new URL('../public/icons/favicon-32-v11.png',import.meta.url));
  assert.ok(variants.includes(`const faviconSource = 'data:image/png;base64,${favicon.toString('base64')}';`));
 });
