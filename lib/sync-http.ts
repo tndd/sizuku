@@ -40,7 +40,7 @@ export function syncHandlers(env: Record<string, string | undefined> = process.e
         if (!parsed.success) throw new SyncError('invalid_request');
         // The platform gate (or loopback-only runner), not a caller-supplied
         // identity header, authorizes this server-side adapter.
-        const server = createSyncServer({ owner: 'tndd', repo: 'sizuku-data', appOwner: 'tndd', appRepo: 'sizuku', branch: config.branch, token: config.token, ownerSubject: 'vercel-protected' }, async () => ({ subject: 'vercel-protected' }), fetcher);
+        const server = createSyncServer({ owner: 'tndd', repo: 'sizuku-data', appOwner: 'tndd', appRepo: 'sizuku', branch: config.branch, token: config.token, ownerSubject: 'vercel-protected', key: config.key }, async () => ({ subject: 'vercel-protected' }), fetcher);
         const a = parsed.data;
         switch (a.action) {
           case 'snapshot': return response(await server.describeDevice(request, SHARED_DEVICE, a.knownHeadSha ?? undefined));
