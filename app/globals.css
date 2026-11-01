@@ -416,6 +416,13 @@ html[data-theme=dark] .composer-actions .dial-popover{--mood-1:#F67588;--mood-2:
 
 /* The backdrop covers the screen; only the sheet follows the usable visual viewport. */
 .tag-picker-layer .tag-picker-sheet{position:fixed;left:var(--picker-left,50%);bottom:var(--picker-bottom,0px);transform:translateX(-50%);width:min(600px,var(--picker-width,100vw));max-height:min(54dvh,var(--picker-height,calc(100dvh - 16px)));overscroll-behavior:contain;touch-action:pan-y}
+/* The sheet only ever holds focus programmatically (tabIndex={-1}) as the
+   dialog's focus anchor; it is not a control. Without this, browsers that
+   treat that landing as focus-visible paint their default outline around
+   the whole sheet — a hard white/black frame that follows the theme.
+   Focus still lands and traps exactly as before; only the ring is gone.
+   The controls inside keep their own styled :focus-visible outlines. */
+.sheet:focus{outline:none}
 .tag-picker-layer .tag-picker-sheet.is-settling{transition:bottom 180ms ease-out,max-height 180ms ease-out}
 /* Sheet entrance/exit (mock sizuku-9): rises from below on open and sinks
    back on close, 340ms with the drawer's easing; the layer's backdrop
