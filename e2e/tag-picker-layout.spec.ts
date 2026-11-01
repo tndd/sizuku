@@ -140,3 +140,33 @@ test('demo picker offers tag creation and keeps the created tag inside the demo 
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  await expect(dialog.getByRole('button',{name:'デモ内タグ',exact:true})).toHaveCount(0);
 });
+test('open tag list spans the sheet width and its chips flow in rows',async({page})=>{
+ await page.setViewportSize({width:320,height:844});
+ await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
+ await expect(page.locator('.demo-banner')).toContainText('デモ');
+ await page.getByRole('button',{name:'タグを選択',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
+ await expect(dialog).toBeVisible();
+ // Measure only once the sheet's rise has settled (same rule as above).
+ await expect.poll(()=>dialog.evaluate(el=>Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m42))).toBe(0);
+ await dialog.locator('.all-tag-groups>summary').click();
+ // The open transition runs 340ms; give it room to finish before measuring.
+ await page.waitForTimeout(500);
+ const geo=await dialog.evaluate(el=>{
+  const sheet=el.getBoundingClientRect(),cs=getComputedStyle(el);
+  const contentW=sheet.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const list=el.querySelector('.tag-group-list')!.getBoundingClientRect();
+  const best=[...el.querySelectorAll('.tag-group-list section')].map(s=>{const tops=[...s.querySelectorAll('.tag-options>button')].map(c=>Math.round(c.getBoundingClientRect().top));return {count:tops.length,firstRow:tops.filter(t=>t===Math.min(...tops)).length};}).sort((a,b)=>b.count-a.count)[0];
+  const summary=el.querySelector('.all-tag-groups>summary')!.getBoundingClientRect();
+  const add=el.querySelector('.tag-add-button')!.getBoundingClientRect();
+  return {contentW,listW:list.width,best,summaryH:summary.height,addH:add.height,sameRow:Math.abs(summary.top-add.top)<2};
+ });
+ // The open list takes the sheet's content width, not the button's column:
+ // even at 320px the largest group puts several chips on its first row
+ // instead of stacking them one per line.
+ expect(Math.abs(geo.listW-geo.contentW)).toBeLessThanOrEqual(1);
+ expect(geo.best.firstRow).toBeGreaterThanOrEqual(2);
+ // The button row survives the open state: one 44px line, as when closed.
+ expect(geo.summaryH).toBe(44);expect(geo.addH).toBe(44);expect(geo.sameRow).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
