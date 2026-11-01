@@ -12,8 +12,8 @@ export class SyncClientError extends Error {
 }
 const messages: Record<string, string> = {
   not_configured: 'サーバー側の同期設定がまだ完了していません。',
-  access_denied: 'GitHubトークンの有効期限と、sizuku-dataへのContents読み書き権限を確認してください。',
-  repository_unavailable: 'GitHubトークンからsizuku-dataを参照できません。トークンの対象リポジトリにsizuku-dataが選ばれているか確認してください。',
+  access_denied: 'GitHubトークンの有効期限と、sizuku_storageへのContents読み書き権限を確認してください。',
+  repository_unavailable: 'GitHubトークンからsizuku_storageを参照できません。トークンの対象リポジトリにsizuku_storageが選ばれているか確認してください。',
   transport_unknown: 'GitHubとの通信を完了できませんでした。端末内の記録は保持しています。',
   conflict: '保存先が同時に更新されました。もう一度同期してください。',
   result_unknown: '送信結果を確認できませんでした。次の同期で保存先を照合します。',
