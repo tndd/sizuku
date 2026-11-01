@@ -18,7 +18,7 @@ export type SyncState = {
  headSha: string | null;
  base: Archive;
  lastSynced?: string;
- pending?: {snapshot: import('./sync-server').SnapshotManifest; expectedHeadSha: string | null};
+ pending?: {snapshot: import('./sync-server').SnapshotManifest; expectedHeadSha: string | null; staged?: Record<string, import('./sync-server').StagedChunk>};
 };
 export async function readSyncState(): Promise<SyncState> {
  const db = await open();

@@ -1,8 +1,8 @@
 import { validateArchive, emptyArchive, type Archive } from './model';
 import { prepareSync, readSyncState, writeSyncState, type SyncState } from './storage';
 import type { ConflictChoice } from './sync-merge';
-import type { SnapshotManifest } from './sync-server';
-const CHUNK_BYTES = 512 * 1024;
+import type { SnapshotManifest, StagedChunk } from './sync-server';
+import { chunkArchiveBytes } from './sync-chunks';
 const DEVICE = 'journal';
 type Description = { headSha: string; manifest: string; snapshot: SnapshotManifest };
 type Unchanged = { unchanged: true; headSha: string };
@@ -37,7 +37,7 @@ async function digest(bytes: Uint8Array) {
 }
 async function download(snapshot: SnapshotManifest): Promise<Archive> {
   const m = snapshot;
-  if (!m || !Array.isArray(m.chunks) || !Number.isInteger(m.bytes) || m.bytes < 1 || m.chunks.length > 32 || m.bytes > 16 * 1024 * 1024 || m.chunks.reduce((n, c) => n + c.bytes, 0) !== m.bytes) throw Error('同期データの大きさを確認できません。');
+  if (!m || !Array.isArray(m.chunks) || !Number.isInteger(m.bytes) || m.bytes < 1 || m.chunks.length > 512 || m.bytes > 16 * 1024 * 1024 || m.chunks.reduce((n, c) => n + c.bytes, 0) !== m.bytes) throw Error('同期データの大きさを確認できません。');
   const bytes = new Uint8Array(m.bytes);
   let offset = 0;
   for (const part of m.chunks) {
@@ -54,8 +54,8 @@ async function reconcile(state: SyncState): Promise<SyncState> {
   const info = await request({ action: 'snapshot' }) as Description | null;
   let headSha: string;
   if (info?.manifest === await digest(encode(pending.snapshot))) headSha = info.headSha;
-  else if ((info?.headSha ?? null) === pending.expectedHeadSha) {
-    const result = await request({ action: 'commit', snapshot: pending.snapshot, expectedHeadSha: pending.expectedHeadSha });
+  else if ((info?.headSha ?? null) === pending.expectedHeadSha && pending.staged) {
+    const result = await request({ action: 'commit', snapshot: pending.snapshot, expectedHeadSha: pending.expectedHeadSha, staged: Object.values(pending.staged) });
     headSha = result.headSha;
   } else {
     // A newer writer may have edited or reverted our unacknowledged write.
@@ -93,22 +93,31 @@ async function perform(progress: (message: string) => void, onArchive: (archive:
       return { archive, lastSynced };
     }
     if (bytes.length > 16 * 1024 * 1024) throw Error('同期できる上限16MBを超えています。');
+    // Chunks split at record boundaries (shared with the server), so only
+    // groups whose records changed need staging; chunks the current remote
+    // snapshot already holds are skipped entirely.
+    const parts = chunkArchiveBytes(bytes);
     const snapshot: SnapshotManifest = { version: 1, device: DEVICE, digest: archiveDigest, bytes: bytes.length, chunks: [] };
-    for (let offset = 0; offset < bytes.length; offset += CHUNK_BYTES) {
-      const chunk = bytes.subarray(offset, offset + CHUNK_BYTES), part = { digest: await digest(chunk), bytes: chunk.length };
+    const remoteDigests = new Set<string>(info && !unchanged ? (info as Description).snapshot.chunks.map(c => c.digest) : []);
+    if (unchanged) for (const part of chunkArchiveBytes(encode(state.base))) remoteDigests.add(await digest(part));
+    const stagedRefs: Record<string, StagedChunk> = {};
+    for (let i = 0; i < parts.length; i++) {
+      const chunk = parts[i], part = { digest: await digest(chunk), bytes: chunk.length };
       snapshot.chunks.push(part);
-      progress(`記録を送信しています… ${Math.floor(offset / CHUNK_BYTES) + 1}/${Math.ceil(bytes.length / CHUNK_BYTES)}`);
+      if (remoteDigests.has(part.digest)) continue;
+      progress(`記録を送信しています… ${i + 1}/${parts.length}`);
       let content = '';
-      for (let i = 0; i < chunk.length; i += 8192) content += String.fromCharCode(...chunk.subarray(i, i + 8192));
+      for (let j = 0; j < chunk.length; j += 8192) content += String.fromCharCode(...chunk.subarray(j, j + 8192));
       const staged = await request({ action: 'stage', content: btoa(content) });
       if (staged.digest !== part.digest || staged.bytes !== part.bytes) throw Error('送信内容を確認できません。');
+      if (staged.staged) stagedRefs[part.digest] = staged.staged as StagedChunk;
     }
     const expectedHeadSha = info?.headSha ?? null;
-    state = { ...state, pending: { snapshot, expectedHeadSha } };
+    state = { ...state, pending: { snapshot, expectedHeadSha, staged: stagedRefs } };
     await writeSyncState(state);
     progress('保存結果を確認しています…');
     let result: { headSha: string; manifest: string };
-    try { result = await request({ action: 'commit', snapshot, expectedHeadSha }); }
+    try { result = await request({ action: 'commit', snapshot, expectedHeadSha, staged: Object.values(stagedRefs) }); }
     catch (error) {
       if (!(error instanceof SyncClientError) || error.code !== 'conflict') throw error;
       state = { ...state, pending: undefined };

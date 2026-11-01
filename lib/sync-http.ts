@@ -1,15 +1,17 @@
 import { z } from 'zod';
-import { createSyncServer, CHUNK_BYTES, SyncError } from './sync-server.ts';
+import { createSyncServer, CHUNK_BYTES, SyncError, type StagedChunk } from './sync-server.ts';
 import { syncConfig, sameOrigin, readJSON, SHARED_DEVICE } from './sync-auth.ts';
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const response = (body: unknown, status = 200) => Response.json(body, { status, headers });
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const sha = z.string().regex(/^[a-f0-9]{40}$/).nullable();
+const blobSha = z.string().regex(/^[a-f0-9]{40}$/);
+const Staged = z.object({ plainDigest: hash, chunkPath: z.string().min(1).max(200), chunkBlob: blobSha, aliasPath: z.string().min(1).max(200).optional(), aliasBlob: blobSha.optional() }).strict();
 const Actions = z.discriminatedUnion('action', [
   z.object({ action: z.literal('snapshot'), knownHeadSha: sha.optional() }).strict(),
   z.object({ action: z.literal('chunk'), digest: hash }).strict(),
   z.object({ action: z.literal('stage'), content: z.string().max(Math.ceil(CHUNK_BYTES / 3) * 4).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/) }).strict(),
-  z.object({ action: z.literal('commit'), snapshot: z.unknown(), expectedHeadSha: sha }).strict()
+  z.object({ action: z.literal('commit'), snapshot: z.unknown(), expectedHeadSha: sha, staged: z.array(Staged).max(512).optional() }).strict()
 ]);
 export function syncHandlers(env: Record<string, string | undefined> = process.env, fetcher: typeof fetch = fetch) {
   function configFor(request: Request, mutation = false) {
@@ -45,10 +47,14 @@ export function syncHandlers(env: Record<string, string | undefined> = process.e
         switch (a.action) {
           case 'snapshot': return response(await server.describeDevice(request, SHARED_DEVICE, a.knownHeadSha ?? undefined));
           case 'chunk': return new Response(Uint8Array.from(await server.readChunk(request, a.digest)), { headers: { ...headers, 'Content-Type': 'application/octet-stream' } });
-          case 'stage': return response(await server.stageChunk(request, Buffer.from(a.content, 'base64')));
+          case 'stage': {
+            const out: { staged?: StagedChunk | null } = {};
+            const staged = await server.stageChunk(request, Buffer.from(a.content, 'base64'), out);
+            return response(out.staged ? { ...staged, staged: out.staged } : staged);
+          }
           case 'commit': {
             if (!a.snapshot || typeof a.snapshot !== 'object' || !('device' in a.snapshot) || a.snapshot.device !== SHARED_DEVICE) throw new SyncError('invalid_request');
-            return response(await server.commitStaged(request, a.snapshot, a.expectedHeadSha));
+            return response(await server.commitStaged(request, a.snapshot, a.expectedHeadSha, a.staged));
           }
         }
       } catch (e) { return error(e); }
