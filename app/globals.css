@@ -508,6 +508,31 @@ html[data-theme=dark] .sheet-rating-menu{--mood-1:#F67588;--mood-2:#DEBF65;--moo
 .sheet-rating-dot{width:12px;height:12px;border-radius:50%;flex:none}
 .sheet-rating-check{margin-left:auto;color:var(--muted)}
 
+/* Panel datetime (mock sizuku-37, approved 2026-11-01): the clock
+   trigger and, once set, the digest sit at the right end of the
+   frequent-tags heading inside the tag sheet. The popup is portaled
+   to the body so the sheet's scroll clipping cannot cut it off; its
+   scrim covers the viewport and the card floats over the sheet. */
+.tag-picker-sheet .panel-datetime-clock{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid var(--border);border-radius:999px;color:var(--muted);flex:none}
+.tag-picker-sheet .panel-datetime-digest{display:inline-flex;align-items:center;border:1px solid #4299ef;border-radius:999px;padding:6px 12px;color:#4299ef;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+html[data-theme=dark] .tag-picker-sheet .panel-datetime-digest{border-color:#7abbf8;color:#7abbf8}
+.panel-datetime-scrim{position:fixed;inset:0;background:#0005;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
+.panel-datetime-pop{width:min(320px,100%);background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 14px 12px;box-shadow:0 18px 40px #0006}
+.panel-datetime-pop h3{font-size:14px;margin:0 2px 12px}
+.panel-datetime-fields{display:flex;gap:8px}
+.panel-datetime-field{flex:1;display:flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:6px 10px;min-width:0;color:var(--muted)}
+.panel-datetime-field.is-date{flex:1.15}
+.panel-datetime-field svg{flex:none}
+.panel-datetime-field input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:var(--ink);font-size:16px;padding:4px 0}
+.panel-datetime-pop .error{margin:10px 0 0;padding:10px 12px;font-size:13px}
+.panel-datetime-now{display:flex;justify-content:flex-end;margin-top:10px}
+.panel-datetime-now button{font-size:12px;color:var(--muted);text-decoration:underline;padding:2px}
+.panel-datetime-actions{display:flex;gap:10px;margin-top:14px}
+.panel-datetime-actions>button{flex:1;height:40px;border-radius:11px;font-size:14px;font-weight:600}
+.panel-datetime-cancel{border:1px solid var(--border);background:transparent;color:var(--ink)}
+.panel-datetime-ok{background:var(--ink);color:var(--bg);border:0}
+@media(max-width:360px){.panel-datetime-scrim{padding:12px}.panel-datetime-pop{padding:14px 12px 10px}.panel-datetime-field{padding:6px 8px;gap:5px}}
+
 /* Journal entry tags: pills instead of underlined text. The frame is a
    neutral outline and, in the pill display, the ground is the surface
    color; the group shows only as the leading dot and the tag's own accent

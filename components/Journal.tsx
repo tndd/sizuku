@@ -19,6 +19,7 @@ import {localTodayKey} from '../lib/demo';
 import {TagPicker,TagManager} from './TagControls';
 import type {Catalog} from '../lib/tags';
 import SheetRatingSelect from './SheetRatingSelect';
+import PanelDatetime from './PanelDatetime';
 import JournalEntry from './JournalEntry';
 import JournalTimeline from './JournalTimeline';
 import JournalEditor from './JournalEditor';
@@ -114,7 +115,8 @@ export default function Journal(){
  useEffect(()=>{if(picker){setPickerPresent(true);return;}const timer=setTimeout(()=>setPickerPresent(false),340);return()=>clearTimeout(timer);},[picker]);
  useEffect(()=>{if(sidebar&&sidebarPresent)drawer.current?.querySelector<HTMLButtonElement>('nav button')?.focus();},[sidebar,sidebarPresent]);
  useEffect(()=>{if(!sidebar&&sidebarPresent)menuTrigger.current?.focus({preventScroll:true});},[sidebar,sidebarPresent]);
- const realDraft=useRef({note:'',chosen:[] as string[],quantities:{} as Record<string,number>,rating:3});
+ const [pickerAt,setPickerAt]=useState<string|null>(null);
+ const realDraft=useRef({note:'',chosen:[] as string[],quantities:{} as Record<string,number>,rating:3,pickerAt:null as string|null});
  const saving=useRef(false),file=useRef<HTMLInputElement>(null),tail=useRef<HTMLDivElement>(null);
  const [deviceToday,setDeviceToday]=useState(localTodayKey),[visibleLimit,setVisibleLimit]=useState(100);
  const today=demo?deviceToday:todayKey(),recordDay=demo?localDateOf:dateOf;
@@ -147,7 +149,7 @@ export default function Journal(){
  useLayoutEffect(()=>{if(!picker)journalScroll.current?.release();},[picker,journalScroll]);
  const openPicker=(button:HTMLButtonElement)=>{pickerModal.prepare(button);journalScroll.current?.hold();setPicker(true);};
  useEffect(()=>{function esc(e:KeyboardEvent){if(e.key==='Escape'&&!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229&&!pickerOpen.current){setSidebar(false);setDetails('');}}window.addEventListener('keydown',esc);return()=>window.removeEventListener('keydown',esc);},[]);
- async function send(){if(saving.current||!ready||demo)return;saving.current=true;setBusy(true);setError('');try{const at=new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:true,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setSelectedDay('');setFocusedRecord('');setNotice('この端末に保存しました');
+ async function send(atOverride?:string|null){if(saving.current||!ready||demo)return false;saving.current=true;setBusy(true);setError('');try{const at=atOverride??new Date().toISOString(),entry={id:crypto.randomUUID(),at,rating,ratingExplicit:true,note:note.trim(),tags:chosen,quantities:Object.fromEntries(chosen.filter(t=>Object.hasOwn(quantities,t)).map(t=>[t,quantities[t]]))};setArchive(await addRecord(entry));setSyncRevision(n=>n+1);setNote('');setChosen([]);setQuantities({});setRating(3);setSelectedDay('');setFocusedRecord('');setNotice('この端末に保存しました');
  // 送信時エフェクト（本人の確定、2026-10-31。モック sizuku-35 の
  // C（線が伸びる）＋A風（点の周りの波紋）＋B（吹き出しのポップと
  // 評価色の鼓動）の複合）: 本体の送信とパネルの送信はどちらも
@@ -157,7 +159,8 @@ export default function Journal(){
  // には触らない）。prefers-reduced-motion の端末では発火自体を
  // しない（記録の追加は通常どおり）。編集・読み込みでは発火しない。
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)setSendFx({id:entry.id,nonce:Date.now()});
- }catch(e){setError((e as Error).message);}finally{saving.current=false;setBusy(false);}}
+ return true;
+ }catch(e){setError((e as Error).message);return false;}finally{saving.current=false;setBusy(false);}}
  // エフェクトの寿命は約1.1秒。過ぎたら状態を落として、静止画として
  // 描かれている本来の線・点と完全に同じ見た目へ戻す。
  useEffect(()=>{if(!sendFx)return;const timer=setTimeout(()=>setSendFx(null),1600);return()=>clearTimeout(timer);},[sendFx]);
@@ -172,8 +175,13 @@ export default function Journal(){
  // 本体と同じ現行仕様（評価だけの記録）で、パネル側だけ締めない。
  // 編集画面（JournalEditor）は TagPicker を共有するだけで、この
  // フッターと入力ボックスは持たない。編集の保存の意味は変えない。
+ // 日時の指定（モック sizuku-37）もパネルだけの持ち物: 「よく使うタグ」
+ // の見出し右端の時計アイコンから過去の日時を指定でき、パネルの送信
+ // だけがその日時で記録する（本体の送信は常に現在時刻）。指定は下書き
+ // と同じ扱いで「閉じる」では消えず、パネルの送信が成功したときに
+ // だけ消費して時計アイコンだけの姿に戻る。
  const pickerCanSend=ready&&!busy&&!demo;
- function sendFromPicker(){if(!pickerCanSend)return;void send();closeDialog();}
+ function sendFromPicker(){if(!pickerCanSend)return;const at=pickerAt;void send(at).then(ok=>{if(ok)setPickerAt(null);});closeDialog();}
  const savePickerCatalog=async(c:Catalog)=>{
   if(demo){setDemoSession({day:today,archive:replaceCatalog(data,c)});return;}
   const next=await saveCatalog(c);setArchive(next);setSyncRevision(n=>n+1);
@@ -182,8 +190,8 @@ export default function Journal(){
  function goDay(day:string,focus=''){setSelectedDay(day);setFocusedRecord(focus);setVisibleLimit(100);navigate('記録');}
  function toggleDemo(){
   if(saving.current||busy)return;
-  if(!demo){realDraft.current={note,chosen:[...chosen],quantities:{...quantities},rating};setNote('');setChosen([]);setQuantities({});setRating(3);}
-  else{const draft=realDraft.current;setNote(draft.note);setChosen([...draft.chosen]);setQuantities({...draft.quantities});setRating(draft.rating);}
+  if(!demo){realDraft.current={note,chosen:[...chosen],quantities:{...quantities},rating,pickerAt};setNote('');setChosen([]);setQuantities({});setRating(3);setPickerAt(null);}
+  else{const draft=realDraft.current;setNote(draft.note);setChosen([...draft.chosen]);setQuantities({...draft.quantities});setRating(draft.rating);setPickerAt(draft.pickerAt);}
   setPicker(false);setDemo(!demo);setDeviceToday(localTodayKey());setMonth((!demo?localTodayKey():todayKey()).slice(0,7));setSelectedDay('');setNotice(!demo?'デモ表示中。実際の記録は変更しません。':'自分の記録に戻りました');
  }
  const recent=useMemo(()=>Array.from({length:14},(_,i)=>shiftDay(today,i-13)),[today]);
@@ -255,7 +263,7 @@ export default function Journal(){
  </main>
  {screen==='記録'&&<div inert={sidebar||picker||!!details}><JournalComposer note={note} onNote={setNote} chosen={chosen} onChosen={setChosen} quantities={quantities} onQuantities={setQuantities} catalog={catalog} rating={rating} onRating={setRating} colors={colors} bubbleColors={bubbleColors} onSend={()=>void send()} onPicker={openPicker} disabled={!ready||busy} canSend={ready&&!busy&&!demo} demo={demo} status={syncMessage}/></div>}
  {sidebarPresent&&<div ref={drawer} className={`sidebar-layer ${sidebar?'is-open':'is-closing'}`} inert={!sidebar} aria-hidden={!sidebar} role="dialog" aria-modal="true" aria-label="メニュー" onKeyDown={e=>{if(e.key!=='Tab')return;const items=[...e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),summary')].filter(el=>el.getClientRects().length);const first=items[0],last=items.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}><button className="scrim" aria-label="メニューを閉じる" onClick={()=>{setSidebar(false);menuTrigger.current?.focus();}}/><aside className="sidebar"><div className="sidebar-top"><strong><img className="brand-mark" src={sidebarIconDataUrl} alt="" aria-hidden="true"/>しずく</strong><button className="icon" aria-label="閉じる" onClick={()=>{setSidebar(false);menuTrigger.current?.focus();}}>×</button></div><nav aria-label="画面の切り替え"><div className="sidebar-nav-links">{navigation.filter(item=>item.label!=='設定').map(({label,Icon})=><button className={screen===label?'active':''} aria-current={screen===label?'page':undefined} key={label} onClick={()=>navigate(label)}><Icon size={18} aria-hidden="true"/>{label}</button>)}</div><div className="sidebar-records">{sidebarGroups(days,today).map(month=><section className="sidebar-month" key={month.key}>{month.current?<><h4>{month.label}</h4>{month.groups.map(group=><details className="sidebar-period" key={group.key} open><summary>{group.label}</summary>{group.days.map(sidebarDay)}</details>)}</>:<details className="sidebar-period"><summary>{month.label}</summary>{month.days.map(sidebarDay)}</details>}</section>)}</div><div className="sidebar-footer"><button className="sidebar-settings" aria-label="設定" title="設定" onClick={()=>navigate('設定')}><Settings size={20} strokeWidth={1.7} aria-hidden="true"/></button></div></nav></aside></div>}
- {(picker||pickerPresent||details)&&<div ref={picker?pickerModal.layer:undefined} className={picker||pickerPresent?`modal-layer tag-picker-layer ${picker?'is-open':'is-closing'}`:'modal-layer'} inert={pickerPresent&&!picker} aria-hidden={pickerPresent&&!picker} onClick={e=>{if(e.target===e.currentTarget)closeDialog();}}><section ref={picker?pickerModal.sheet:undefined} className={picker||pickerPresent?`sheet tag-picker-sheet ${pickerModal.settling?'is-settling':''}`:'sheet'} style={picker?pickerModal.style:undefined} role="dialog" aria-modal="true" aria-label={picker||pickerPresent?'タグを選択':'タグの詳細'} tabIndex={-1} onKeyDown={picker?pickerModal.onKeyDown:undefined} onCompositionStart={picker?pickerModal.onCompositionStart:undefined} onCompositionEnd={picker?pickerModal.onCompositionEnd:undefined} onFocusCapture={picker?pickerModal.onFocusCapture:undefined} onClick={e=>e.stopPropagation()}>{!(picker||pickerPresent)&&<div className="section-heading"><h2>{details}</h2><button className="icon" aria-label="閉じる" onClick={closeDialog}>×</button></div>}{(picker||pickerPresent)?<><TagPicker catalog={catalog} usage={usage} chosen={chosen} quantities={quantities} onChosen={setChosen} onQuantities={setQuantities} disabled={busy} onSaveCatalog={!ready?undefined:savePickerCatalog} ratingControl={<SheetRatingSelect rating={rating} onRating={setRating} colors={colors} disabled={busy}/>}/><div className="tag-picker-note"><textarea aria-label="記録するひとこと" placeholder="ひとことを記録" rows={2} maxLength={4000} value={note} disabled={busy||!ready} onChange={e=>setNote(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&pickerCanSend){e.preventDefault();sendFromPicker();}}}/></div><div className="tag-picker-actions"><button type="button" className="pill tag-picker-close" onClick={closeDialog}>閉じる</button><button type="button" className="pill tag-picker-send" disabled={!pickerCanSend} onClick={sendFromPicker}>送信</button></div></>:<><p>{tagValue(data.records,details,'entries')}回の記録 · 数量合計 {formatTagChartValue(tagValue(data.records,details,'quantity'))}</p><p>{demo?'回数は架空データ全730日分の実集計です。効果・関連のスコアではありません。':'調整モデルは未実装のため、関連スコアはまだ算出していません。'}</p><p className="footnote">体調が悪いから薬を使う場合など、理由と結果の順序を区別します。記録上の関連は因果効果や治療判断ではありません。</p></>}</section></div>}
+ {(picker||pickerPresent||details)&&<div ref={picker?pickerModal.layer:undefined} className={picker||pickerPresent?`modal-layer tag-picker-layer ${picker?'is-open':'is-closing'}`:'modal-layer'} inert={pickerPresent&&!picker} aria-hidden={pickerPresent&&!picker} onClick={e=>{if(e.target===e.currentTarget)closeDialog();}}><section ref={picker?pickerModal.sheet:undefined} className={picker||pickerPresent?`sheet tag-picker-sheet ${pickerModal.settling?'is-settling':''}`:'sheet'} style={picker?pickerModal.style:undefined} role="dialog" aria-modal="true" aria-label={picker||pickerPresent?'タグを選択':'タグの詳細'} tabIndex={-1} onKeyDown={picker?pickerModal.onKeyDown:undefined} onCompositionStart={picker?pickerModal.onCompositionStart:undefined} onCompositionEnd={picker?pickerModal.onCompositionEnd:undefined} onFocusCapture={picker?pickerModal.onFocusCapture:undefined} onClick={e=>e.stopPropagation()}>{!(picker||pickerPresent)&&<div className="section-heading"><h2>{details}</h2><button className="icon" aria-label="閉じる" onClick={closeDialog}>×</button></div>}{(picker||pickerPresent)?<><TagPicker catalog={catalog} usage={usage} chosen={chosen} quantities={quantities} onChosen={setChosen} onQuantities={setQuantities} disabled={busy} onSaveCatalog={!ready?undefined:savePickerCatalog} ratingControl={<SheetRatingSelect rating={rating} onRating={setRating} colors={colors} disabled={busy}/>} headingAction={<PanelDatetime value={pickerAt} onChange={setPickerAt} disabled={busy}/>}/><div className="tag-picker-note"><textarea aria-label="記録するひとこと" placeholder="ひとことを記録" rows={2} maxLength={4000} value={note} disabled={busy||!ready} onChange={e=>setNote(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229&&pickerCanSend){e.preventDefault();sendFromPicker();}}}/></div><div className="tag-picker-actions"><button type="button" className="pill tag-picker-close" onClick={closeDialog}>閉じる</button><button type="button" className="pill tag-picker-send" disabled={!pickerCanSend} onClick={sendFromPicker}>送信</button></div></>:<><p>{tagValue(data.records,details,'entries')}回の記録 · 数量合計 {formatTagChartValue(tagValue(data.records,details,'quantity'))}</p><p>{demo?'回数は架空データ全730日分の実集計です。効果・関連のスコアではありません。':'調整モデルは未実装のため、関連スコアはまだ算出していません。'}</p><p className="footnote">体調が悪いから薬を使う場合など、理由と結果の順序を区別します。記録上の関連は因果効果や治療判断ではありません。</p></>}</section></div>}
  {editingRecord&&<JournalEditor record={editingRecord} catalog={catalog} usage={usage} colors={colors} onSaveCatalog={!ready?undefined:savePickerCatalog} onClose={()=>setEditingRecord(null)} onDelete={async()=>{setArchive(await deleteRecord(editingRecord));setSyncRevision(n=>n+1);setEditingRecord(null);setNotice('記録を削除しました');}} onSave={async next=>{try{setArchive(await updateRecord(editingRecord,next));setSyncRevision(n=>n+1);setEditingRecord(null);setNotice('記録の変更を保存しました');}catch(e){setArchive(await readArchive());throw e;}}}/>}
  </div>;
 }
