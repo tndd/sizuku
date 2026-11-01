@@ -4,9 +4,9 @@
 
 本番の認証はVercel Authenticationに一本化します。sizukuプロジェクトのDeployment Protectionを **All Deployments** にし、本番ドメイン・生成URL・APIまで保護します。公開例外は作りません。アプリ独自のログイン、接続キー、セッションCookieはありません。Vercel側の保護を解除するとアプリの認証境界もなくなるため、解除しないでください。Vercelのプロジェクトへのアクセスを許可した人と有効な保護バイパスの所持者がアクセスできます。
 
-登録するアプリ用変数はProduction Secretの `SIZUKU_GITHUB_TOKEN` だけです。GitHubで `tndd/sizuku-data` のContents読み書きだけを許可したfine-grained PATを使います。Previewには登録しません。コードでもPreviewの同期を無効化します。
+登録するアプリ用変数はProduction Secretの `SIZUKU_GITHUB_TOKEN` だけです。GitHubで `tndd/sizuku_storage` のContents読み書きだけを許可したfine-grained PATを使います。Previewには登録しません。コードでもPreviewの同期を無効化します。
 
-本番Originは `https://sizuku-six.vercel.app`、保存先は非公開 `tndd/sizuku-data` の `main` に固定します。APIはHostとOriginを厳密に検証し、別サイトからの変更要求を拒否します。トークンはブラウザーに配信しません。リポジトリが非公開であることを操作ごとに確認します。
+本番Originは `https://sizuku-six.vercel.app`、保存先は非公開 `tndd/sizuku_storage` の `main` に固定します。APIはHostとOriginを厳密に検証し、別サイトからの変更要求を拒否します。トークンはブラウザーに配信しません。リポジトリが非公開であることを操作ごとに確認します。
 
 `SIZUKU_OWNER_KEY_HASH`、`SIZUKU_SESSION_SECRET`、`SIZUKU_ORIGIN`、`SIZUKU_GITHUB_OWNER`、`SIZUKU_DATA_REPO`、`SIZUKU_DATA_BRANCH` は使用しません。
 
@@ -45,4 +45,4 @@
 
 ### 接続エラーの確認
 
-GitHubは、トークンに対象リポジトリへの権限がない場合にも404を返します。「トークンからsizuku-dataを参照できません」と表示されたら、GitHubのfine-grained PAT設定でResource ownerが `tndd`、対象が `sizuku-data`、Contentsが読み書きであることを確認します。トークン貼り付け時の前後空白・改行はサーバー側で除去します。運用ログには固定のエラーコードだけを残し、トークン・記録本文・GitHub応答本文は出しません。
+GitHubは、トークンに対象リポジトリへの権限がない場合にも404を返します。「トークンからsizuku_storageを参照できません」と表示されたら、GitHubのfine-grained PAT設定でResource ownerが `tndd`、対象が `sizuku_storage`、Contentsが読み書きであることを確認します。トークン貼り付け時の前後空白・改行はサーバー側で除去します。運用ログには固定のエラーコードだけを残し、トークン・記録本文・GitHub応答本文は出しません。

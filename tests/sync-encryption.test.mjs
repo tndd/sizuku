@@ -7,7 +7,7 @@ import {syncHandlers} from '../lib/sync-http.ts';
 import {githubFixture} from './helpers/sync-fixture.mjs';
 const KEY=Buffer.from('0123456789abcdef0123456789abcdef'); // synthetic 32-byte test key
 const OTHER_KEY=randomBytes(32);
-const base={owner:'tndd',repo:'sizuku-data',appOwner:'tndd',appRepo:'sizuku',branch:'main',token:'synthetic-test-token',ownerSubject:'owner-subject'};
+const base={owner:'tndd',repo:'sizuku_storage',appOwner:'tndd',appRepo:'sizuku',branch:'main',token:'synthetic-test-token',ownerSubject:'owner-subject'};
 const keyed={...base,key:KEY};
 const request=new Request('https://example.test/api/sync');
 const verify=async()=>({subject:'owner-subject'});

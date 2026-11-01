@@ -16,7 +16,7 @@ test('token alone does not enable preview or arbitrary local deployments',async(
  assert.equal(syncConfig({SIZUKU_GITHUB_TOKEN:'test',SIZUKU_LOCAL_ORIGIN:'http://evil.test'}),null);
  assert.ok(syncConfig({SIZUKU_GITHUB_TOKEN:'test',SIZUKU_LOCAL_ORIGIN:'http://127.0.0.1:3020'}));
 });
-test('platform-protected deployment needs no independent cookie or login secret',async()=>{const x=setup();const r=await x.h.status(new Request(origin+'/api/sync'));assert.deepEqual(await r.json(),{configured:true,repository:'tndd/sizuku-data'});assert.equal((await x.h.sync(x.req({action:'snapshot'}))).status,200);});
+test('platform-protected deployment needs no independent cookie or login secret',async()=>{const x=setup();const r=await x.h.status(new Request(origin+'/api/sync'));assert.deepEqual(await r.json(),{configured:true,repository:'tndd/sizuku_storage'});assert.equal((await x.h.sync(x.req({action:'snapshot'}))).status,200);});
 test('cross-origin, missing Origin and spoofed host cannot reach GitHub',async()=>{
  const x=setup();for(const site of ['https://evil.test','https://other.sizuku-six.vercel.app',''])assert.equal((await x.h.sync(x.req({action:'snapshot'},site))).status,403);
  const config=syncConfig(env);assert.equal(sameOrigin(new Request('http://localhost/api/sync',{headers:{host:'sizuku-six.vercel.app',origin}}),config,true),true);assert.equal(sameOrigin(new Request(origin,{headers:{host:'evil.test',origin,'x-forwarded-host':'sizuku-six.vercel.app'}}),config,true),false);assert.equal(x.f.calls.length,0);
