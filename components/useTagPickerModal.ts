@@ -33,7 +33,7 @@ export function useTagPickerModal(open:boolean,onClose:()=>void){
   };
   quiet=setTimeout(()=>live(true),250);deadline=setTimeout(()=>live(true),700);
   const focusClose=()=>{const target=node.querySelector<HTMLButtonElement>('[data-picker-close]');if(target)target.focus({preventScroll:true});else node.focus({preventScroll:true});};
-  const containFocus=(event:FocusEvent)=>{if(event.target instanceof Node&&!node.contains(event.target)&&!(event.target instanceof Element&&event.target.closest('[data-sheet-rating-menu]')))focusClose();};
+  const containFocus=(event:FocusEvent)=>{if(event.target instanceof Node&&!node.contains(event.target)&&!(event.target instanceof Element&&event.target.closest('[data-sheet-rating-menu],[data-sheet-datetime]')))focusClose();};
   const stopBackdropScroll=(event:Event)=>{if(event.target instanceof Node&&!node.contains(event.target))event.preventDefault();};
   document.addEventListener('focusin',containFocus);
   overlay.addEventListener('wheel',stopBackdropScroll,{passive:false});overlay.addEventListener('touchmove',stopBackdropScroll,{passive:false});

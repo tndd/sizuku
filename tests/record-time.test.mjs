@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tokyoDateTimeInputValue,tokyoDateInputValue,tokyoTimeInputValue,recordAtFromTokyoInput,recordAtFromTokyoParts,assertRecordAtNotFuture} from '../lib/record-time.ts';
+import {tokyoDateTimeInputValue,tokyoDateInputValue,tokyoTimeInputValue,recordAtFromTokyoInput,recordAtFromTokyoParts,assertRecordAtNotFuture,tokyoDigestLabel} from '../lib/record-time.ts';
 import {emptyArchive,replaceRecord,dateOf,dayRecords} from '../lib/model.ts';
 
 test('input value is the Asia/Tokyo wall clock regardless of the stored offset',()=>{
@@ -44,6 +44,19 @@ test('invalid input values are rejected',()=>{
  for(const value of ['','2026-10-19 10:00','2026-02-30T10:00','2026-13-01T10:00','2026-10-19T25:00','not-a-date']){
   assert.throws(()=>recordAtFromTokyoInput(value),/日時/);
  }
+});
+
+test('digest label drops padding and shows the year only outside the current Tokyo year',()=>{
+ const now=new Date('2026-11-01T12:00:00+09:00');
+ assert.equal(tokyoDigestLabel('2026-11-01T09:03:00+09:00',now),'11/1 9:03');
+ assert.equal(tokyoDigestLabel('2026-01-05T00:30:00+09:00',now),'1/5 0:30');
+ assert.equal(tokyoDigestLabel('2026-12-31T23:59:00+09:00',now),'12/31 23:59');
+ assert.equal(tokyoDigestLabel('2027-11-01T09:03:00+09:00',now),'2027/11/1 9:03');
+ assert.equal(tokyoDigestLabel('2025-12-31T23:59:00+09:00',now),'2025/12/31 23:59');
+ // 「今年」は東京の年で決まる: UTC では 2025 年でも東京では 2026 年。
+ const newYear=new Date('2025-12-31T16:00:00Z');
+ assert.equal(tokyoDigestLabel('2026-01-01T00:30:00+09:00',newYear),'1/1 0:30');
+ assert.equal(tokyoDigestLabel('2025-12-31T23:30:00+09:00',newYear),'2025/12/31 23:30');
 });
 
 test('future record times are rejected with the schema message, present is allowed',()=>{

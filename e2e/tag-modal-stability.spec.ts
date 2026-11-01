@@ -48,10 +48,12 @@ test('tag modal traps focus, respects IME Escape and restores plus through every
  await input.fill('保存しない下書き');
  // The footer is 閉じる/送信 now (送信 posts the record, so it is not a
  // close path). Closing without sending is 閉じる's job, and the last tab
- // stop in the trap is 送信.
+ // stop in the trap is 送信. The first tab stop is the datetime button at
+ // the right end of the frequent-tags heading (sizuku-37): it precedes
+ // the tag list in DOM order.
  for(const action of ['close','escape','backdrop']){
   await plus.click();const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
-  const first=dialog.locator('summary'),close=dialog.getByRole('button',{name:'閉じる',exact:true}),send=dialog.getByRole('button',{name:'送信',exact:true});
+  const first=dialog.getByRole('button',{name:'日時を指定',exact:true}),close=dialog.getByRole('button',{name:'閉じる',exact:true}),send=dialog.getByRole('button',{name:'送信',exact:true});
   await expect(dialog).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();await page.keyboard.press('Shift+Tab');await expect(send).toBeFocused();await page.keyboard.press('Tab');await expect(first).toBeFocused();
   await dialog.dispatchEvent('compositionstart');await first.dispatchEvent('keydown',{key:'Escape',isComposing:true,keyCode:229,bubbles:true});await expect(dialog).toBeVisible();await dialog.dispatchEvent('compositionend');
   if(action==='close')await close.click();else if(action==='escape')await page.keyboard.press('Escape');else await page.locator('.tag-picker-layer').click({position:{x:2,y:2}});

@@ -35,6 +35,20 @@ export function recordAtFromTokyoInput(value: string): string {
   return at;
 }
 
+/**
+ * 設定済み日時のダイジェスト表示（例: `11/1 9:03`）。月・日・時は
+ * ゼロ埋めせず、分だけ2桁にそろえる。年は Asia/Tokyo の今年と
+ * 違う場合だけ先頭に付ける（例: `2027/11/1 9:03`）。
+ */
+export function tokyoDigestLabel(at: string, now = new Date()): string {
+  const [date, time] = tokyoDateTimeInputValue(at).split('T');
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const thisYear = Number(tokyoDateInputValue(now.toISOString()).slice(0, 4));
+  const hm = `${hour}:${String(minute).padStart(2, '0')}`;
+  return year === thisYear ? `${month}/${day} ${hm}` : `${year}/${month}/${day} ${hm}`;
+}
+
 /** journal.ts の entrySchema と同じ上限（時計のずれとして1分まで許容）。 */
 export function assertRecordAtNotFuture(at: string, now = new Date()): void {
   if (Date.parse(at) > now.getTime() + 60000) throw Error('未来の時刻には記録できません');
