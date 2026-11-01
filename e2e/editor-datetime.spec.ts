@@ -86,6 +86,41 @@ test('saving without changes keeps the stored timestamp byte for byte',async({pa
  await expect(page.locator('.journal-entry').last().locator('time')).toHaveAttribute('datetime',at);
 });
 
+test('date and time stay on one row with their own picker icons, even at 320px',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ await page.addInitScript(()=>{
+  const w=window as unknown as{__pickerCalls:string[]};
+  w.__pickerCalls=[];
+  HTMLInputElement.prototype.showPicker=function(this:HTMLInputElement){w.__pickerCalls.push(this.type);};
+ });
+ const entry=await createRecord(page);
+ const dialog=await openEditor(page,entry);
+ const dateField=dialog.locator('input[type=date]'),timeField=dialog.locator('input[type=time]');
+ const dateBox=await dateField.boundingBox(),timeBox=await timeField.boundingBox();
+ expect(dateBox).not.toBeNull();expect(timeBox).not.toBeNull();
+ // One row: the two fields share their top edge instead of stacking.
+ expect(Math.abs(dateBox!.y-timeBox!.y)).toBeLessThanOrEqual(1);
+ // Each field is identifiable at a glance: calendar for the date, clock
+ // for the time, and each icon opens that field's native picker.
+ const dateIcon=dialog.getByRole('button',{name:'カレンダーで日付を選ぶ'});
+ const timeIcon=dialog.getByRole('button',{name:'時計で時刻を選ぶ'});
+ await expect(dateIcon).toBeVisible();await expect(timeIcon).toBeVisible();
+ await dateIcon.click();await timeIcon.click();
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as{__pickerCalls:string[]}).__pickerCalls)).toEqual(['date','time']);
+ // Nothing spills sideways: not out of the dialog, not out of the
+ // document, and neither field's right edge passes the dialog's right
+ // edge — on the real device the native picker anchors to its field, so
+ // a field that stays inside keeps its picker on screen too.
+ const overflow=await dialog.evaluate(el=>el.scrollWidth-el.clientWidth);
+ expect(overflow).toBeLessThanOrEqual(0);
+ const docOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+ expect(docOverflow).toBeLessThanOrEqual(0);
+ const dialogBox=await dialog.boundingBox();
+ expect(dialogBox).not.toBeNull();
+ expect(dateBox!.x+dateBox!.width).toBeLessThanOrEqual(dialogBox!.x+dialogBox!.width+0.5);
+ expect(timeBox!.x+timeBox!.width).toBeLessThanOrEqual(dialogBox!.x+dialogBox!.width+0.5);
+});
+
 test('a future time is rejected with the existing message and nothing is saved',async({page})=>{
  const entry=await createRecord(page);
  const at=(await entry.locator('time').getAttribute('datetime'))!;

@@ -5,12 +5,14 @@ import {tokyoDateInputValue,tokyoTimeInputValue,recordAtFromTokyoParts,assertRec
 import type {Catalog} from '../lib/tags';
 import {TagPicker} from './TagControls';
 import {Gauge,useAnimatedRating,blend} from './JournalComposer';
+import {Calendar,Clock} from 'lucide-react';
 
 export default function JournalEditor({record,catalog,usage,colors,onSave,onDelete,onClose,onSaveCatalog}:{record:RecordItem;catalog:Catalog;usage:Record<string,number>;colors:string[];onSave:(record:RecordItem)=>Promise<void>;onDelete:()=>Promise<void>;onClose:()=>void;onSaveCatalog?:(c:Catalog)=>Promise<void>}){
  const dialog=useRef<HTMLDialogElement>(null),saving=useRef(false);
  const [note,setNote]=useState(record.note),[rating,setRating]=useState(recordRating(record)),[tags,setTags]=useState(record.tags),[quantities,setQuantities]=useState(record.quantities??{}),[busy,setBusy]=useState(false),[action,setAction]=useState<'save'|'delete'>('save'),[error,setError]=useState('');
  const [dateInput,setDateInput]=useState(()=>tokyoDateInputValue(record.at));
  const [timeInput,setTimeInput]=useState(()=>tokyoTimeInputValue(record.at));
+ const dateField=useRef<HTMLInputElement>(null),timeField=useRef<HTMLInputElement>(null);
  const initialDateInput=useRef(dateInput),initialTimeInput=useRef(timeInput);
  const [ratingOpen,setRatingOpen]=useState(false);
  const ratingTrigger=useRef<HTMLButtonElement>(null),ratingRoot=useRef<HTMLDivElement>(null);
@@ -22,6 +24,14 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
  // swallow the click that follows, unlike the in-flow chart settings panel.
  useEffect(()=>{if(!ratingOpen)return;function outside(event:PointerEvent){if(!ratingRoot.current?.contains(event.target as Node))setRatingOpen(false);}document.addEventListener('pointerdown',outside,true);return()=>document.removeEventListener('pointerdown',outside,true);},[ratingOpen]);
  function closeRating(focus:boolean){setRatingOpen(false);if(focus)ratingTrigger.current?.focus({preventScroll:true});}
+ // The native picker indicator is hidden (CSS) and each field carries its
+ // own Lucide icon instead, so the calendar belongs to the date and the
+ // clock to the time at a glance; the icon button opens the same native
+ // picker the indicator used to.
+ function openPicker(field:React.RefObject<HTMLInputElement|null>){
+  const el=field.current;if(!el||el.disabled)return;
+  try{el.showPicker();}catch{el.focus();}
+ }
  function chooseRating(next:number){setRating(next);closeRating(true);}
  function ratingKeys(event:React.KeyboardEvent){
   if(event.key==='Escape'){if(ratingOpen){event.preventDefault();event.stopPropagation();closeRating(true);}return;}
@@ -49,8 +59,8 @@ export default function JournalEditor({record,catalog,usage,colors,onSave,onDele
   <div className="section-heading"><h2 id="editor-title">記録を編集</h2><button type="button" className="icon editor-close" aria-label="編集を閉じる" disabled={busy} onClick={()=>{if(!saving.current)onClose();}}>×</button></div>
   <form onSubmit={e=>{e.preventDefault();void save();}}>
    <div className="editor-datetime">
-    <label className="editor-at">日付<input type="date" aria-label="記録の日付" value={dateInput} max={tokyoDateInputValue(new Date().toISOString())} disabled={busy} onChange={e=>setDateInput(e.target.value)}/></label>
-    <label className="editor-at">時刻<input type="time" aria-label="記録の時刻" value={timeInput} disabled={busy} onChange={e=>setTimeInput(e.target.value)}/></label>
+    <div className="editor-at"><label>日付<input ref={dateField} type="date" aria-label="記録の日付" value={dateInput} max={tokyoDateInputValue(new Date().toISOString())} disabled={busy} onChange={e=>setDateInput(e.target.value)}/></label><button type="button" className="editor-at-picker" aria-label="カレンダーで日付を選ぶ" disabled={busy} onClick={()=>openPicker(dateField)}><Calendar size={18} strokeWidth={2} aria-hidden="true"/></button></div>
+    <div className="editor-at"><label>時刻<input ref={timeField} type="time" aria-label="記録の時刻" value={timeInput} disabled={busy} onChange={e=>setTimeInput(e.target.value)}/></label><button type="button" className="editor-at-picker" aria-label="時計で時刻を選ぶ" disabled={busy} onClick={()=>openPicker(timeField)}><Clock size={18} strokeWidth={2} aria-hidden="true"/></button></div>
    </div>
    <label className="editor-note">ひとこと<textarea aria-label="編集するひとこと" value={note} maxLength={4000} rows={3} disabled={busy} onChange={e=>setNote(e.target.value)}/></label>
    <div className="editor-tags-row">
