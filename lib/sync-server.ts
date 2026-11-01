@@ -1,27 +1,48 @@
 /** Node/server ONLY. HTTP access is guarded by Vercel Deployment Protection and exact-origin checks.
  * No credentials are read from requests; callers supply server configuration only.
- * GitHub contents contract: https://docs.github.com/en/rest/repos/contents
+ * Reads use the GitHub Contents API. Writes use the Git Data API: chunks are
+ * staged as unreferenced blobs (no commit), and a save lands as exactly one
+ * commit built from the branch tree plus the changed files, so one save is
+ * one commit no matter how many chunks it touches.
+ * GitHub contracts: https://docs.github.com/en/rest/repos/contents
+ * https://docs.github.com/en/rest/git
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { validateArchive, type Archive } from './model.ts';
+import { chunkArchiveBytes, CHUNK_BYTES } from './sync-chunks.ts';
 
-export const CHUNK_BYTES = 512 * 1024;
+export { CHUNK_BYTES };
 export const SNAPSHOT_BYTES = 16 * 1024 * 1024;
 /** Stored form of an encrypted chunk: 12-byte IV + ciphertext + 16-byte GCM tag. */
 export const ENCRYPTION_OVERHEAD = 28;
 export const STORED_CHUNK_BYTES = CHUNK_BYTES + ENCRYPTION_OVERHEAD;
+/** Snapshot generations whose chunks/manifests survive the garbage sweep.
+ * Every generation is a complete snapshot, so ten generations is days of
+ * rollback at the observed save pace; anything older stays recoverable from
+ * the data repository's own git history and the on-device copy. */
+export const KEEP_GENERATIONS = 10;
+const GENERATIONS_PATH = 'sync-v1/generations.json';
 const MAX_JSON_BYTES = 1024 * 1024;
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
-export const Manifest = z.object({version:z.literal(1),device:id,digest:hash,bytes:z.number().int().min(1).max(SNAPSHOT_BYTES),chunks:z.array(z.object({digest:hash,bytes:z.number().int().min(1).max(CHUNK_BYTES)}).strict()).min(1).max(32)}).strict();
+export const Manifest = z.object({version:z.literal(1),device:id,digest:hash,bytes:z.number().int().min(1).max(SNAPSHOT_BYTES),chunks:z.array(z.object({digest:hash,bytes:z.number().int().min(1).max(CHUNK_BYTES)}).strict()).min(1).max(512)}).strict();
 export type SnapshotManifest = z.infer<typeof Manifest>;
 const Head = z.object({version:z.literal(1),device:id,manifest:hash,generation:z.number().int().min(1).max(Number.MAX_SAFE_INTEGER)}).strict();
 /** Version 2 marks an encrypted chunk: the alias named by the plaintext digest
  * points at the stored chunk, which is addressed by its ciphertext digest.
  * Chunks without an alias are the legacy version 1 (plaintext) form. */
 const ChunkAlias = z.object({version:z.literal(2),digest:hash,bytes:z.number().int().min(1).max(STORED_CHUNK_BYTES),plainBytes:z.number().int().min(1).max(CHUNK_BYTES)}).strict();
+/** A chunk staged as Git blobs but not yet committed. The commit step either
+ * finds the chunk in the branch tree or consumes one of these references. */
+export type StagedChunk = {
+  plainDigest: string;
+  chunkPath: string;
+  chunkBlob: string;
+  aliasPath?: string;
+  aliasBlob?: string;
+};
 export class SyncError extends Error {
   code:string;
   constructor(code:string) { super(code); this.name='SyncError'; this.code=code; }
@@ -35,6 +56,7 @@ const gitDigest = (b:Uint8Array)=>createHash('sha1').update(`blob ${b.byteLength
 const fail=(code:string):never=>{throw new SyncError(code);};
 const encode=(value:unknown)=>Buffer.from(JSON.stringify(value));
 function parse<T>(schema:z.ZodType<T>,value:unknown):T { const r=schema.safeParse(value); return r.success?r.data:fail('invalid_data'); }
+const isSha=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{40}$/.test(v);
 
 export function createSyncServer(config:SyncConfig, verify:SessionVerifier=unconfiguredSessionVerifier, fetcher:typeof fetch=fetch) {
   if(typeof window!=='undefined') fail('server_only');
@@ -49,10 +71,10 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     try {return await fetcher(base+path,{...init,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',Authorization:`Bearer ${config.token}`,'Content-Type':'application/json'}});}
     catch {return fail('transport_unknown');}
   }
-  async function json(r:Response) {
+  async function json(r:Response,maxBytes:number=MAX_JSON_BYTES) {
     if(!r.body) return fail('invalid_response');
     const reader=r.body.getReader();const parts:Uint8Array[]=[];let n=0;
-    try {for(;;){const x=await reader.read();if(x.done)break;n+=x.value.byteLength;if(n>MAX_JSON_BYTES){await reader.cancel();return fail('response_too_large');}parts.push(x.value);}}
+    try {for(;;){const x=await reader.read();if(x.done)break;n+=x.value.byteLength;if(n>maxBytes){await reader.cancel();return fail('response_too_large');}parts.push(x.value);}}
     catch(e){if(e instanceof SyncError)throw e;return fail('transport_unknown');}
     try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{return fail('invalid_response');}
   }
@@ -76,27 +98,87 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     if(bytes.length!==v.size||gitDigest(bytes)!==s)fail('integrity_error');return {bytes,sha:s};
   }
   function decode(bytes:Buffer){try{return JSON.parse(bytes.toString('utf8'));}catch{return fail('invalid_data');}}
-  async function put(path:string,bytes:Buffer,previous:string|null,maxBytes:number=CHUNK_BYTES) {
-    if(bytes.length>maxBytes)fail('request_too_large');
+
+  /* ---- Git Data API: the write path. Blobs and trees are unreferenced
+   * objects; only the final ref update makes a save visible, atomically. */
+  async function refCommit():Promise<string|null> {
+    const r=await api(`/git/ref/heads/${config.branch}`);
+    if(r.status===404)return null;status(r);const v=await json(r);
+    if(!isSha(v?.object?.sha))fail('invalid_response');return v.object.sha;
+  }
+  type TreeState={commitSha:string|null;treeSha:string|null;entries:Map<string,string>};
+  let treeCache:TreeState|null=null;
+  async function loadTree():Promise<TreeState> {
+    if(treeCache)return treeCache;
+    const commitSha=await refCommit();
+    if(!commitSha){treeCache={commitSha:null,treeSha:null,entries:new Map()};return treeCache;}
+    const cr=await api(`/git/commits/${commitSha}`);status(cr);const cv=await json(cr);
+    if(!isSha(cv?.tree?.sha))fail('invalid_response');
+    const tr=await api(`/git/trees/${cv.tree.sha}?recursive=1`);status(tr);const tv=await json(tr,8*MAX_JSON_BYTES);
+    if(tv?.truncated)fail('response_too_large');
+    const entries=new Map<string,string>();
+    for(const e of Array.isArray(tv?.tree)?tv.tree:[]){if(e?.type==='blob'&&typeof e.path==='string'&&isSha(e.sha))entries.set(e.path,e.sha);}
+    treeCache={commitSha,treeSha:cv.tree.sha,entries};return treeCache;
+  }
+  async function getBlob(blobSha:string):Promise<Buffer> {
+    const r=await api(`/git/blobs/${blobSha}`);status(r);const v=await json(r,4*MAX_JSON_BYTES);
+    if(v?.encoding!=='base64'||typeof v.content!=='string')fail('invalid_response');
+    const bytes=Buffer.from(v.content.replace(/\n/g,''),'base64');
+    if(gitDigest(bytes)!==blobSha)fail('integrity_error');return bytes;
+  }
+  async function createBlob(bytes:Buffer):Promise<string> {
+    const want=gitDigest(bytes);
     let r:Response;
-    try {r=await api(`/contents/${path}`,{method:'PUT',body:JSON.stringify({message:'Save private journal snapshot',branch:config.branch,content:bytes.toString('base64'),...(previous?{sha:previous}:{})})});}
-    catch(e){if(!(e instanceof SyncError)||e.code!=='transport_unknown')throw e;
-      // One safe reconciliation read. Never retry an uncertain mutation.
-      const back=await read(path,maxBytes).catch(()=>null);if(back?.bytes.equals(bytes))return back.sha;return fail('result_unknown');}
-    if(r.status===409||r.status===422)fail('conflict');
-    if(r.status>=500){const back=await read(path,maxBytes).catch(()=>null);if(back?.bytes.equals(bytes))return back.sha;return fail('result_unknown');}
+    try {r=await api('/git/blobs',{method:'POST',body:JSON.stringify({content:bytes.toString('base64'),encoding:'base64'})});}
+    catch(e){
+      if(e instanceof SyncError&&e.code==='transport_unknown'){
+        // Blob creation is content-addressed: a lost response is reconciled
+        // by reading the blob back under its locally computable address.
+        const back=await getBlob(want).catch(()=>null);if(back&&back.equals(bytes))return want;
+      }
+      throw e;
+    }
+    status(r);const v=await json(r);
+    if(v?.sha!==want)fail('invalid_response');return want;
+  }
+  async function createTree(baseTree:string|null,entries:Array<{path:string;sha:string|null}>):Promise<string> {
+    const r=await api('/git/trees',{method:'POST',body:JSON.stringify({...(baseTree?{base_tree:baseTree}:{}) ,tree:entries.map(e=>({path:e.path,mode:'100644',type:'blob',sha:e.sha}))})});
+    status(r);const v=await json(r);if(!isSha(v?.sha))fail('invalid_response');return v.sha;
+  }
+  async function createCommit(treeSha:string,parents:string[]):Promise<string> {
+    const r=await api('/git/commits',{method:'POST',body:JSON.stringify({message:'Save private journal snapshot',tree:treeSha,parents})});
+    status(r);const v=await json(r);if(!isSha(v?.sha))fail('invalid_response');return v.sha;
+  }
+  async function updateRef(commitSha:string,priorCommitSha:string|null):Promise<void> {
+    // The ref update is the one atomic mutation. A lost or 5xx response is
+    // reconciled with a single read, exactly like the old Contents PUT:
+    // applied -> success, untouched -> result_unknown, moved -> conflict.
+    const reconcile=async():(Promise<'applied'|'absent'|'moved'>)=>{
+      const now=await refCommit().catch(()=>null);
+      if(now===commitSha)return 'applied';if(now===priorCommitSha)return 'absent';return 'moved';
+    };
+    let r:Response;
+    try {
+      r=priorCommitSha===null
+        ?await api('/git/refs',{method:'POST',body:JSON.stringify({ref:`refs/heads/${config.branch}`,sha:commitSha})})
+        :await api(`/git/refs/heads/${config.branch}`,{method:'PATCH',body:JSON.stringify({sha:commitSha,force:false})});
+    } catch(e) {
+      if(e instanceof SyncError&&e.code==='transport_unknown'){const s=await reconcile();if(s==='applied')return;if(s==='moved')fail('conflict');fail('result_unknown');}
+      throw e;
+    }
+    if(r.status===401||r.status===403)fail('access_denied');
+    if(r.status===409||r.status===422){const s=await reconcile();if(s==='applied')return;fail('conflict');}
+    if(r.status>=500){const s=await reconcile();if(s==='applied')return;if(s==='moved')fail('conflict');fail('result_unknown');}
     status(r);
-    const back=await read(path,maxBytes);if(!back?.bytes.equals(bytes))fail('result_unknown');return back!.sha;
+    const now=await refCommit();if(now!==commitSha){if(now===priorCommitSha)fail('result_unknown');fail('conflict');}
   }
-  async function immutable(path:string,bytes:Buffer,maxBytes:number=CHUNK_BYTES) {
-    const old=await read(path,maxBytes);if(old){if(!old.bytes.equals(bytes))fail('integrity_error');return;}
-    try{await put(path,bytes,null,maxBytes);}catch(e){if(!(e instanceof SyncError)||e.code!=='conflict')throw e;const back=await read(path,maxBytes);if(!back?.bytes.equals(bytes))throw e;}
-  }
+
   /** At-rest chunk store. Without a key a chunk is stored verbatim under its
    * plaintext digest (version 1). With a key the stored bytes are
    * IV || AES-256-GCM ciphertext || tag under the ciphertext digest, and a
    * version 2 alias named by the plaintext digest points at them, so every
-   * client-visible digest stays the plaintext one. */
+   * client-visible digest stays the plaintext one. Staging only creates
+   * blobs; the files appear when the save's single commit lands. */
   function encryptChunk(plain:Buffer):Buffer {
     const iv=randomBytes(12);
     const cipher=createCipheriv('aes-256-gcm',encryptionKey!,iv);
@@ -110,24 +192,54 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
       return Buffer.concat([decipher.update(stored.subarray(12,stored.length-16)),decipher.final()]);
     } catch {return fail('integrity_error');}
   }
-  async function storeChunk(plain:Buffer) {
-    if(!encryptionKey){await immutable(`sync-v1/chunks/${digest(plain)}.bin`,plain);return;}
+  const stagedLocal=new Map<string,StagedChunk>();
+  /** Stage one chunk's blobs. Returns null when the chunk is already stored
+   * in the branch tree (verified, never rewritten). */
+  async function stageInto(plain:Buffer):Promise<StagedChunk|null> {
+    const tree=await loadTree();
     const plainDigest=digest(plain);
-    // Storing is not write-once: clients stage every chunk of every snapshot,
-    // so a leading chunk is routinely byte-identical to one already stored.
-    // A fresh random IV would mint a different ciphertext each time and the
-    // alias would then disagree with its own earlier bytes, so an existing
-    // alias is verified by decryption instead of rewritten. The IV stays
-    // random per stored chunk; nothing is re-encrypted or re-uploaded.
-    if(await read(`sync-v1/aliases/${plainDigest}.json`)){
-      const back=await fetchChunk(plainDigest);
-      if(!back.equals(plain))fail('integrity_error');
-      return;
+    if(!encryptionKey){
+      const path=`sync-v1/chunks/${plainDigest}.bin`;
+      if(tree.entries.has(path)){
+        const old=await read(path);if(!old||!old.bytes.equals(plain))fail('integrity_error');return null;
+      }
+      const ref:StagedChunk={plainDigest,chunkPath:path,chunkBlob:await createBlob(plain)};
+      stagedLocal.set(plainDigest,ref);return ref;
+    }
+    const aliasPath=`sync-v1/aliases/${plainDigest}.json`;
+    if(tree.entries.has(aliasPath)){
+      // Re-staging an already stored chunk verifies it by decryption instead
+      // of re-encrypting: a fresh random IV would mint a different ciphertext
+      // and the alias would disagree with its own earlier bytes.
+      const back=await fetchChunk(plainDigest);if(!back.equals(plain))fail('integrity_error');return null;
     }
     const stored=encryptChunk(plain);
-    await immutable(`sync-v1/chunks/${digest(stored)}.bin`,stored,STORED_CHUNK_BYTES);
-    // The alias is written last: it is the marker that makes the chunk v2.
-    await immutable(`sync-v1/aliases/${plainDigest}.json`,encode({version:2,digest:digest(stored),bytes:stored.length,plainBytes:plain.length}));
+    const chunkPath=`sync-v1/chunks/${digest(stored)}.bin`;
+    const chunkBlob=await createBlob(stored);
+    const aliasBytes=encode({version:2,digest:digest(stored),bytes:stored.length,plainBytes:plain.length});
+    const aliasBlob=await createBlob(aliasBytes);
+    const ref:StagedChunk={plainDigest,chunkPath,chunkBlob,aliasPath,aliasBlob};
+    stagedLocal.set(plainDigest,ref);return ref;
+  }
+  async function resolveStaged(ref:StagedChunk):Promise<Buffer> {
+    const stored=await getBlob(ref.chunkBlob);
+    if(ref.aliasPath){
+      if(!encryptionKey)fail('integrity_error');
+      const alias=parse(ChunkAlias,decode(await getBlob(ref.aliasBlob??fail('integrity_error'))));
+      if(ref.chunkPath!==`sync-v1/chunks/${alias.digest}.bin`||digest(stored)!==alias.digest||stored.length!==alias.bytes)fail('integrity_error');
+      const plain=decryptChunk(stored);
+      if(plain.length!==alias.plainBytes||digest(plain)!==ref.plainDigest)fail('integrity_error');
+      return plain;
+    }
+    if(ref.chunkPath!==`sync-v1/chunks/${ref.plainDigest}.bin`||digest(stored)!==ref.plainDigest)fail('integrity_error');
+    return stored;
+  }
+  function validRef(ref:StagedChunk):boolean {
+    if(!ref||typeof ref!=='object'||!hash.safeParse(ref.plainDigest).success||!isSha(ref.chunkBlob))return false;
+    if(ref.aliasPath||ref.aliasBlob){
+      return encryptionKey!==null&&ref.aliasPath===`sync-v1/aliases/${ref.plainDigest}.json`&&isSha(ref.aliasBlob);
+    }
+    return ref.chunkPath===`sync-v1/chunks/${ref.plainDigest}.bin`;
   }
   async function fetchChunk(plainDigest:string):Promise<Buffer> {
     const a=await read(`sync-v1/aliases/${plainDigest}.json`);
@@ -152,36 +264,92 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     const full=Buffer.concat(chunks);if(full.length!==manifest.bytes||digest(full)!==manifest.digest)fail('integrity_error');
     const archive:Archive=archiveData(decode(full));return {archive,headSha:h.sha,manifest:head.manifest};
   }
-  async function publishVerified(device:string,bytes:Buffer,snapshot:SnapshotManifest,expectedHeadSha:string|null) {
-    if(expectedHeadSha!==null)parse(sha,expectedHeadSha);
-    // Normalize chunk boundaries, just as publish() does. commitStaged only accepts
-    // canonical archives, so the browser's manifest must describe this exact form.
-    const chunks:Array<{digest:string;bytes:number}>=[];
-    for(let i=0;i<bytes.length;i+=CHUNK_BYTES){const part=bytes.subarray(i,i+CHUNK_BYTES);chunks.push({digest:digest(part),bytes:part.length});}
-    const manifest=encode({version:1,device,digest:digest(bytes),bytes:bytes.length,chunks});
-    if(!manifest.equals(encode(snapshot)))fail('invalid_data');
-    const key=digest(manifest),current=await read(headPath(device));
+  type Generations={version:1;devices:Record<string,string[]>};
+  async function readGenerations(tree:TreeState):Promise<Generations> {
+    const empty:Generations={version:1,devices:{}};
+    const blobSha=tree.entries.get(GENERATIONS_PATH);if(!blobSha)return empty;
+    try {
+      const v=JSON.parse((await getBlob(blobSha)).toString('utf8')) as Generations;
+      if(!v||v.version!==1||typeof v.devices!=='object'||v.devices===null)return empty;
+      const devices:Record<string,string[]>={};
+      for(const [device,list] of Object.entries(v.devices)){
+        if(!id.safeParse(device).success||!Array.isArray(list))continue;
+        devices[device]=list.filter((d):d is string=>typeof d==='string'&&hash.safeParse(d).success).slice(0,KEEP_GENERATIONS);
+      }
+      return {version:1,devices};
+    } catch {return empty;}
+  }
+  /** Land a verified snapshot as exactly one commit: the staged chunk files,
+   * the manifest, the generations index, the head pointer, and the garbage
+   * sweep of chunks/manifests no longer reachable from the kept generations
+   * or any device's current head — all in a single tree update. */
+  async function commitPublish(device:string,manifest:SnapshotManifest,expectedHeadSha:string|null,staged:Map<string,StagedChunk|null>):Promise<{headSha:string;manifest:string}> {
+    const manifestBytes=encode(manifest),manifestKey=digest(manifestBytes);
+    const tree=await loadTree();
+    const headP=headPath(device);
+    const current=await read(headP);
     const prior=current?parse(Head,decode(current.bytes)):null;
     if(prior&&prior.device!==device)fail('integrity_error');
-    if(prior?.manifest===key){
-      const existing=await read(`sync-v1/manifests/${key}.json`);
-      if(!existing||!existing.bytes.equals(manifest))fail('integrity_error');
-      return {headSha:current!.sha,manifest:key};
+    if(prior?.manifest===manifestKey){
+      if(!tree.entries.has(`sync-v1/manifests/${manifestKey}.json`))fail('integrity_error');
+      return {headSha:current!.sha,manifest:manifestKey};
     }
     if((current?.sha??null)!==expectedHeadSha)fail('conflict');
     const generation=(prior?.generation??0)+1;
     if(!Number.isSafeInteger(generation))fail('generation_limit');
-    await immutable(`sync-v1/manifests/${key}.json`,manifest);
-    // Chunks and manifest were verified before the pointer; put reads back the
-    // exact head bytes. No second full download is needed to confirm this write.
-    const head=encode({version:1,device,manifest:key,generation});
-    const headSha=await put(headPath(device),head,expectedHeadSha);
-    return {headSha,manifest:key};
+    const entries:Array<{path:string;sha:string|null}>=[];
+    const writePaths=new Set<string>();
+    const put=(path:string,blobSha:string)=>{entries.push({path,sha:blobSha});writePaths.add(path);};
+    for(const ref of staged.values()){
+      if(!ref)continue;
+      if(tree.entries.get(ref.chunkPath)!==ref.chunkBlob)put(ref.chunkPath,ref.chunkBlob);
+      if(ref.aliasPath&&ref.aliasBlob&&tree.entries.get(ref.aliasPath)!==ref.aliasBlob)put(ref.aliasPath,ref.aliasBlob);
+    }
+    if(!tree.entries.has(`sync-v1/manifests/${manifestKey}.json`))put(`sync-v1/manifests/${manifestKey}.json`,await createBlob(manifestBytes));
+    const index=await readGenerations(tree);
+    const devices={...index.devices,[device]:[manifestKey,...(index.devices[device]??[]).filter(d=>d!==manifestKey)].slice(0,KEEP_GENERATIONS)};
+    const indexBytes=encode({version:1,devices});
+    if(tree.entries.get(GENERATIONS_PATH)!==gitDigest(indexBytes))put(GENERATIONS_PATH,await createBlob(indexBytes));
+    // Garbage sweep: keep every chunk/alias/manifest reachable from the kept
+    // generations or from any device's current head; delete the rest from
+    // the tree in this same commit (git history still retains them).
+    const protectedManifests=new Set<string>([manifestKey]);
+    for(const list of Object.values(devices))for(const d of list)protectedManifests.add(d);
+    for(const p of tree.entries.keys()){
+      if(!p.startsWith('sync-v1/heads/')||!p.endsWith('.json'))continue;
+      const h=await read(p).catch(()=>null);
+      if(h){try{protectedManifests.add(parse(Head,decode(h.bytes)).manifest);}catch{/* an unreadable foreign head protects nothing extra */}}
+    }
+    const protectedPaths=new Set<string>();
+    for(const d of protectedManifests){
+      protectedPaths.add(`sync-v1/manifests/${d}.json`);
+      const m=await read(`sync-v1/manifests/${d}.json`).catch(()=>null);if(!m)continue;
+      let man:SnapshotManifest;try{man=parse(Manifest,decode(m.bytes));}catch{continue;}
+      for(const c of man.chunks){
+        protectedPaths.add(`sync-v1/chunks/${c.digest}.bin`);
+        protectedPaths.add(`sync-v1/aliases/${c.digest}.json`);
+        const a=await read(`sync-v1/aliases/${c.digest}.json`).catch(()=>null);
+        if(a){try{protectedPaths.add(`sync-v1/chunks/${parse(ChunkAlias,decode(a.bytes)).digest}.bin`);}catch{/* not an encrypted chunk */}}
+      }
+    }
+    for(const p of tree.entries.keys()){
+      if((p.startsWith('sync-v1/chunks/')||p.startsWith('sync-v1/aliases/')||p.startsWith('sync-v1/manifests/'))&&!protectedPaths.has(p)&&!writePaths.has(p))entries.push({path:p,sha:null});
+    }
+    const headBytes=encode({version:1,device,manifest:manifestKey,generation});
+    put(headP,await createBlob(headBytes));
+    const newTree=await createTree(tree.treeSha,entries);
+    const commit=await createCommit(newTree,tree.commitSha?[tree.commitSha]:[]);
+    await updateRef(commit,tree.commitSha);
+    treeCache=null;
+    return {headSha:gitDigest(headBytes),manifest:manifestKey};
   }
   return {
-    async stageChunk(request:Request,bytes:Uint8Array){
+    async stageChunk(request:Request,bytes:Uint8Array,out?:{staged?:StagedChunk|null}){
       await authorize(request);if(bytes.byteLength<1||bytes.byteLength>CHUNK_BYTES)fail('request_too_large');
-      const plainDigest=digest(bytes);await storeChunk(Buffer.from(bytes));return {digest:plainDigest,bytes:bytes.byteLength};
+      const plain=Buffer.from(bytes);
+      const ref=await stageInto(plain);
+      if(out)out.staged=ref;
+      return {digest:digest(plain),bytes:plain.length};
     },
     async describeDevice(request:Request,device:string,knownHeadSha?:string){
       parse(id,device);await authorize(request);const h=await read(headPath(device));if(!h)return null;
@@ -194,13 +362,28 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     async readChunk(request:Request,key:string){
       parse(hash,key);await authorize(request);return fetchChunk(key);
     },
-    async commitStaged(request:Request,value:unknown,expectedHeadSha:string|null){
+    async commitStaged(request:Request,value:unknown,expectedHeadSha:string|null,stagedRefs?:StagedChunk[]){
       await authorize(request);const manifest=parse(Manifest,value);
       if(manifest.chunks.reduce((n,c)=>n+c.bytes,0)!==manifest.bytes)fail('integrity_error');
-      const parts:Buffer[]=[];for(const c of manifest.chunks){const part=await fetchChunk(c.digest);if(part.length!==c.bytes)fail('integrity_error');parts.push(part);}
+      const refs=new Map<string,StagedChunk>();
+      for(const ref of stagedRefs??[]){if(!validRef(ref))fail('invalid_data');refs.set(ref.plainDigest,ref);}
+      const tree=await loadTree();
+      const parts:Buffer[]=[];const staged=new Map<string,StagedChunk|null>();
+      for(const c of manifest.chunks){
+        if(tree.entries.has(`sync-v1/chunks/${c.digest}.bin`)||tree.entries.has(`sync-v1/aliases/${c.digest}.json`)){
+          const part=await fetchChunk(c.digest);if(part.length!==c.bytes)fail('integrity_error');parts.push(part);staged.set(c.digest,null);continue;
+        }
+        const ref=refs.get(c.digest)??stagedLocal.get(c.digest)??fail('integrity_error');
+        const part=await resolveStaged(ref);if(part.length!==c.bytes)fail('integrity_error');parts.push(part);staged.set(c.digest,ref);
+      }
       const bytes=Buffer.concat(parts);if(digest(bytes)!==manifest.digest)fail('integrity_error');
       const archive=archiveData(decode(bytes));if(!encode(archive).equals(bytes))fail('invalid_archive');
-      return publishVerified(manifest.device,bytes,manifest,expectedHeadSha);
+      // Chunk boundaries are canonical: the client's manifest must describe
+      // the record-boundary split of these exact bytes, so every client
+      // derives the same chunks and unchanged chunks stay shared.
+      const canonical=chunkArchiveBytes(bytes).map(p=>({digest:digest(p),bytes:p.length}));
+      if(!encode(canonical).equals(encode(manifest.chunks)))fail('invalid_data');
+      return commitPublish(manifest.device,manifest,expectedHeadSha,staged);
     },
     async readDevice(request:Request,device:string){parse(id,device);await authorize(request);return readSnapshot(device);},
     async listDevices(request:Request){await authorize(request);const r=await api(contentURL('sync-v1/heads'));if(r.status===404)return [];status(r);const rows=await json(r);if(!Array.isArray(rows)||rows.length>64)fail('device_limit');return rows.map((v:unknown)=>{const x=parse(z.object({type:z.literal('file'),name:z.string().regex(/^[a-zA-Z0-9_-]{1,64}\.json$/)}).passthrough(),v);return x.name.slice(0,-5);});},
@@ -209,11 +392,11 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
       parse(id,device);if(expectedHeadSha!==null)parse(sha,expectedHeadSha);
       const archive:Archive=archiveData(value);
       const bytes=encode(archive);if(bytes.length>SNAPSHOT_BYTES)fail('request_too_large');await privateRepository();
-      const chunks:Array<{digest:string;bytes:number}>=[];
-      for(let i=0;i<bytes.length;i+=CHUNK_BYTES){const part=bytes.subarray(i,i+CHUNK_BYTES);chunks.push({digest:digest(part),bytes:part.length});}
-      const manifest:SnapshotManifest={version:1,device,digest:digest(bytes),bytes:bytes.length,chunks};
-      for(let i=0;i<chunks.length;i++)await storeChunk(bytes.subarray(i*CHUNK_BYTES,(i+1)*CHUNK_BYTES));
-      return publishVerified(device,bytes,manifest,expectedHeadSha);
+      const parts=chunkArchiveBytes(bytes);
+      const manifest:SnapshotManifest={version:1,device,digest:digest(bytes),bytes:bytes.length,chunks:parts.map(p=>({digest:digest(p),bytes:p.length}))};
+      const staged=new Map<string,StagedChunk|null>();
+      for(const part of parts){const plain=Buffer.from(part);const ref=await stageInto(plain);staged.set(digest(plain),ref);}
+      return commitPublish(device,manifest,expectedHeadSha,staged);
     }
   };
 }
