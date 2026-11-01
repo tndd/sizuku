@@ -43,6 +43,7 @@ test('flat sidebar uses month headings and disjoint current week/month groups',a
  await expect(year.locator('.sidebar-period').nth(1).locator('.sidebar-day')).toHaveCount(3);
  await expect(page.locator('.sidebar-day').first()).toContainText('20日');
  const positions=await page.locator('.sidebar-day:visible').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().left));expect(new Set(positions).size).toBe(1);
+ await expect(page.locator('.sidebar-period:not([open])')).toHaveCount(0);
  await page.locator('.sidebar').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));await page.screenshot({path:'test-results/appearance-sidebar.png'});
- await page.locator('.sidebar-month').getByText('9月',{exact:true}).click();await page.locator('.sidebar-month').getByRole('button',{name:/2026-09-30/}).click();await expect(page.locator('.bubble')).toContainText('架空の記録 8');
+ await page.locator('.sidebar-month').getByRole('button',{name:/2026-09-30/}).click();await expect(page.locator('.bubble')).toContainText('架空の記録 8');
 });
