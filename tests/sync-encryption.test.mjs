@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,randomBytes} from 'node:crypto';
 import {createSyncServer,SyncError,CHUNK_BYTES,ENCRYPTION_OVERHEAD} from '../lib/sync-server.ts';
+import {chunkArchiveBytes} from '../lib/sync-chunks.ts';
 import {syncConfig} from '../lib/sync-auth.ts';
 import {syncHandlers} from '../lib/sync-http.ts';
 import {githubFixture} from './helpers/sync-fixture.mjs';
@@ -102,15 +103,16 @@ test('multi-chunk snapshot encrypts every chunk and reconstructs exactly',async(
 test('with a key, a second sync whose leading chunk is unchanged succeeds and rewrites nothing already stored',async()=>{
  // The real client stages every chunk of every snapshot, so the leading chunk
  // of a growing archive is re-staged byte-identically on the second sync.
+ // Record-boundary chunking keeps the leading chunk identical under append.
  const rec=i=>({id:`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`,at:'2026-10-18T09:00:00+09:00',rating:3,ratingExplicit:true,note:'日'.repeat(3000),tags:[]});
  const big={...archive,records:Array.from({length:95},(_,i)=>rec(i+1))};
  const bigger={...big,records:[...big.records,{id:'00000000-0000-4000-8000-000000000999',at:'2026-10-19T09:00:00+09:00',rating:5,ratingExplicit:true,note:'tail',tags:[]}]};
  const bigBytes=Buffer.from(JSON.stringify(big)),biggerBytes=Buffer.from(JSON.stringify(bigger));
  assert.ok(bigBytes.length>CHUNK_BYTES&&bigBytes.length<2*CHUNK_BYTES);
- assert.equal(digest(bigBytes.subarray(0,CHUNK_BYTES)),digest(biggerBytes.subarray(0,CHUNK_BYTES)));
+ assert.equal(digest(chunkArchiveBytes(bigBytes)[0]),digest(chunkArchiveBytes(biggerBytes)[0]));
  async function clientSync(s,value,device,expectedHeadSha){
-  const {bytes,out}=plainChunks(value),chunks=[];
-  for(const part of out)chunks.push(await s.stageChunk(request,part));
+  const bytes=Buffer.from(JSON.stringify(value)),chunks=[];
+  for(const part of chunkArchiveBytes(bytes))chunks.push(await s.stageChunk(request,part));
   const manifest={version:1,device,digest:digest(bytes),bytes:bytes.length,chunks};
   return s.commitStaged(request,manifest,expectedHeadSha);
  }
@@ -129,8 +131,9 @@ test('with a key, a second sync whose leading chunk is unchanged succeeds and re
  assert.equal(chunkPaths(f).length,chunksBefore+1);
  assert.equal(aliasPaths(f).length,aliasesBefore+1);
  // Staging the same chunk yet again still succeeds and still writes nothing.
- const again=await s.stageChunk(request,bigBytes.subarray(0,CHUNK_BYTES));
- assert.deepEqual(again,{digest:digest(bigBytes.subarray(0,CHUNK_BYTES)),bytes:CHUNK_BYTES});
+ const leadChunk=chunkArchiveBytes(bigBytes)[0];
+ const again=await s.stageChunk(request,leadChunk);
+ assert.deepEqual(again,{digest:digest(leadChunk),bytes:leadChunk.length});
  for(const [path,bytes] of storedBefore)assert.deepEqual(f.files.get(path),bytes);
 });
 
@@ -165,9 +168,10 @@ test('through the HTTP adapter with SIZUKU_SYNC_KEY set, the client flow returns
  const h=syncHandlers(env,f.fetcher),origin='https://sizuku-six.vercel.app';
  const req=body=>new Request(origin+'/api/sync',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
  const bytes=Buffer.from(JSON.stringify(archive)),staged=await h.sync(req({action:'stage',content:bytes.toString('base64')}));
- assert.equal(staged.status,200);assert.deepEqual(await staged.json(),{digest:digest(bytes),bytes:bytes.length});
+ assert.equal(staged.status,200);const stagedBody=await staged.json();
+ assert.equal(stagedBody.digest,digest(bytes));assert.equal(stagedBody.bytes,bytes.length);assert.ok(stagedBody.staged);
  const snapshot={version:1,device:'journal',digest:digest(bytes),bytes:bytes.length,chunks:[{digest:digest(bytes),bytes:bytes.length}]};
- const committed=await h.sync(req({action:'commit',snapshot,expectedHeadSha:null}));assert.equal(committed.status,200);
+ const committed=await h.sync(req({action:'commit',snapshot,expectedHeadSha:null,staged:[stagedBody.staged]}));assert.equal(committed.status,200);
  const chunk=await h.sync(req({action:'chunk',digest:digest(bytes)}));assert.equal(chunk.status,200);
  assert.deepEqual(JSON.parse(await chunk.text()),archive);
  const stored=[...f.files.entries()].find(([p])=>p.startsWith('sync-v1/chunks/'));

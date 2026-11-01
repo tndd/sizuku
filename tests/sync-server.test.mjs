@@ -1,36 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
-import {createSyncServer,SyncError,CHUNK_BYTES} from '../lib/sync-server.ts';
+import {createSyncServer,SyncError} from '../lib/sync-server.ts';
+import {githubFixture} from './helpers/sync-fixture.mjs';
 const config={owner:'owner',repo:'data',appOwner:'owner',appRepo:'sizuku',branch:'main',token:'synthetic-test-token',ownerSubject:'owner-subject'};
 const request=new Request('https://example.test/api/sync');
 const verify=async()=>({subject:'owner-subject'});
 const archive={format:'sizuku-v1',records:[],tags:['synthetic']};
-const sha=b=>createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
+/** The shared GitHub model, with failure modes injected at the write steps
+ * of the Git Data flow: blob creation (deny) and the ref update (the rest). */
 function fixture(){
- const files=new Map(),calls=[];let mode='',publicRepo=false;
- const fetcher=async(url,init)=>{
-  calls.push({url,init});const u=new URL(url);const path=u.pathname.split('/contents/')[1];
-  assert.equal(u.origin,'https://api.github.com');assert.equal(init.redirect,'error');
-  if(!path)return Response.json({private:!publicRepo,full_name:'owner/data'});
-  if(init.method==='PUT'){
-   const body=JSON.parse(init.body),b=Buffer.from(body.content,'base64'),old=files.get(path);
-   assert.ok(Buffer.byteLength(init.body)<800000);assert.ok(b.length<=CHUNK_BYTES);
-   if(mode==='deny')return new Response('',{status:403});
-   if(mode==='conflict'&&path.includes('/heads/'))return new Response('',{status:409});
-   if(body.sha!==(old?sha(old):undefined))return new Response('',{status:409});
-   if(mode==='lost-unwritten')throw Error('synthetic network issue');
-   files.set(path,b);
-   if(mode==='lost-written')throw Error('synthetic network issue');
-   if(mode==='server-written')return new Response('',{status:502});
-   return Response.json({content:{sha:sha(b)}},{status:201});
-  }
-  if(path==='sync-v1/heads')return Response.json([...files.keys()].filter(p=>p.startsWith('sync-v1/heads/')).map(p=>({name:p.split('/').at(-1),type:'file'})));
-  const b=files.get(path);if(!b)return new Response('',{status:404});
-  return Response.json({type:'file',encoding:'base64',size:b.length,content:b.toString('base64'),sha:sha(b)});
+ const inner=githubFixture();let mode='';
+ const fetcher=async(url,init={})=>{
+  assert.equal(new URL(url).origin,'https://api.github.com');assert.equal(init.redirect,'error');
+  if(init.body)assert.ok(Buffer.byteLength(init.body)<800000);
+  const isBlobPost=init.method==='POST'&&url.includes('/git/blobs');
+  const isRefWrite=(init.method==='PATCH'&&url.includes('/git/refs/'))||(init.method==='POST'&&url.endsWith('/git/refs'));
+  if(mode==='deny'&&isBlobPost){inner.calls.push({url,init});return new Response('',{status:403});}
+  if(mode==='conflict'&&isRefWrite){inner.calls.push({url,init});return new Response('',{status:409});}
+  if(isRefWrite&&mode==='lost-unwritten'){inner.calls.push({url,init});throw Error('synthetic network issue');}
+  if(isRefWrite&&mode==='lost-written'){await inner.fetcher(url,init);throw Error('synthetic network issue');}
+  if(isRefWrite&&mode==='server-written'){await inner.fetcher(url,init);return new Response('',{status:502});}
+  return inner.fetcher(url,init);
  };
- return {files,calls,fetcher,setMode:v=>mode=v,setPublic:()=>publicRepo=true};
+ return {files:inner.files,calls:inner.calls,fetcher,setMode:v=>mode=v,setPublic:()=>inner.makePublic()};
 }
+const commitPosts=f=>f.calls.filter(c=>c.init.method==='POST'&&c.url.includes('/git/commits'));
+const refWrites=f=>f.calls.filter(c=>(c.init.method==='PATCH'&&c.url.includes('/git/refs/'))||(c.init.method==='POST'&&c.url.endsWith('/git/refs')));
 const code=expected=>e=>e instanceof SyncError&&e.code===expected;
 test('unconfigured and wrong owner sessions fail closed before GitHub access',async()=>{
  const f=fixture();for(const v of [undefined,async()=>null,async()=>({subject:'intruder'}),async()=>{throw Error('secret');}])await assert.rejects(createSyncServer(config,v,f.fetcher).readDevice(request,'device'),code('unauthorized'));
@@ -44,22 +39,32 @@ test('same repository case insensitive and invalid configuration rejected',()=>{
 test('public repository rejected without any file access',async()=>{const f=fixture();f.setPublic();await assert.rejects(createSyncServer(config,verify,f.fetcher).publish(request,'phone',archive,null),code('private_repository_required'));assert.equal(f.calls.length,1);});
 test('publish reads chunks before head, then readDevice roundtrips and lists devices',async()=>{
  const f=fixture(),s=createSyncServer(config,verify,f.fetcher);const result=await s.publish(request,'phone',archive,null);assert.match(result.headSha,/^[a-f0-9]{40}$/);assert.deepEqual((await s.readDevice(request,'phone')).archive,archive);assert.deepEqual(await s.listDevices(request),['phone']);
- const mutations=f.calls.filter(c=>c.init.method==='PUT');assert.ok(mutations.at(-1).url.endsWith('/heads/phone.json'));
- const headIndex=f.calls.findIndex(c=>c.init.method==='PUT'&&c.url.includes('/heads/'));assert.ok(f.calls.slice(0,headIndex).some(c=>!c.init.method&&c.url.includes('/manifests/')));
- const before=mutations.length;assert.deepEqual(await s.publish(request,'phone',archive,null),result);assert.equal(f.calls.filter(c=>c.init.method==='PUT').length,before);
+ // One save is exactly one commit: a single commit object and a single ref
+ // update, the ref update is the last mutation, and the head was read before
+ // the commit was created.
+ assert.equal(commitPosts(f).length,1);assert.equal(refWrites(f).length,1);
+ const refIndex=f.calls.findIndex(c=>(c.init.method==='PATCH'&&c.url.includes('/git/refs/'))||(c.init.method==='POST'&&c.url.endsWith('/git/refs')));
+ const lastMutation=[...f.calls].map((c,i)=>[c,i]).filter(([c])=>c.init.method==='POST'||c.init.method==='PATCH'||c.init.method==='PUT').at(-1)[1];
+ assert.equal(lastMutation,refIndex);
+ const commitIndex=f.calls.findIndex(c=>c.init.method==='POST'&&c.url.includes('/git/commits'));
+ assert.ok(f.calls.slice(0,commitIndex).some(c=>!c.init.method&&c.url.includes('/heads/phone.json')));
+ assert.ok(f.calls.slice(0,commitIndex).some(c=>c.init.method==='POST'&&c.url.includes('/git/blobs')));
+ const beforeCommits=commitPosts(f).length,beforeRefWrites=refWrites(f).length;
+ assert.deepEqual(await s.publish(request,'phone',archive,null),result);
+ assert.equal(commitPosts(f).length,beforeCommits);assert.equal(refWrites(f).length,beforeRefWrites);
 });
 test('different devices keep independent snapshots; same device stale CAS rejects',async()=>{
  const f=fixture(),s=createSyncServer(config,verify,f.fetcher);await s.publish(request,'phone',archive,null);await s.publish(request,'laptop',{...archive,tags:['other']},null);
  await assert.rejects(s.publish(request,'phone',{...archive,tags:['changed']},null),code('conflict'));assert.deepEqual((await s.readDevice(request,'phone')).archive,archive);
 });
 test('CAS conflict at commit preserves old head and never retries head',async()=>{
- const f=fixture(),s=createSyncServer(config,verify,f.fetcher),a=await s.publish(request,'phone',archive,null);const old=Buffer.from(f.files.get('sync-v1/heads/phone.json'));f.setMode('conflict');await assert.rejects(s.publish(request,'phone',{...archive,tags:['changed']},a.headSha),code('conflict'));assert.deepEqual(f.files.get('sync-v1/heads/phone.json'),old);
+ const f=fixture(),s=createSyncServer(config,verify,f.fetcher),a=await s.publish(request,'phone',archive,null);const old=Buffer.from(f.files.get('sync-v1/heads/phone.json'));const beforeWrites=refWrites(f).length;f.setMode('conflict');await assert.rejects(s.publish(request,'phone',{...archive,tags:['changed']},a.headSha),code('conflict'));assert.deepEqual(f.files.get('sync-v1/heads/phone.json'),old);assert.equal(refWrites(f).length,beforeWrites+1);
 });
 test('unknown successful write reconciles, unknown absent write stays unknown',async()=>{
- for(const mode of ['lost-written','server-written']){const f=fixture();f.setMode(mode);const s=createSyncServer(config,verify,f.fetcher);await s.publish(request,'phone',archive,null);assert.deepEqual((await s.readDevice(request,'phone')).archive,archive);assert.equal(f.calls.filter(c=>c.init.method==='PUT').length,3);}
- const f=fixture();f.setMode('lost-unwritten');await assert.rejects(createSyncServer(config,verify,f.fetcher).publish(request,'phone',archive,null),code('result_unknown'));assert.equal(f.calls.filter(c=>c.init.method==='PUT').length,1);assert.equal(f.files.size,0);
+ for(const mode of ['lost-written','server-written']){const f=fixture();f.setMode(mode);const s=createSyncServer(config,verify,f.fetcher);await s.publish(request,'phone',archive,null);assert.deepEqual((await s.readDevice(request,'phone')).archive,archive);assert.equal(commitPosts(f).length,1);assert.equal(refWrites(f).length,1);}
+ const f=fixture();f.setMode('lost-unwritten');await assert.rejects(createSyncServer(config,verify,f.fetcher).publish(request,'phone',archive,null),code('result_unknown'));assert.equal(refWrites(f).length,1);assert.equal(f.files.size,0);
 });
-test('access denial not retried and does not publish head',async()=>{const f=fixture();f.setMode('deny');await assert.rejects(createSyncServer(config,verify,f.fetcher).publish(request,'phone',archive,null),code('access_denied'));assert.equal(f.calls.filter(c=>c.init.method==='PUT').length,1);assert.equal(f.files.size,0);});
+test('access denial not retried and does not publish head',async()=>{const f=fixture();f.setMode('deny');await assert.rejects(createSyncServer(config,verify,f.fetcher).publish(request,'phone',archive,null),code('access_denied'));assert.equal(f.calls.filter(c=>c.init.method==='POST'||c.init.method==='PATCH').length,1);assert.equal(f.files.size,0);});
 test('multi-chunk Unicode snapshot fits per-request cap and reconstructs exact content',async()=>{
  const a={...archive,records:Array.from({length:200},(_,i)=>({id:`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`,at:'2026-10-18T09:00:00+09:00',rating:3,ratingExplicit:true,note:'日'.repeat(3000),tags:[]}))};const f=fixture(),s=createSyncServer(config,verify,f.fetcher);await s.publish(request,'phone',a,null);assert.deepEqual((await s.readDevice(request,'phone')).archive,a);assert.ok([...f.files.keys()].filter(k=>k.includes('/chunks/')).length>=3);
 });
