@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {seedDemoData} from './demo-seed';
 test('picker keeps its accessible name and its footer closes without clearing',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
@@ -83,8 +84,7 @@ test('editor adds a brand-new tag without closing or reloading the edit session'
 });
 for(const width of [320,360])test(`narrow picker keeps list, add and rating on one aligned row (${width}px)`,async({page})=>{
  await page.setViewportSize({width,height:844});
- await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
- await expect(page.locator('.demo-banner')).toContainText('デモ');
+ await page.goto('/');await seedDemoData(page);
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
  await expect(dialog).toBeVisible();
@@ -117,9 +117,8 @@ for(const width of [320,360])test(`narrow picker keeps list, add and rating on o
  const menuBox=(await menu.boundingBox())!;
  expect(menuBox.y+menuBox.height).toBeLessThanOrEqual(dialBox.y+1);
 });
-test('demo picker offers tag creation and keeps the created tag inside the demo session',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
- await expect(page.locator('.demo-banner')).toContainText('デモ');
+test('picker offers tag creation and the created tag persists in the catalog',async({page})=>{
+ await page.goto('/');await seedDemoData(page);
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
  const addButton=dialog.getByRole('button',{name:'タグ追加',exact:true});
@@ -127,23 +126,21 @@ test('demo picker offers tag creation and keeps the created tag inside the demo 
  await addButton.click();
  const form=dialog.getByRole('form',{name:'タグ追加',exact:true});
  await expect(form).toBeVisible();
- await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('デモ内タグ');
+ await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('新規タグ');
  await form.getByRole('button',{name:'タグを保存'}).click();
  await expect(form).toHaveCount(0);
  await expect(dialog).toBeVisible();
- await expect(dialog.locator('.quantity-cart')).toContainText('デモ内タグ');
+ await expect(dialog.locator('.quantity-cart')).toContainText('新規タグ');
  await dialog.locator('summary').filter({hasText:'タグ一覧'}).click();
- await expect(dialog.getByRole('button',{name:'デモ内タグ',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(dialog.getByRole('button',{name:'新規タグ',exact:true})).toHaveAttribute('aria-pressed','true');
  await dialog.getByRole('button',{name:'閉じる',exact:true}).click();
- await page.locator('.demo-banner').getByRole('button',{name:'自分の記録へ',exact:true}).click();
- await expect(page.locator('.demo-banner')).toHaveCount(0);
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
- await expect(dialog.getByRole('button',{name:'デモ内タグ',exact:true})).toHaveCount(0);
+ await dialog.locator('summary').filter({hasText:'タグ一覧'}).click();
+ await expect(dialog.getByRole('button',{name:'新規タグ',exact:true})).toBeVisible();
 });
 test('open tag list spans the sheet width and its chips flow in rows',async({page})=>{
  await page.setViewportSize({width:320,height:844});
- await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
- await expect(page.locator('.demo-banner')).toContainText('デモ');
+ await page.goto('/');await seedDemoData(page);
  await page.getByRole('button',{name:'タグを選択',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
  await expect(dialog).toBeVisible();

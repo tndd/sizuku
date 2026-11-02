@@ -1,10 +1,11 @@
 import {test,expect} from '@playwright/test';
+import {seedDemoData} from './demo-seed';
 
 for (const viewport of [{width:390,height:500},{width:320,height:480}]) {
  test('設定ボタンは常に表示され、記録一覧だけがスクロールする '+viewport.width+'px',async({page})=>{
   await page.setViewportSize(viewport);
   await page.goto('/');
-  await page.getByRole('button',{name:'デモを見てみる',exact:true}).click();
+  await seedDemoData(page);
   await page.getByRole('button',{name:'メニューを開く'}).click();
   const sidebar=page.locator('.sidebar');
   await sidebar.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
