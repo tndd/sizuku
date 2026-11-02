@@ -38,14 +38,3 @@ test('panel shares the composer draft, keeps state on close and sends in place',
  await expect(page.locator('.chosen-tags')).toHaveCount(0);
  await page.screenshot({path:'test-results/tag-panel-sent.png',fullPage:true});
 });
-
-test('panel send is unavailable in demo, like the composer send button',async({page})=>{
- await page.goto('/');await page.getByRole('button',{name:'デモを見てみる'}).click();
- await expect(page.locator('.demo-banner')).toContainText('デモ');
- await page.getByRole('button',{name:'タグを選択',exact:true}).click();
- const dialog=page.getByRole('dialog',{name:'タグを選択',exact:true});
- await expect(dialog.getByRole('button',{name:'送信',exact:true})).toBeDisabled();
- await expect(dialog.getByRole('button',{name:'閉じる',exact:true})).toBeEnabled();
- await dialog.getByRole('button',{name:'閉じる',exact:true}).click();
- await expect(dialog).toHaveCount(0);
-});

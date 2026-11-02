@@ -30,5 +30,5 @@ test('記録のない新規環境では読み込み後にウェルカム画面�
  await page.goto('/');
  await expect(page.getByRole('button',{name:'記録を送信',exact:true})).toBeEnabled();
  await expect(page.locator('.welcome')).toBeVisible();
- await expect(page.getByRole('button',{name:'デモを見てみる',exact:true})).toBeEnabled();
+ await expect(page.getByRole('button',{name:'デモを見てみる',exact:true})).toHaveCount(0);
 });

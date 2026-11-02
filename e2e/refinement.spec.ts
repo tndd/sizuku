@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {seedDemoData} from './demo-seed';
 test.use({hasTouch:true});
 test('compact input uses centered SVG controls, rounded selected tags and no green text outline',async({page})=>{
  await page.goto('/');const input=page.getByRole('textbox',{name:'記録するひとこと'});await expect(page.locator('.composer')).toHaveCSS('height','44px');
@@ -7,7 +8,7 @@ test('compact input uses centered SVG controls, rounded selected tags and no gre
  await page.getByRole('button',{name:'タグを選択',exact:true}).tap();await page.getByRole('dialog').getByRole('button',{name:'散歩',exact:true}).tap();await page.getByRole('button',{name:'閉じる',exact:true}).tap();await expect(page.locator('.chosen-tags button')).not.toContainText('×');await expect(page.locator('.chosen-tags .tag-mark')).toHaveCSS('border-radius','999px');await page.screenshot({path:'test-results/refined-composer.png'});await page.locator('.chosen-tags button').tap();await expect(page.locator('.chosen-tags')).toHaveCount(0);await expect(input).toHaveValue('入力欄の見た目を確認');
 });
 test('narrow month sidebar scrolls all content including its settings gear, and search uses dot and plain text rows',async({page})=>{
- await page.clock.setFixedTime(new Date('2026-10-20T12:00:00+09:00'));await page.goto('/');await page.getByRole('button',{name:'デモを見てみる',exact:true}).tap();await page.getByRole('button',{name:'メニューを開く'}).tap();
+ await page.clock.setFixedTime(new Date('2026-10-20T12:00:00+09:00'));await page.goto('/');await seedDemoData(page);await page.getByRole('button',{name:'メニューを開く'}).tap();
  const sidebar=page.locator('.sidebar');await sidebar.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));expect((await sidebar.boundingBox())!.width).toBe(280);await expect(sidebar.locator('.brand-mark')).toHaveAttribute('src',/^data:image\/svg\+xml,/);await expect(sidebar.locator('.brand-mark')).toHaveCSS('width','32px');await expect(sidebar.getByText('日々の記録',{exact:true})).toHaveCount(0);await expect(sidebar.getByText('2026年',{exact:true})).toHaveCount(0);await expect(sidebar.locator('h4')).toHaveText('2026年10月');
  expect(await sidebar.locator('.sidebar-nav-links button,.sidebar-settings').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')||e.textContent))).toEqual(['記録','検索','カレンダー','統計','タグ','設定']);await expect(sidebar.locator('.sidebar-nav-links')).toHaveCSS('border-bottom-width','1px');await expect(sidebar.locator('.sidebar-settings')).toHaveText('');await expect(sidebar.locator('.sidebar-day i')).toHaveCount(0);
  expect(await sidebar.locator('.sidebar-date').evaluateAll(es=>es.every(e=>/^\d+日$/.test(e.textContent??'')))).toBe(true);await expect(sidebar.locator('.sidebar-settings')).toBeInViewport();await expect(sidebar.locator('.sidebar-records')).toHaveCSS('overflow-y','auto');await page.screenshot({path:'test-results/refined-sidebar.png'});
