@@ -12,6 +12,8 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('');
   const [lastSynced, setLastSynced] = useState(''), [conflict, setConflict] = useState(false), [authRequired, setAuthRequired] = useState(false);
+  const [restore, setRestore] = useState<{ name: string; archive: Archive } | null>(null), [restoring, setRestoring] = useState(false);
+  const restoreInput = useRef<HTMLInputElement>(null);
   const active = useRef(false), attemptedRevision = useRef(-1), latestRevision = useRef(revision);
   latestRevision.current = revision;
   const callbacks = useRef({ onArchive, onStatus });
@@ -43,6 +45,39 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
       active.current = false; attemptedRevision.current = startedRevision; setBusy(false);
     }
   }, [demo, ready, status?.configured, authRequired]);
+  const chooseRestoreFile = async (file: File | undefined) => {
+    if (restoreInput.current) restoreInput.current.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 16 * 1024 * 1024) throw Error('16MB以下のファイルを選んでください。');
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as Archive).records)) throw Error('sizukuの書き出しファイルではないようです。');
+      setError(''); setRestore({ name: file.name, archive: parsed as Archive });
+    } catch (e) { setRestore(null); setError(e instanceof SyntaxError ? 'ファイルを読み込めませんでした。JSONファイルを選んでください。' : (e as Error).message); }
+  };
+  const runRestore = async () => {
+    if (!restore || restoring || demo || !ready) return;
+    const post = async (action: Record<string, unknown>): Promise<{ headSha?: string } | null> => {
+      let response: Response;
+      try {
+        response = await fetch('/api/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action), credentials: 'same-origin', redirect: 'manual', signal: AbortSignal.timeout(120000) });
+      } catch { throw new SyncClientError('transport_unknown', '通信できません。端末内の記録は保持しています。'); }
+      if (response.type === 'opaqueredirect' || response.redirected || response.status === 401) throw new SyncClientError('platform_auth', 'Vercelの認証を更新してください。端末内の記録は保持しています。');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncClientError(data.status ?? 'sync_failed', data.status === 'conflict' ? '保存先が更新されていたため、作り直しを中止しました。もう一度ファイルを選んでください。' : '作り直しに失敗しました。端末内の記録は保持しています。');
+      return data;
+    };
+    setRestoring(true); setError(''); setMessage('');
+    try {
+      const info = await post({ action: 'snapshot' });
+      await post({ action: 'publish', archive: restore.archive, expectedHeadSha: info?.headSha ?? null });
+      setRestore(null); setMessage('保存先を書き出しファイルの内容で作り直しました。');
+    } catch (e) {
+      setError((e as Error).message);
+      if (e instanceof SyncClientError && e.code === 'platform_auth') setAuthRequired(true);
+      if (e instanceof SyncClientError && e.code === 'conflict') setRestore(null);
+    } finally { setRestoring(false); }
+  };
   // -1 makes every fresh mount check pending/local changes, even after reload.
   // Failed unchanged revisions wait for an explicit retry or a reconnect event.
   useEffect(() => {
@@ -67,6 +102,10 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
       : <><p className="sync-destination">保存先：{status.repository} <span>非公開</span></p>
         <button className="pill" disabled={busy || demo || !ready} onClick={() => void sync()}>{busy ? '同期中…' : '今すぐ同期'}</button>
         {lastSynced && <p className="footnote">最終同期：{new Intl.DateTimeFormat('ja-JP', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Tokyo' }).format(new Date(lastSynced))}</p>}
+        <p><button className="quiet" disabled={busy || restoring || demo || !ready} onClick={() => restoreInput.current?.click()}>書き出しファイルから保存先を作り直す</button></p>
+        <input ref={restoreInput} type="file" accept="application/json,.json" hidden onChange={e => void chooseRestoreFile(e.target.files?.[0])} />
+        {restore && <div><p>保存先の内容がこのファイル（{restore.name}）の内容で作り直されます。いま保存先にある内容は、このファイルの内容に置き換わります。</p>
+          <div className="sync-actions"><button className="pill" disabled={restoring || demo || !ready} onClick={() => void runRestore()}>{restoring ? '作り直しています…' : 'この内容で作り直す'}</button><button className="quiet" disabled={restoring} onClick={() => setRestore(null)}>やめる</button></div></div>}
       </>}
     {demo && <p className="footnote">デモの架空データは同期しません。</p>}
     {message && <p role="status">{message}</p>}

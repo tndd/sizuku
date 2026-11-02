@@ -14,8 +14,13 @@ import { chunkArchiveBytes, CHUNK_BYTES } from './sync-chunks.ts';
 
 export { CHUNK_BYTES };
 export const SNAPSHOT_BYTES = 16 * 1024 * 1024;
-/** Stored form of an encrypted chunk: 12-byte IV + ciphertext + 16-byte GCM tag. */
-export const ENCRYPTION_OVERHEAD = 28;
+/** Stored form of an encrypted chunk written before key versioning:
+ * 12-byte IV + ciphertext + 16-byte GCM tag. */
+export const LEGACY_ENCRYPTION_OVERHEAD = 28;
+/** Stored form of a versioned encrypted chunk: a 1-byte key version, then
+ * the legacy body (12-byte IV + ciphertext + 16-byte GCM tag). The version
+ * byte is what lets a later key replacement keep older chunks readable. */
+export const ENCRYPTION_OVERHEAD = LEGACY_ENCRYPTION_OVERHEAD + 1;
 export const STORED_CHUNK_BYTES = CHUNK_BYTES + ENCRYPTION_OVERHEAD;
 /** Snapshot generations whose chunks/manifests survive the garbage sweep.
  * Every generation is a complete snapshot, so ten generations is days of
@@ -47,7 +52,13 @@ export class SyncError extends Error {
   code:string;
   constructor(code:string) { super(code); this.name='SyncError'; this.code=code; }
 }
-export type SyncConfig = {owner:string; repo:string; appOwner:string; appRepo:string; branch:string; token:string; ownerSubject:string; key?:Buffer|null};
+/** Encryption keys the server holds: the current key — whose version byte
+ * every newly written chunk envelope carries — plus the previous keys kept
+ * only for reading older chunks. A bare `key` in SyncConfig is the
+ * pre-versioning form and means "current key at version 1, no previous
+ * keys", so existing configurations keep working unchanged. */
+export type SyncKeys = {currentVersion:number; current:Buffer; previous?:ReadonlyArray<{version:number; key:Buffer}>};
+export type SyncConfig = {owner:string; repo:string; appOwner:string; appRepo:string; branch:string; token:string; ownerSubject:string; key?:Buffer|null; keys?:SyncKeys|null};
 /** Server-owned access boundary only. Never return request headers as a subject. */
 export type SessionVerifier = (request:Request)=>Promise<{subject:string}|null>;
 export const unconfiguredSessionVerifier:SessionVerifier = async()=>null;
@@ -64,8 +75,18 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
   for(const s of [config.owner,config.repo,config.appOwner,config.appRepo]) if(!/^[a-zA-Z0-9_.-]{1,100}$/.test(s)||s==='.'||s==='..') fail('invalid_config');
   if(`${config.owner}/${config.repo}`.toLowerCase()===`${config.appOwner}/${config.appRepo}`.toLowerCase()) fail('separate_repository_required');
   if(!/^[a-zA-Z0-9_-]{1,100}$/.test(config.branch)||!config.token||!config.ownerSubject) fail('invalid_config');
-  const encryptionKey=config.key??null;
-  if(encryptionKey!==null&&(!Buffer.isBuffer(encryptionKey)||encryptionKey.length!==32)) fail('invalid_config');
+  type KeySet={currentVersion:number;current:Buffer;byVersion:Map<number,Buffer>};
+  const keySet:KeySet|null=(()=>{
+    let currentVersion=1,current:Buffer|null=null;const previous=new Map<number,Buffer>();
+    if(config.keys){currentVersion=config.keys.currentVersion;current=config.keys.current;for(const p of config.keys.previous??[])previous.set(p.version,p.key);}
+    else if(config.key)current=config.key;
+    if(current===null)return null;
+    const validKey=(k:unknown):k is Buffer=>Buffer.isBuffer(k)&&k.length===32;
+    const validVersion=(v:unknown):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=255;
+    if(!validVersion(currentVersion)||!validKey(current))fail('invalid_config');
+    for(const [v,k] of previous)if(v===currentVersion||!validVersion(v)||!validKey(k))fail('invalid_config');
+    return {currentVersion,current,byVersion:new Map<number,Buffer>([[currentVersion,current],...previous])};
+  })();
   const base=`https://api.github.com/repos/${config.owner}/${config.repo}`;
   async function api(path:string,init:RequestInit={}) {
     try {return await fetcher(base+path,{...init,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',Authorization:`Bearer ${config.token}`,'Content-Type':'application/json'}});}
@@ -175,22 +196,50 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
 
   /** At-rest chunk store. Without a key a chunk is stored verbatim under its
    * plaintext digest (version 1). With a key the stored bytes are
-   * IV || AES-256-GCM ciphertext || tag under the ciphertext digest, and a
-   * version 2 alias named by the plaintext digest points at them, so every
+   * key version || IV || AES-256-GCM ciphertext || tag under the ciphertext
+   * digest (chunks stored before key versioning lack the version byte), and
+   * a version 2 alias named by the plaintext digest points at them, so every
    * client-visible digest stays the plaintext one. Staging only creates
    * blobs; the files appear when the save's single commit lands. */
   function encryptChunk(plain:Buffer):Buffer {
     const iv=randomBytes(12);
-    const cipher=createCipheriv('aes-256-gcm',encryptionKey!,iv);
-    return Buffer.concat([iv,cipher.update(plain),cipher.final(),cipher.getAuthTag()]);
+    const cipher=createCipheriv('aes-256-gcm',keySet!.current,iv);
+    return Buffer.concat([Buffer.from([keySet!.currentVersion]),iv,cipher.update(plain),cipher.final(),cipher.getAuthTag()]);
   }
-  function decryptChunk(stored:Buffer):Buffer {
-    if(!encryptionKey||stored.length<=ENCRYPTION_OVERHEAD)fail('integrity_error');
-    try {
-      const decipher=createDecipheriv('aes-256-gcm',encryptionKey!,stored.subarray(0,12));
-      decipher.setAuthTag(stored.subarray(stored.length-16));
-      return Buffer.concat([decipher.update(stored.subarray(12,stored.length-16)),decipher.final()]);
-    } catch {return fail('integrity_error');}
+  function gcmDecrypt(key:Buffer,iv:Buffer,body:Buffer,tag:Buffer):Buffer {
+    const decipher=createDecipheriv('aes-256-gcm',key,iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(body),decipher.final()]);
+  }
+  /** Decrypt a stored chunk. The caller knows the plaintext length (from the
+   * chunk's alias), so the envelope form is determined exactly, never by
+   * sniffing bytes: overhead 29 is the versioned form, whose first byte names
+   * the key; overhead 28 is the legacy form with no version byte. Legacy
+   * chunks were written by the pre-versioning key, which operators keep
+   * registered as version 1; they are tried against the registered keys —
+   * version 1 first, then the current key, then the rest — because a legacy
+   * envelope cannot say which key wrote it, and the GCM tag admits exactly
+   * one. Anything else is an integrity error, as is a versioned envelope
+   * naming a key the server no longer holds. */
+  function decryptChunk(stored:Buffer,plainBytes:number):Buffer {
+    if(!keySet)fail('integrity_error');
+    const overhead=stored.length-plainBytes;
+    if(overhead===ENCRYPTION_OVERHEAD){
+      const key=keySet!.byVersion.get(stored[0]);
+      if(!key)return fail('integrity_error');
+      try {return gcmDecrypt(key,stored.subarray(1,13),stored.subarray(13,stored.length-16),stored.subarray(stored.length-16));}
+      catch {return fail('integrity_error');}
+    }
+    if(overhead===LEGACY_ENCRYPTION_OVERHEAD){
+      const candidates:Buffer[]=[],seen=new Set<Buffer>();
+      for(const k of [keySet!.byVersion.get(1),keySet!.current,...keySet!.byVersion.values()])if(k&&!seen.has(k)){seen.add(k);candidates.push(k);}
+      for(const key of candidates){
+        try {return gcmDecrypt(key,stored.subarray(0,12),stored.subarray(12,stored.length-16),stored.subarray(stored.length-16));}
+        catch {/* not the key that wrote this chunk */}
+      }
+      return fail('integrity_error');
+    }
+    return fail('integrity_error');
   }
   const stagedLocal=new Map<string,StagedChunk>();
   /** Stage one chunk's blobs. Returns null when the chunk is already stored
@@ -198,7 +247,7 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
   async function stageInto(plain:Buffer):Promise<StagedChunk|null> {
     const tree=await loadTree();
     const plainDigest=digest(plain);
-    if(!encryptionKey){
+    if(!keySet){
       const path=`sync-v1/chunks/${plainDigest}.bin`;
       if(tree.entries.has(path)){
         const old=await read(path);if(!old||!old.bytes.equals(plain))fail('integrity_error');return null;
@@ -224,10 +273,10 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
   async function resolveStaged(ref:StagedChunk):Promise<Buffer> {
     const stored=await getBlob(ref.chunkBlob);
     if(ref.aliasPath){
-      if(!encryptionKey)fail('integrity_error');
+      if(!keySet)fail('integrity_error');
       const alias=parse(ChunkAlias,decode(await getBlob(ref.aliasBlob??fail('integrity_error'))));
       if(ref.chunkPath!==`sync-v1/chunks/${alias.digest}.bin`||digest(stored)!==alias.digest||stored.length!==alias.bytes)fail('integrity_error');
-      const plain=decryptChunk(stored);
+      const plain=decryptChunk(stored,alias.plainBytes);
       if(plain.length!==alias.plainBytes||digest(plain)!==ref.plainDigest)fail('integrity_error');
       return plain;
     }
@@ -237,18 +286,18 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
   function validRef(ref:StagedChunk):boolean {
     if(!ref||typeof ref!=='object'||!hash.safeParse(ref.plainDigest).success||!isSha(ref.chunkBlob))return false;
     if(ref.aliasPath||ref.aliasBlob){
-      return encryptionKey!==null&&ref.aliasPath===`sync-v1/aliases/${ref.plainDigest}.json`&&isSha(ref.aliasBlob);
+      return keySet!==null&&ref.aliasPath===`sync-v1/aliases/${ref.plainDigest}.json`&&isSha(ref.aliasBlob);
     }
     return ref.chunkPath===`sync-v1/chunks/${ref.plainDigest}.bin`;
   }
   async function fetchChunk(plainDigest:string):Promise<Buffer> {
     const a=await read(`sync-v1/aliases/${plainDigest}.json`);
     if(a){
-      if(!encryptionKey)fail('integrity_error');
+      if(!keySet)fail('integrity_error');
       const alias=parse(ChunkAlias,decode(a.bytes));
       const stored=await read(`sync-v1/chunks/${alias.digest}.bin`,STORED_CHUNK_BYTES);
       if(!stored||stored.bytes.length!==alias.bytes||digest(stored.bytes)!==alias.digest)fail('integrity_error');
-      const plain=decryptChunk(stored!.bytes);
+      const plain=decryptChunk(stored!.bytes,alias.plainBytes);
       if(plain.length!==alias.plainBytes||digest(plain)!==plainDigest)fail('integrity_error');
       return plain;
     }
@@ -386,6 +435,33 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
       return commitPublish(manifest.device,manifest,expectedHeadSha,staged);
     },
     async readDevice(request:Request,device:string){parse(id,device);await authorize(request);return readSnapshot(device);},
+    /** Read-only self-check for operators: walk the device's current head
+     * and read every chunk back, decrypting the encrypted ones, so a key or
+     * store problem surfaces here instead of inside a client sync. Nothing
+     * is written and no archive content is exposed: the result carries only
+     * the status and chunk counts (plus the error code on failure). An
+     * archive with no encrypted chunks is a normal "nothing to verify"
+     * success, as is a device with no stored snapshot yet. */
+    async checkSync(request:Request,device:string){
+      parse(id,device);await authorize(request);
+      const h=await read(headPath(device));
+      if(!h)return {device,status:'ok' as const,head:false,generation:null as number|null,chunks:0,encryptedChunks:0,plaintextChunks:0};
+      let generation:number|null=null,encryptedChunks=0,plaintextChunks=0;
+      try {
+        const head=parse(Head,decode(h.bytes));if(head.device!==device)fail('integrity_error');generation=head.generation;
+        const m=await read(`sync-v1/manifests/${head.manifest}.json`);if(!m||digest(m.bytes)!==head.manifest)fail('integrity_error');
+        const manifest=parse(Manifest,decode(m!.bytes));if(manifest.device!==device||manifest.chunks.reduce((n,c)=>n+c.bytes,0)!==manifest.bytes)fail('integrity_error');
+        for(const c of manifest.chunks){
+          const alias=await read(`sync-v1/aliases/${c.digest}.json`);
+          const part=await fetchChunk(c.digest);if(part.length!==c.bytes)fail('integrity_error');
+          if(alias)encryptedChunks++;else plaintextChunks++;
+        }
+        return {device,status:'ok' as const,head:true,generation,chunks:manifest.chunks.length,encryptedChunks,plaintextChunks};
+      } catch(e) {
+        if(e instanceof SyncError)return {device,status:'failed' as const,head:true,generation,error:e.code,encryptedChunks,plaintextChunks};
+        throw e;
+      }
+    },
     async listDevices(request:Request){await authorize(request);const r=await api(contentURL('sync-v1/heads'));if(r.status===404)return [];status(r);const rows=await json(r);if(!Array.isArray(rows)||rows.length>64)fail('device_limit');return rows.map((v:unknown)=>{const x=parse(z.object({type:z.literal('file'),name:z.string().regex(/^[a-zA-Z0-9_-]{1,64}\.json$/)}).passthrough(),v);return x.name.slice(0,-5);});},
     async publish(request:Request,device:string,value:unknown,expectedHeadSha:string|null){
       await authenticate(request);
