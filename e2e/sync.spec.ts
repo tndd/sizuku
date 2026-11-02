@@ -1,6 +1,7 @@
 import {chooseRating} from './rating-helpers';
 import {test,expect,type BrowserContext,type Page} from '@playwright/test';
 import {syncHandlers} from '../lib/sync-http';
+import {createSyncServer} from '../lib/sync-server';
 import {githubFixture} from '../tests/helpers/sync-fixture.mjs';
 const env={SIZUKU_LOCAL_ORIGIN:'http://127.0.0.1:3018',SIZUKU_GITHUB_TOKEN:'synthetic-token'};
 type Fixture=ReturnType<typeof githubFixture>;
@@ -10,8 +11,8 @@ function published(f:Fixture){
  return JSON.parse(Buffer.concat(manifest.chunks.map((c:{digest:string})=>f.files.get(`sync-v1/chunks/${c.digest}.bin`)!)).toString());
 }
 const contains=(f:Fixture,text:string)=>published(f)?.records.some((r:{note:string})=>r.note===text)??false;
-async function wire(context:BrowserContext,fixture:Fixture,loseCommit=false){
- const handlers=syncHandlers(env,fixture.fetcher);let lose=loseCommit;
+async function wire(context:BrowserContext,fixture:Fixture,loseCommit=false,handlerEnv:Record<string,string|undefined>=env){
+ const handlers=syncHandlers(handlerEnv,fixture.fetcher);let lose=loseCommit;
  await context.route('**/api/sync',async route=>{
   const r=route.request(),body=r.postData(),req=new Request(r.url(),{method:r.method(),headers:r.headers(),...(body?{body}:{})});
   const response=await(r.method()==='GET'?handlers.status(req):handlers.sync(req));
@@ -83,6 +84,30 @@ test('editing an existing record publishes its changes without duplicating it an
  const f=githubFixture();await wire(context,f);await start(page);await nav(page,'記録');await send(page,'同期する編集前');await expect.poll(()=>contains(f,'同期する編集前'),{timeout:15000}).toBe(true);
  await openEntryEditor(page.locator('.journal-entry'));const dialog=page.getByRole('dialog',{name:'記録を編集'});await dialog.getByRole('textbox',{name:'編集するひとこと'}).fill('同期した編集後');await dialog.getByRole('button',{name:'変更を保存',exact:true}).click();await expect.poll(()=>contains(f,'同期した編集後'),{timeout:15000}).toBe(true);expect(published(f).records).toHaveLength(1);
  const second=await browser.newContext();try{await wire(second,f);const other=await second.newPage();await start(other);await nav(other,'記録');await expect(other.locator('.bubble')).toContainText('同期した編集後');}finally{await second.close();}
+});
+
+test('restore from an export file rebuilds a remote the current key cannot read, then sync converges',async({page,context})=>{
+ const OLD_KEY=Buffer.from('0123456789abcdef0123456789abcdef'),NEW_KEY=Buffer.from('fedcba9876543210fedcba9876543210');
+ const serverConfig={owner:'tndd',repo:'sizuku_storage',appOwner:'tndd',appRepo:'sizuku',branch:'main',token:'synthetic-token',ownerSubject:'owner-subject'};
+ const verify=async()=>({subject:'owner-subject'}),direct=new Request('https://example.test/api/sync');
+ const f=githubFixture();
+ // Seed the broken state directly: an archive at head encrypted under a key
+ // the serving handlers no longer hold, so the app's sync cannot read it.
+ await createSyncServer({...serverConfig,key:OLD_KEY},verify,f.fetcher).publish(direct,'journal',{format:'sizuku-v1',records:[{id:'00000000-0000-4000-8000-000000000001',at:'2026-10-18T09:00:00+09:00',rating:3,ratingExplicit:true,note:'読めない旧記録',tags:[]}],tags:[]},null);
+ await wire(context,f,false,{...env,SIZUKU_SYNC_KEY:NEW_KEY.toString('base64')});
+ await page.goto('/');await nav(page,'設定');
+ await expect(page.getByRole('alert').filter({hasText:'同期できませんでした'})).toBeVisible();
+ const restored={format:'sizuku-v1',records:[{id:'00000000-0000-4000-8000-000000000002',at:'2026-10-19T09:00:00+09:00',rating:4,ratingExplicit:true,note:'書き出しから復元',tags:[]}],tags:[]};
+ await page.locator('.repository-sync input[type="file"]').setInputFiles({name:'sizuku-export.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restored))});
+ await expect(page.getByText('保存先の内容がこのファイル（sizuku-export.json）の内容で作り直されます')).toBeVisible();
+ await page.getByRole('button',{name:'この内容で作り直す',exact:true}).click();
+ await expect(page.getByText('保存先を書き出しファイルの内容で作り直しました。')).toBeVisible();
+ // The remote now holds exactly the export, readable under the current key.
+ const after=await createSyncServer({...serverConfig,key:NEW_KEY},verify,f.fetcher).readDevice(direct,'journal');
+ expect(after?.archive.records.map(r=>r.note)).toEqual(['書き出しから復元']);
+ // And an ordinary sync converges on the rebuilt remote.
+ await page.getByRole('button',{name:'今すぐ同期',exact:true}).click();await settled(page);
+ await nav(page,'記録');await expect(page.locator('.bubble')).toContainText('書き出しから復元');
 });
 
 async function openEntryEditor(entry:import('@playwright/test').Locator){
