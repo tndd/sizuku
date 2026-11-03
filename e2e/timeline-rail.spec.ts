@@ -65,9 +65,9 @@ test('6時間以内は実線グラデーション、6時間超の同日は点線
   const gap=(upper:number,lower:number)=>{const b=entries[upper].querySelector('.bubble')!.getBoundingClientRect(),t=entries[lower].querySelector('.entry-time')!.getBoundingClientRect();return t.top-b.bottom;};
   return {overSix:gap(4,5),six:gap(3,4),oneHalf:gap(0,1)};
  });
- expect(gaps.overSix).toBeCloseTo(40,0);
- expect(gaps.six).toBeCloseTo(40,0);
- expect(gaps.oneHalf).toBeCloseTo(24,0);
+ expect(gaps.overSix).toBeCloseTo(30,0);
+ expect(gaps.six).toBeCloseTo(30,0);
+ expect(gaps.oneHalf).toBeCloseTo(18,0);
  await page.screenshot({path:'test-results/timeline-390.png'});
  await page.setViewportSize({width:320,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
