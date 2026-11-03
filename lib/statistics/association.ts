@@ -18,6 +18,10 @@ export interface AssociationOptions {
   stateResponsiveTags?: string[];
   bootstrapSamples?: number;
   seed?: number;
+  /** Trailing calendar days, ending at the last recorded day, whose daily
+   * outcomes define the reference spread for the standardized estimate.
+   * Undefined keeps every recorded day in the reference. */
+  referenceWindowDays?: number;
 }
 export interface AssociationResult {
   tag: string;
@@ -25,6 +29,11 @@ export interface AssociationResult {
   reasonCodes: string[];
   estimatePp: number | null;
   intervalPp: [number, number] | null;
+  /** estimatePp divided by the reference spread of daily outcomes
+   * (diagnostics.outcomeSdPp), in standard-deviation units. A display
+   * transform of the same estimate, not a separate model or a ranking. */
+  estimateSd: number | null;
+  intervalSd: [number, number] | null;
   rankBand: null;
   diagnostics: {
     tagDays: number; comparisonDays: number; matchedTagDays: number;
@@ -35,6 +44,7 @@ export interface AssociationResult {
     invalidRecords: number; overlapStrata: number; bootstrapSuccessful: number;
     firstHalfEstimatePp: number | null; secondHalfEstimatePp: number | null;
     ordinalCounts: number[]; observedTagPp: number | null; observedComparisonPp: number | null;
+    outcomeSdPp: number | null; referenceWindowDays: number | null; referenceOutcomeDays: number;
   };
   modelVersion: string;
   dataRevision: string;
@@ -77,6 +87,7 @@ function fit(days: Day[], tag: string) {
 export function analyzeTagAssociations(records: readonly AssociationRecord[], tags: readonly string[], options: AssociationOptions): AssociationResult[] {
   if (options.bootstrapSamples !== undefined && (!Number.isFinite(options.bootstrapSamples) || options.bootstrapSamples < 1)) throw Error('bootstrapSamples must be finite and positive');
   if (options.seed !== undefined && !Number.isFinite(options.seed)) throw Error('seed must be finite');
+  if (options.referenceWindowDays !== undefined && (!Number.isInteger(options.referenceWindowDays) || options.referenceWindowDays < 1)) throw Error('referenceWindowDays must be a positive integer');
   // Invalid timezone is an explicit caller error, never silently converted to JST.
   const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:options.timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
   const dateKey=(at:number)=>{const p=formatter.formatToParts(at);const get=(type:string)=>p.find(v=>v.type===type)!.value;return `${get('year')}-${get('month')}-${get('day')}`;};
@@ -106,6 +117,14 @@ export function analyzeTagAssociations(records: readonly AssociationRecord[], ta
     const [year,month]=d.key.split('-');
     d.stratum=`${d.baseline}|${new Date(d.epoch*DAY).getUTCDay()}|${year}Q${Math.floor((Number(month)-1)/3)}`;
   }
+  // Reference spread for the standardized estimate: population SD of the
+  // daily outcomes (share of ratings >= 4, in points) over the trailing
+  // reference window ending at the last recorded day. Needs at least two
+  // outcome days and a non-zero spread, otherwise standardization is null.
+  const windowDays=options.referenceWindowDays??null;
+  const lastEpoch=days.length?days.at(-1)!.epoch:0;
+  const referenceOutcomes=days.filter(d=>d.outcome!==null&&(windowDays===null||d.epoch>lastEpoch-windowDays)).map(d=>100*d.outcome!);
+  const outcomeSdPp=(()=>{if(referenceOutcomes.length<2)return null;const m=referenceOutcomes.reduce((a,b)=>a+b,0)/referenceOutcomes.length;const sd=Math.sqrt(referenceOutcomes.reduce((a,b)=>a+(b-m)**2,0)/referenceOutcomes.length);return sd>1e-12?sd:null;})();
   const revision=options.dataRevision??hash(canonical.sort().join('\n')+'|'+options.timeZone);
   const stateResponsive=new Set(['服薬',...(options.stateResponsiveTags??[])]);
   const allTags=[...new Set(tags)];
@@ -120,13 +139,14 @@ export function analyzeTagAssociations(records: readonly AssociationRecord[], ta
     const matchedEpochs=new Set(point.matched.map(d=>d.epoch));
     const blockId=(d:Day)=>Math.floor(d.epoch/14);
     const blocks=new Set(point.matched.map(blockId)).size;
-    const base:AssociationResult={tag,status:'not_estimable',reasonCodes:[],estimatePp:null,intervalPp:null,rankBand:null,
+    const base:AssociationResult={tag,status:'not_estimable',reasonCodes:[],estimatePp:null,intervalPp:null,estimateSd:null,intervalSd:null,rankBand:null,
       diagnostics:{tagDays:tagged.length,comparisonDays:days.length-tagged.length,matchedTagDays:point.n1,matchedComparisonDays:point.n0,
       effectiveDays:2*point.weight,missingRatingDays:days.filter(d=>d.outcome===null).length,
       missingBaselineDays:days.filter(d=>d.baseline===null).length,coverage:days.length?matchedEpochs.size/days.length:0,blocks,
       recordedDays:days.length,calendarDays,missingCalendarDays:calendarDays-days.length,ratedRecords:rated,invalidRatings,
       duplicateRecords:duplicates,invalidRecords:invalid,overlapStrata:point.keys.length,bootstrapSuccessful:0,
-      firstHalfEstimatePp:null,secondHalfEstimatePp:null,ordinalCounts:[...ordinalCounts],observedTagPp:observed(tagged),observedComparisonPp:observed(days.filter(d=>!d.tags.has(tag)))},
+      firstHalfEstimatePp:null,secondHalfEstimatePp:null,ordinalCounts:[...ordinalCounts],observedTagPp:observed(tagged),observedComparisonPp:observed(days.filter(d=>!d.tags.has(tag))),
+      outcomeSdPp,referenceWindowDays:windowDays,referenceOutcomeDays:referenceOutcomes.length},
       modelVersion:VERSION,dataRevision:revision,targetWindow:'same_calendar_day',comparisonPopulationId:null};
     const stop=(reason:string)=>{base.reasonCodes.push(reason);return base;};
     if(!days.length)return stop('no_records');
@@ -156,6 +176,7 @@ export function analyzeTagAssociations(records: readonly AssociationRecord[], ta
     const quantile=(p:number)=>{const i=(estimates.length-1)*p,l=Math.floor(i);return estimates[l]+(estimates[Math.ceil(i)]-estimates[l])*(i-l);};
     const lo=Math.min(point.estimate,quantile(.025)),hi=Math.max(point.estimate,quantile(.975));
     base.estimatePp=point.estimate;base.intervalPp=[lo,hi];
+    if(outcomeSdPp!==null){base.estimateSd=point.estimate/outcomeSdPp;base.intervalSd=[lo/outcomeSdPp,hi/outcomeSdPp];}
     base.comparisonPopulationId=hash(point.matched.map(d=>d.key).sort().join('|'));
     base.reasonCodes=['recording_association_only','absence_is_not_confirmed_nonexposure','within_day_order_unknown','residual_confounding','pointwise_interval_not_rank_interval','carryover_not_resolved','regression_to_mean_not_resolved'];
     const middle=(days[0].epoch+days.at(-1)!.epoch)/2;
