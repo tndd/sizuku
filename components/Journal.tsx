@@ -93,7 +93,7 @@ const dayHeading=(day:string,count:number)=>{
 };
 // 比例余白（暫定採用、2026-10-28）: 同じ日の中で、上の記録の下端から時刻行までの
 // 余白を2件の時間間隔で変える。近い記録は詰まり、空いた記録の前は広く空く。
-const entryGapPx=(elapsedMs:number):number=>{const minutes=elapsedMs/60000;return minutes<=30?12:minutes<=60?18:minutes<=120?24:minutes<=240?32:minutes<=480?40:46;};
+const entryGapPx=(elapsedMs:number):number=>{const minutes=elapsedMs/60000;return minutes<=30?9:minutes<=60?14:minutes<=120?18:minutes<=240?24:minutes<=480?30:35;};
 export default function Journal(){
  const [screen,setScreen]=useState<Screen>('記録'),[archive,setArchive]=useState<Archive>(emptyArchive),[ready,setReady]=useState(false),[demo,setDemo]=useState(false),[theme,setTheme]=useState<Theme>('system'),[themeReady,setThemeReady]=useState(false),[systemDark,setSystemDark]=useState(false),[sidebar,setSidebar]=useState(false),[picker,setPicker]=useState(false),[rating,setRating]=useState(3),[note,setNote]=useState(''),[chosen,setChosen]=useState<string[]>([]),[newTag,setNewTag]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selectedDay,setSelectedDay]=useState(''),[month,setMonth]=useState(todayKey().slice(0,7)),[filter,setFilter]=useState(''),[details,setDetails]=useState(''),[method,setMethod]=useState('事前の状態を考慮');
  const [editingRecord,setEditingRecord]=useState<RecordItem|null>(null);

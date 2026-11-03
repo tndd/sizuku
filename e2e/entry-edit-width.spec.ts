@@ -39,7 +39,7 @@ for(const width of [320,390,600,1280])test(`one- and two-character bubbles follo
    return {bubbleWidth:b.width,textWidth:r.getBoundingClientRect().width,bubbleLeft:b.left,overflow:document.documentElement.scrollWidth>innerWidth};
   });
   const before=await measure();
-  expect(before.bubbleWidth).toBeCloseTo(before.textWidth+22,0);expect(before.bubbleWidth).toBeLessThan(70);
+  expect(before.bubbleWidth).toBeCloseTo(before.textWidth+15,0);expect(before.bubbleWidth).toBeLessThan(70);
   expect(before.overflow).toBe(false);
   await bubble.click({position:{x:8,y:8}});await expect(edit).toHaveCSS('opacity','1');expect(await measure()).toEqual(before);
   if(width===390&&note==='酒')await page.screenshot({path:'test-results/journal-compact-single-character-390.png'});
