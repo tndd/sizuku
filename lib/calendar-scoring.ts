@@ -20,9 +20,14 @@ export const HALF_LIFE_HOURS = [1, 3, 6, 12, 24];
 export const DEFAULT_HALF_LIFE_HOURS = 6;
 export const BAD_RECORD_WEIGHTS = [1, 1.5, 2, 3, 4];
 export const COLOR_SENSITIVITIES = [0.5, 1, 2];
+export const COMPARISON_PERIODS: { id: 'month' | '30days' | '90days'; label: string; days: number | null }[] = [
+    { id: 'month', label: '当月', days: null },
+    { id: '30days', label: '直近30日', days: 30 },
+    { id: '90days', label: '直近90日', days: 90 },
+];
 export type CalendarPreferences = {
     mode: CalendarMode; halfLifeHours: number; badRecordWeight: number;
-    colorMode: 'absolute' | 'relative'; comparisonPeriod: 'month' | '30days'; colorSensitivity: number;
+    colorMode: 'absolute' | 'relative'; comparisonPeriod: 'month' | '30days' | '90days'; colorSensitivity: number;
 };
 export function calendarPreferences(value: unknown): CalendarPreferences {
     const v = value as Partial<CalendarPreferences> | null;
@@ -30,8 +35,13 @@ export function calendarPreferences(value: unknown): CalendarPreferences {
         mode: CALENDAR_MODES.some(m => m.id === v?.mode) ? v!.mode as CalendarMode : 'automatic',
         halfLifeHours: typeof v?.halfLifeHours === 'number' && HALF_LIFE_HOURS.includes(v.halfLifeHours) ? v.halfLifeHours : DEFAULT_HALF_LIFE_HOURS,
         badRecordWeight: typeof v?.badRecordWeight === 'number' && BAD_RECORD_WEIGHTS.includes(v.badRecordWeight) ? v.badRecordWeight : 1,
-        colorMode: v?.colorMode === 'relative' ? 'relative' : 'absolute',
-        comparisonPeriod: v?.comparisonPeriod === '30days' ? '30days' : 'month',
+        // Decided 2026-11-04 (Issue #155): relative coloring is the default so
+        // the month reads by rank out of the box; absolute stays selectable in
+        // the calendar screen's own settings.
+        colorMode: v?.colorMode === 'absolute' ? 'absolute' : 'relative',
+        // Decided 2026-11-04 (Issue #155): the comparison window defaults to
+        // the trailing 90 days.
+        comparisonPeriod: COMPARISON_PERIODS.some(p => p.id === v?.comparisonPeriod) ? v!.comparisonPeriod as CalendarPreferences['comparisonPeriod'] : '90days',
         colorSensitivity: typeof v?.colorSensitivity === 'number' && COLOR_SENSITIVITIES.includes(v.colorSensitivity) ? v.colorSensitivity : 1,
     };
 }
@@ -108,26 +118,50 @@ export function calendarScores(overview: Overview, dates: string[], mode: Calend
     });
 }
 
-/** Fixed reference window: shown month, or 30 days ending at its last day (today for the current month). */
+/** Fixed reference window: shown month, or N days ending at its last day (today for the current month). */
 export function comparisonDates(month: string, period: CalendarPreferences['comparisonPeriod'], now = new Date()): string[] {
     const days = calendarDates(month).filter(date => date.startsWith(month) && date <= todayKey(now));
     if (period === 'month' || !days.length) return days;
-    return Array.from({ length: 30 }, (_, i) => shiftDay(days[days.length - 1], i - 29));
+    const length = COMPARISON_PERIODS.find(p => p.id === period)?.days ?? 30;
+    return Array.from({ length }, (_, i) => shiftDay(days[days.length - 1], i - (length - 1)));
 }
-export type RelativeScale = { min: number | null; max: number | null; count: number; status: 'ready' | 'insufficient' | 'equal' };
+/**
+ * Percentile scale over the eligible days of the comparison window.
+ * Each day's percentile is its mid-rank: (days below + half the tied days)
+ * / total, in (0, 1). Ranking instead of min-max normalization keeps one
+ * extreme day from compressing every other day into the same color, and
+ * tied scores always share one percentile, hence one color.
+ */
+export type RelativeScale = { percentiles: Record<string, number>; count: number; status: 'ready' | 'insufficient' | 'equal' };
 export function relativeEligible(score: CalendarScore, mode: CalendarMode) {
     return score.score !== null && Number.isFinite(score.score) && !score.baselineOnly && (mode === 'manual' || score.observedCount > 0) && !(mode === 'automatic' && score.elapsedHours === 0);
 }
 export function relativeScale(scores: CalendarScore[], mode: CalendarMode): RelativeScale {
-    const values = scores.filter(s => relativeEligible(s, mode)).map(s => s.score!);
-    if (values.length < 2) return { min: values[0] ?? null, max: values[0] ?? null, count: values.length, status: 'insufficient' };
-    const min = Math.min(...values), max = Math.max(...values);
-    return { min, max, count: values.length, status: max - min <= 1e-10 ? 'equal' : 'ready' };
+    const eligible = scores.filter(s => relativeEligible(s, mode));
+    if (eligible.length < 2) return { percentiles: {}, count: eligible.length, status: 'insufficient' };
+    const values = eligible.map(s => s.score!).sort((a, b) => a - b);
+    if (values[values.length - 1] - values[0] <= 1e-10) return { percentiles: {}, count: values.length, status: 'equal' };
+    const percentiles: Record<string, number> = {};
+    for (const score of eligible) {
+        let below = 0, tied = 0;
+        for (const value of values) {
+            if (value < score.score! - 1e-10) below++;
+            else if (Math.abs(value - score.score!) <= 1e-10) tied++;
+        }
+        percentiles[score.date] = (below + tied / 2) / values.length;
+    }
+    return { percentiles, count: values.length, status: 'ready' };
+}
+/** The day's percentile (0-1) inside the comparison window, or null. */
+export function relativePercentile(score: CalendarScore, mode: CalendarMode, scale: RelativeScale): number | null {
+    if (!relativeEligible(score, mode) || scale.status !== 'ready') return null;
+    return scale.percentiles[score.date] ?? null;
 }
 /** Lower scores are worse. Equal values always share a color, without rank tie-breaking. */
 export function relativeColor(score: CalendarScore, mode: CalendarMode, scale: RelativeScale, sensitivity = 1): string | null {
-    if (!relativeEligible(score, mode) || scale.status !== 'ready' || scale.min === null || scale.max === null) return null;
+    const percentile = relativePercentile(score, mode, scale);
+    if (percentile === null) return null;
     if (!Number.isFinite(sensitivity) || sensitivity <= 0) return null;
-    const t = Math.pow(Math.max(0, Math.min(1, (scale.max - score.score!) / (scale.max - scale.min))), 1 / sensitivity);
+    const t = Math.pow(1 - percentile, 1 / sensitivity);
     return `rgb(255, ${Math.round(255 - 163 * t)}, ${Math.round(255 - 163 * t)})`;
 }
