@@ -1,7 +1,8 @@
 'use client';
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {addRecord,updateRecord,deleteRecord,saveCatalog,readArchive,importArchive} from '../lib/storage';
-import {catalogFor,replaceCatalog,tagValue,dayTitle,dailyRating,dateOf,localDateOf,dayRecords,emptyArchive,demoArchive,ratingLabels,sortedTags,todayKey,shiftDay,type RecordItem,type Archive} from '../lib/model';
+import {catalogFor,replaceCatalog,tagValue,dayTitle,dailyRating,recordRating,dateOf,localDateOf,dayRecords,emptyArchive,demoArchive,ratingLabels,sortedTags,todayKey,shiftDay,type RecordItem,type Archive} from '../lib/model';
+import {automaticDayScore,calendarPreferences,comparisonDates,relativeColor,relativePercentile,relativeScale,COMPARISON_PERIODS,type CalendarPreferences} from '../lib/calendar-scoring';
 import Statistics from './Statistics';
 import {syncBrowserTheme} from '../lib/browser-theme';
 import {useSidebarSwipe} from './useSidebarSwipe';
@@ -187,6 +188,11 @@ export default function Journal(){
  useEffect(()=>{if(!viewMenu)return;function outside(event:PointerEvent){if(!viewMenuRef.current?.contains(event.target as Node))setViewMenu(false);}document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside);},[viewMenu]);
  function chooseTagStyle(next:'pill'|'underline'|'dot'){setTagStyle(next);setViewMenu(false);try{localStorage.setItem('sizuku-tag-style',next);}catch{}viewMenuTrigger.current?.focus();}
  function chooseTagDotFill(next:number){setTagDotFill(next);setViewMenu(false);try{localStorage.setItem(tagDotFillStorageKey,String(next));}catch{}viewMenuTrigger.current?.focus();}
+ // カレンダー画面自身の設定（全体設定へは置かない）。実データとデモで別キー。
+ const [calendarPrefs,setCalendarPrefs]=useState<CalendarPreferences>(()=>calendarPreferences(null));
+ const calendarPrefsKey=demo?'sizuku-demo-calendar-prefs':'sizuku-calendar-prefs';
+ useEffect(()=>{try{const raw=localStorage.getItem(calendarPrefsKey);setCalendarPrefs(calendarPreferences(raw?JSON.parse(raw):null));}catch{setCalendarPrefs(calendarPreferences(null));}},[calendarPrefsKey]);
+ function chooseCalendarPrefs(next:CalendarPreferences){setCalendarPrefs(next);try{localStorage.setItem(calendarPrefsKey,JSON.stringify(next));}catch{}}
  const journalScroll=useJournalScroll(screen==='記録',`${ready}:${demo}:${selectedDay}`,data.records.length);
  const closeDialog=useCallback(()=>{setPicker(false);setDetails('');},[]);
  const pickerModal=useTagPickerModal(picker,closeDialog);
@@ -242,6 +248,17 @@ export default function Journal(){
  const recent=useMemo(()=>Array.from({length:14},(_,i)=>shiftDay(today,i-13)),[today]);
  const changeMonth=(delta:number)=>{const d=new Date(`${month}-15T12:00:00+09:00`);d.setUTCMonth(d.getUTCMonth()+delta);setMonth(d.toISOString().slice(0,7));};
  const first=new Date(`${month}-01T12:00:00+09:00`).getUTCDay(),length=new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
+ // 相対評価の材料: 比較期間と比較対象の当月の日次スコア（丸めなし）を
+ // 数え、パーセンタイルの物差しを作る。絶対評価のタイルは従来どおり
+ // dailyRating の丸め値で引くので、相対は色の上乗せ分だけを担う。
+ const calendarView=useMemo(()=>{
+  const now=new Date();
+  const samples=data.records.map(r=>({id:r.id,date:recordDay(r),recordedAt:r.at,score:recordRating(r)}));
+  const windowDates=[...new Set([...comparisonDates(month,calendarPrefs.comparisonPeriod,now),...Array.from({length},(_,i)=>`${month}-${String(i+1).padStart(2,'0')}`)])];
+  const scores=windowDates.map(date=>automaticDayScore(date,samples,now,calendarPrefs.halfLifeHours,calendarPrefs.badRecordWeight,demo));
+  return {byDate:new Map(scores.map(s=>[s.date,s])),scale:relativeScale(scores,calendarPrefs.mode)};
+ },[data,month,length,calendarPrefs,demo]);
+ const comparisonLabel=COMPARISON_PERIODS.find(p=>p.id===calendarPrefs.comparisonPeriod)?.label??'';
  const allVisible=useMemo(()=>(selectedDay?(byDay.get(selectedDay)??[]):data.records).slice().sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)),[selectedDay,byDay,data]);
  // 表示リストの同一性を安定させる: JournalTimeline の計測（レイアウト効果での
  // 同期計測と ResizeObserver の張り替え）が、無関係な再描画（入力のたび等）で
@@ -293,7 +310,13 @@ export default function Journal(){
  </section>}
  {screen==='カレンダー'&&<section className="calendar-screen"><div className="month-heading"><h2>{month.slice(0,4)}年 {Number(month.slice(5))}月</h2><div><button className="icon" aria-label="前の月" onClick={()=>changeMonth(-1)}>‹</button><button className="icon" aria-label="次の月" onClick={()=>changeMonth(1)}>›</button></div></div>
  <label className="calendar-tag-filter">カレンダーのタグ<select aria-label="カレンダーのタグを選択" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">すべて</option>{tags.map(t=><option key={t}>{t}</option>)}</select></label>
- <div className="weekdays">{'日月火水木金土'.split('').map(d=><span key={d}>{d}</span>)}</div><div className="calendar-grid">{Array.from({length:first},(_,i)=><span key={'blank'+i}/>)}{Array.from({length},(_,i)=>{const day=`${month}-${String(i+1).padStart(2,'0')}`,rows=rowsFor(day),score=dailyRating(rowsFor(day),day,new Date(),demo),count=rows.filter(r=>r.tags.includes(filter)).length,active=filter===''?rows.length>0:count>0;return <button key={day} className={`calendar-day ${day===today?'today':''} ${day>today?'future':''}`} onClick={()=>goDay(day)} aria-label={`${day} ${rows.length}件`}><span className={active&&score?'day-tile':''} style={active&&score?{background:bubbleColors[score-1],color:'#242824'}:{}}>{i+1}{count>0&&filter!==''&&<small className="badge">×{count}</small>}{!active&&score&&<i style={{background:colors[score-1]}}/>}</span></button>;})}</div>
+ <details className="calendar-settings"><summary>カレンダーの設定</summary><div className="calendar-settings-body">
+ <label>色づけ<select aria-label="カレンダーの色づけ" value={calendarPrefs.colorMode} onChange={e=>chooseCalendarPrefs({...calendarPrefs,colorMode:e.target.value as CalendarPreferences['colorMode']})}><option value="relative">相対評価（期間内の順位）</option><option value="absolute">絶対評価（5段階）</option></select></label>
+ <label>比較期間<select aria-label="カレンダーの比較期間" value={calendarPrefs.comparisonPeriod} onChange={e=>chooseCalendarPrefs({...calendarPrefs,comparisonPeriod:e.target.value as CalendarPreferences['comparisonPeriod']})}>{COMPARISON_PERIODS.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+ <label>色の感度<select aria-label="カレンダーの色の感度" value={String(calendarPrefs.colorSensitivity)} onChange={e=>chooseCalendarPrefs({...calendarPrefs,colorSensitivity:Number(e.target.value)})}><option value="0.5">弱い</option><option value="1">ふつう</option><option value="2">強い</option></select></label>
+ <p className="calendar-settings-note">相対評価では、比較期間の中でのその日の順位（パーセンタイル）で色を付けます。同じ評価の日は同じ色になります。感度は相対評価の色の濃さの効き方です。この設定はカレンダー画面だけのものです。</p>
+ </div></details>
+ <div className="weekdays">{'日月火水木金土'.split('').map(d=><span key={d}>{d}</span>)}</div><div className="calendar-grid">{Array.from({length:first},(_,i)=><span key={'blank'+i}/>)}{Array.from({length},(_,i)=>{const day=`${month}-${String(i+1).padStart(2,'0')}`,rows=rowsFor(day),score=dailyRating(rowsFor(day),day,new Date(),demo),count=rows.filter(r=>r.tags.includes(filter)).length,active=filter===''?rows.length>0:count>0,dayScore=calendarView.byDate.get(day),relative=calendarPrefs.colorMode==='relative'&&dayScore?relativeColor(dayScore,calendarPrefs.mode,calendarView.scale,calendarPrefs.colorSensitivity):null,percentile=calendarPrefs.colorMode==='relative'&&dayScore?relativePercentile(dayScore,calendarPrefs.mode,calendarView.scale):null,rankText=percentile===null?'':percentile>=0.5?`・${comparisonLabel}の記録日の中で上位${Math.max(1,Math.round((1-percentile)*100))}%`:`・${comparisonLabel}の記録日の中で下位${Math.max(1,Math.round(percentile*100))}%`;return <button key={day} className={`calendar-day ${day===today?'today':''} ${day>today?'future':''}`} onClick={()=>goDay(day)} aria-label={`${day} ${rows.length}件${rankText}`} title={rankText?`${day}${rankText}`:undefined}><span className={active&&score?'day-tile':''} style={active&&score?{background:relative??bubbleColors[score-1],color:'#242824'}:{}}>{i+1}{count>0&&filter!==''&&<small className="badge">×{count}</small>}{!active&&score&&<i style={{background:colors[score-1]}}/>}</span></button>;})}</div>
  <div className="chart-card"><div className="section-heading"><h3>直近14日</h3><span className="muted">{recent[0].slice(5).replace('-','/')} – {today.slice(5).replace('-','/')}</span></div><div className="section-heading small"><span>その日の評価の範囲</span><span className="legend">{colors.map((c,i)=><span key={c}><i style={{background:c}}/>{i+1}</span>)}</span></div>
  <RatingRangeChart days={recent} rowsFor={rowsFor} colors={colors}/>
  </div>
