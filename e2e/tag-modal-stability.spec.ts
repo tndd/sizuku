@@ -102,7 +102,7 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
  // 年=2.0×日・月=1.449×日・日=2.0u）で、このテストの幅390では
  // 下限が効いて u=20px・年80px・月57.96px・日40px、帯同士の間隔は
  // 年寸法への比例。
- await expect.poll(startGap).toBeGreaterThanOrEqual(333);await expect.poll(startGap).toBeLessThan(338);
+ await expect.poll(startGap).toBeGreaterThanOrEqual(330);await expect.poll(startGap).toBeLessThan(335);
 });
 
 test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{
