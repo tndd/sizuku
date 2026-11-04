@@ -30,14 +30,16 @@ export function parseTagDotFill(raw: string | null | undefined): number {
 // 大きさ設定（Issue #152、設定画面の「大きさ」セクション）。記録リストの
 // 吹き出しとタグの大きさで、フォントと余白は互いに独立に調整できる。
 // 端末ごとの表示の好みであり、記録データには入らない（同期対象外）。
-// 左右の余白は右の値だけを持ち、左は常に右＋3px（CSS 側で calc する）。
+// 左右の余白は左右同値の1つの値で持つ（Issue #161 で右のみ＋左＝右＋3px
+// の形から変更）。#161 以前の保存値は bubblePadRight しか持たないため、
+// 読み込みではその値を左右の値として引き継ぐ（parseSizeSettings 参照）。
 export const sizeSettingsStorageKey = 'sizuku-sizes';
-export type SizeSettings = {bubbleFont: number; bubblePadY: number; bubblePadRight: number; chipPadY: number};
-export const defaultSizeSettings: SizeSettings = {bubbleFont: 15, bubblePadY: 6, bubblePadRight: 6, chipPadY: 3};
+export type SizeSettings = {bubbleFont: number; bubblePadY: number; bubblePadX: number; chipPadY: number};
+export const defaultSizeSettings: SizeSettings = {bubbleFont: 16, bubblePadY: 8, bubblePadX: 8, chipPadY: 3};
 export const sizeRanges: Record<keyof SizeSettings, {min: number; max: number}> = {
- bubbleFont: {min: 14, max: 20},
- bubblePadY: {min: 0, max: 12},
- bubblePadRight: {min: 1, max: 10},
+ bubbleFont: {min: 13, max: 19},
+ bubblePadY: {min: 0, max: 16},
+ bubblePadX: {min: 0, max: 16},
  chipPadY: {min: 1, max: 5},
 };
 function clampSize(key: keyof SizeSettings, value: unknown): number {
@@ -55,7 +57,11 @@ export function parseSizeSettings(raw: string | null | undefined): SizeSettings 
  return {
   bubbleFont: clampSize('bubbleFont', record.bubbleFont),
   bubblePadY: clampSize('bubblePadY', record.bubblePadY),
-  bubblePadRight: clampSize('bubblePadRight', record.bubblePadRight),
+  // Migration (#161): a pre-#161 save has no bubblePadX, only the old
+  // bubblePadRight. Carry that value over as the shared horizontal
+  // padding (clamped to the new range) so the reader's tuning is not
+  // silently reset to the default; other fields are unchanged in shape.
+  bubblePadX: clampSize('bubblePadX', record.bubblePadX ?? record.bubblePadRight),
   chipPadY: clampSize('chipPadY', record.chipPadY),
  };
 }

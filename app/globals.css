@@ -58,7 +58,7 @@
 .entry-main{display:flex;justify-content:flex-end;align-items:center;gap:9px;width:100%}
 .entry-main>time,.entry-time{flex:none;font-size:11px;line-height:18px;color:var(--muted)}
 .journal-entry .bubble{border-radius:22px;max-width:calc(100% - 61px);margin:0;min-width:0}
-.journal-entry .bubble p{margin:0;white-space:pre-wrap;font-size:var(--bubble-font-size,15px);line-height:1.65}
+.journal-entry .bubble p{margin:0;white-space:pre-wrap;font-size:var(--bubble-font-size,16px);line-height:1.65}
 .entry-rating-bar{display:block;flex:none;width:min(33.333333vw,240px);height:12px;border-radius:999px}
 .journal-entry .entry-tags{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px 10px;width:calc(100% - 41px);margin:5px 0 0 auto}
 /* Tags now sit above the entry body (see the entry-layout layer at the end
@@ -1047,10 +1047,11 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
    earlier in this file no longer set padding; do not re-add it there.
    Issue #152: the font size and padding are reader-adjustable in the
    settings screen and come from the --bubble-* variables (defaults:
-   15px font, 6px vertical, 6px right; the left is always right + 3px).
+   16px font, 8px vertical, 8px on both sides — Issue #161 made the
+   horizontal padding one shared value for left and right).
    The variables are set on the root element from the device-local
    sizuku-sizes storage by the bootstrap script and the app. */
-.chat .journal-entry .entry-content>.bubble,.chat .journal-entry .is-editable .entry-content>.bubble{max-width:84%;padding:var(--bubble-pad-y,6px) var(--bubble-pad-x,6px) var(--bubble-pad-y,6px) calc(var(--bubble-pad-x,6px) + 3px);border-radius:16px 16px 5px 16px;font-size:var(--bubble-font-size,15px);letter-spacing:.01em}
+.chat .journal-entry .entry-content>.bubble,.chat .journal-entry .is-editable .entry-content>.bubble{max-width:84%;padding:var(--bubble-pad-y,8px) var(--bubble-pad-x,8px) var(--bubble-pad-y,8px) var(--bubble-pad-x,8px);border-radius:16px 16px 5px 16px;font-size:var(--bubble-font-size,16px);letter-spacing:.01em}
 .chat .journal-entry .entry-rating-bar{width:33%;height:8px}
 /* Proportional entry spacing (provisional, 2026-10-28): within a day, the
    gap above an entry's time row follows the time distance to the entry
