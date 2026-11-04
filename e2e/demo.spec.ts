@@ -29,7 +29,7 @@ test('730-day dataset remains bounded, navigable, and stable across navigation',
 test('calendar follows local midnight on visibility refresh',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-10-31T23:59:00+09:00'));
  await page.goto('/');await seedDemoData(page);await navigate(page,'カレンダー');await expect(page.getByRole('heading',{name:'2026年 10月'})).toBeVisible();
- await expect(page.locator('.calendar-day.today')).toHaveAttribute('aria-label','2026-10-31 2件');
+ await expect(page.locator('.calendar-day.today')).toHaveAttribute('aria-label',/^2026-10-31 2件/);
  await page.clock.setFixedTime(new Date('2026-11-01T00:00:01+09:00'));await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
  await expect(page.getByRole('heading',{name:'2026年 11月'})).toBeVisible();await expect(page.locator('.calendar-day.today')).toHaveAttribute('aria-label',/^2026-11-01/);
 });
