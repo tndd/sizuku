@@ -27,3 +27,35 @@ export function parseTagDotFill(raw: string | null | undefined): number {
  const value = Number(raw);
  return tagDotFillOptions.some(option => option.value === value) ? value : defaultTagDotFill;
 }
+// 大きさ設定（Issue #152、設定画面の「大きさ」セクション）。記録リストの
+// 吹き出しとタグの大きさで、フォントと余白は互いに独立に調整できる。
+// 端末ごとの表示の好みであり、記録データには入らない（同期対象外）。
+// 左右の余白は右の値だけを持ち、左は常に右＋3px（CSS 側で calc する）。
+export const sizeSettingsStorageKey = 'sizuku-sizes';
+export type SizeSettings = {bubbleFont: number; bubblePadY: number; bubblePadRight: number; chipPadY: number};
+export const defaultSizeSettings: SizeSettings = {bubbleFont: 15, bubblePadY: 6, bubblePadRight: 6, chipPadY: 3};
+export const sizeRanges: Record<keyof SizeSettings, {min: number; max: number}> = {
+ bubbleFont: {min: 14, max: 20},
+ bubblePadY: {min: 0, max: 12},
+ bubblePadRight: {min: 1, max: 10},
+ chipPadY: {min: 1, max: 5},
+};
+function clampSize(key: keyof SizeSettings, value: unknown): number {
+ const range = sizeRanges[key];
+ const n = typeof value === 'number' ? value : Number(value);
+ if (!Number.isFinite(n)) return defaultSizeSettings[key];
+ return Math.round(Math.min(range.max, Math.max(range.min, n)) * 100) / 100;
+}
+export function parseSizeSettings(raw: string | null | undefined): SizeSettings {
+ if (!raw) return {...defaultSizeSettings};
+ let parsed: unknown;
+ try { parsed = JSON.parse(raw); } catch { return {...defaultSizeSettings}; }
+ if (!parsed || typeof parsed !== 'object') return {...defaultSizeSettings};
+ const record = parsed as Record<string, unknown>;
+ return {
+  bubbleFont: clampSize('bubbleFont', record.bubbleFont),
+  bubblePadY: clampSize('bubblePadY', record.bubblePadY),
+  bubblePadRight: clampSize('bubblePadRight', record.bubblePadRight),
+  chipPadY: clampSize('chipPadY', record.chipPadY),
+ };
+}
