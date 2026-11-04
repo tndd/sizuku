@@ -1,16 +1,23 @@
-import {automaticDayScore} from '../calendar-scoring.ts';
 import {recordRating,shiftDay} from '../model.ts';
 import type {AssociationRecord} from './association.ts';
 
 /**
  * Future impact: for each tag (and each pair of tags recorded together),
- * compare the day score of the day AFTER the tag was recorded against the
- * mean day score of all recorded days. Day scores use the same mechanism as
- * the calendar (automaticDayScore, 6h half-life, rounded), so the numbers
- * agree with what the calendar shows. Descriptive only: no imputation for
- * unrecorded days, no causal claim.
+ * compare the condition of the day AFTER the tag was recorded against the
+ * mean condition of all recorded days. A day's condition is the mean of
+ * that day's effective record ratings (recordRating), and each day counts
+ * as one unit: the baseline is the mean of the per-day means over all
+ * recorded days, and a tag's next-day mean is the mean of the per-day
+ * means over its counted next days.
  *
- * Sample tiers, counted in days whose next day has a day score:
+ * This deliberately does NOT use the calendar's automatic day score
+ * (Issue #154, plan B): the day score decays back to 3 with a 6h half-life
+ * and is rounded to an integer, which compressed real next-day differences
+ * of ±0.3 into displayed impacts of about ±0.1 (measured transfer ≈0.32),
+ * so the numbers here no longer agree with the calendar's day score.
+ * Descriptive only: no imputation for unrecorded days, no causal claim.
+ *
+ * Sample tiers, counted in days whose next day has records:
  * 10+ days = ranked, 5-9 days = reference (shown dim, not ranked),
  * fewer than 5 days = not computed.
  */
@@ -27,7 +34,9 @@ const tierOf=(days:number):FutureImpactTier=>days>=RANKED_DAYS?'ranked':days>=RE
 const mean=(values:number[])=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
 
 export function analyzeFutureImpact(records:readonly AssociationRecord[],tags:readonly string[],options:{timeZone:string;local?:boolean;now?:Date}):FutureImpactAnalysis{
- const {timeZone,local=false,now=new Date()}=options;
+ // `local` and `now` were only inputs to the calendar day score and are
+ // no longer used; they stay in the signature for caller compatibility.
+ const {timeZone}=options;
  const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'});
  const hourFormat=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',hourCycle:'h23'});
  const dayOf=(at:string)=>{const parts=dayFormat.formatToParts(new Date(at));return ['year','month','day'].map(type=>parts.find(p=>p.type===type)!.value).join('-');};
@@ -48,16 +57,16 @@ export function analyzeFutureImpact(records:readonly AssociationRecord[],tags:re
 
  const byDay=new Map<string,AssociationRecord[]>();
  for(const record of rows){const day=dayOf(record.at);const list=byDay.get(day);if(list)list.push(record);else byDay.set(day,[record]);}
- const dayScores=new Map<string,number>();
+ const dayMeans=new Map<string,number>();
  for(const [day,dayRows] of byDay){
-  const score=automaticDayScore(day,dayRows.map(r=>({id:r.id,date:day,recordedAt:r.at,score:recordRating(r)})),now,6,1,local).rounded;
-  if(score!==null)dayScores.set(day,score);
+  const dayMean=mean(dayRows.map(r=>recordRating(r)));
+  if(dayMean!==null)dayMeans.set(day,dayMean);
  }
- const baseline=mean([...dayScores.values()]);
+ const baseline=mean([...dayMeans.values()]);
 
  const summarize=(days:Set<string>)=>{
-  const counted=[...days].filter(day=>dayScores.has(shiftDay(day,1)));
-  const nextDayMean=mean(counted.map(day=>dayScores.get(shiftDay(day,1))!));
+  const counted=[...days].filter(day=>dayMeans.has(shiftDay(day,1)));
+  const nextDayMean=mean(counted.map(day=>dayMeans.get(shiftDay(day,1))!));
   return {days:counted.length,nextDayMean,impact:nextDayMean!==null&&baseline!==null?nextDayMean-baseline:null,tier:tierOf(counted.length),counted};
  };
  const byTier=(a:{tier:FutureImpactTier;impact:number|null;days:number},b:{tier:FutureImpactTier;impact:number|null;days:number})=>{

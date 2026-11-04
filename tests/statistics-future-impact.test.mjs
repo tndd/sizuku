@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyzeFutureImpact} from '../lib/statistics/future-impact.ts';
-import {dailyRating,shiftDay} from '../lib/model.ts';
+import {shiftDay} from '../lib/model.ts';
 
-// 16 consecutive days, one rating per day. Grid records every two hours keep
-// the automatic day score at that day's rating, so expectations can be stated
-// in day-score terms and cross-checked against dailyRating itself.
+// 16 consecutive days. Every record on a day carries that day's rating, so
+// each day's mean rating is the day rating itself and expectations can be
+// stated in per-day mean terms (Issue #154 plan B: no day score involved).
 const dayRating={1:3,2:5,3:5,4:5,5:5,6:5,7:5,8:5,9:5,10:5,11:5,12:3,13:1,14:1,15:1,16:1};
 let seq=0;
 const rec=(day,hour,tags=[])=>({id:`00000000-0000-4000-8000-${String(++seq).padStart(12,'0')}`,at:`2026-09-${String(day).padStart(2,'0')}T${String(hour).padStart(2,'0')}:00:00+09:00`,rating:dayRating[day],ratingExplicit:true,note:'',tags});
@@ -22,10 +22,31 @@ const now=new Date('2026-10-01T00:00:00+09:00');
 const run=(rows=records,tags=[])=>analyzeFutureImpact(rows,tags,{timeZone:'Asia/Tokyo',now});
 const dayKey=(day)=>`2026-09-${String(day).padStart(2,'0')}`;
 
-test('day scores and baseline agree with the calendar mechanism',()=>{
- const expected=[...Array(16)].map((_,i)=>dailyRating(records,dayKey(i+1),now));
- assert.deepEqual(expected,[3,5,5,5,5,5,5,5,5,5,5,3,1,1,1,1]);
- assert.equal(run().baseline,expected.reduce((a,b)=>a+b,0)/16);
+test('baseline is the mean of the per-day mean ratings',()=>{
+ const perDay=Object.values(dayRating);
+ assert.deepEqual(perDay,[3,5,5,5,5,5,5,5,5,5,5,3,1,1,1,1]);
+ assert.equal(run().baseline,perDay.reduce((a,b)=>a+b,0)/16);
+ assert.equal(run().baseline,3.75);
+});
+
+test('impact is built from per-day mean ratings, not the decayed day score',()=>{
+ // Constructed so every quantity is exact: day means are 2, 4 and 2, so the
+ // baseline is 8/3 and the tag's next-day mean is exactly 4.
+ let n=0;
+ const r=(day,hour,rating,ratingExplicit,tags=[])=>({id:`10000000-0000-4000-8000-${String(++n).padStart(12,'0')}`,at:`2026-09-${String(day).padStart(2,'0')}T${String(hour).padStart(2,'0')}:00:00+09:00`,rating,ratingExplicit,note:'',tags});
+ const rows=[
+  r(1,9,2,true,['対象']),                 // day 1 mean = 2
+  r(2,22,5,true),r(2,23,1,false),          // day 2: effective ratings 5 and 3 (unmarked counts as 3) -> mean = 4
+  r(3,9,1,true),r(3,10,1,true),r(3,11,4,true), // day 3 mean = 2
+ ];
+ // A single late-evening 5 would pull the calendar day score well below 5
+ // (decay to 3, then rounding); the per-day mean keeps it at face value.
+ const result=analyzeFutureImpact(rows,[],{timeZone:'Asia/Tokyo',now});
+ assert.equal(result.baseline,8/3);
+ const target=result.singles.find(s=>s.tag==='対象');
+ assert.equal(target.days,1);
+ assert.equal(target.nextDayMean,4);
+ assert.equal(target.impact,4-8/3);
 });
 
 test('single impact is the next-day mean minus the baseline, tiered by counted days',()=>{
@@ -72,7 +93,7 @@ test('empty input has no baseline and no rows',()=>{
  assert.equal(result.baseline,null);assert.deepEqual(result.singles,[]);assert.deepEqual(result.combos,[]);assert.deepEqual(result.chains,[]);
 });
 
-test('a tag day without a next-day score is not counted',()=>{
+test('a tag day whose next day has no records is not counted',()=>{
  const rows=[rec(1,0,['単独'])];
  const single=run(rows).singles.find(s=>s.tag==='単独');
  assert.equal(single.days,0);assert.equal(single.tier,'insufficient');

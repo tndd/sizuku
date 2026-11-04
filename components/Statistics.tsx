@@ -140,7 +140,7 @@ export default function Statistics({archive,demo,colors=lightRatingColors}:{arch
  {fxSingleShort.length>0&&<div className="fx-short"><h5>まだ計算できないもの</h5>{fxSingleShort.map(row=><div className="fx-short-row" key={row.tag}><TagMark catalog={catalog} name={row.tag}/><span className="rest">{row.days}日 ・ あと{5-row.days}日で参考値</span></div>)}</div>}
  <h3 className="stat-sec-title">タグ別の記録</h3>
  {tagList}
- <p className="stat-note">影響度は、そのタグを記録した日の翌日の体調（日スコア）の平均から、全体の平均（全ての記録日の日スコアの平均）を引いたものです。日スコアはカレンダーと同じ自動計算で、体調を操作しなかった記録は3として数えます。翌日の体調がある日が10日以上で順位に載せ、5〜9日は参考値として薄く表示し、5日未満は計算しません。タグ別の記録は、そのタグが付いた記録の件数の多い順です。</p>
+ <p className="stat-note">影響度は、そのタグを記録した日の翌日の体調の平均から、全体の平均を引いたものです。体調は1日を1単位として、その日の記録の評点の平均で表します（翌日の平均も全体の平均も、1日ごとの平均をさらに平均したものです）。体調を操作しなかった記録は3として数えます。カレンダーの日スコアとは別の計算です。翌日の体調がある日が10日以上で順位に載せ、5〜9日は参考値として薄く表示し、5日未満は計算しません。タグ別の記録は、そのタグが付いた記録の件数の多い順です。</p>
  </>}
  {tab==='combo'&&<>
  <h3 className="stat-sec-title stat-first">未来への影響 ─ 複合 <span className="stat-sec-sub">組み合わせのあとの体調</span></h3>
