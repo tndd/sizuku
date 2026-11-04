@@ -28,4 +28,10 @@ export const themeBootstrap = `(function(){
  var tagDotFill='60';
  try { var savedTagDotFill=localStorage.getItem('sizuku-tag-dot-fill'); if(savedTagDotFill==='100'||savedTagDotFill==='80'||savedTagDotFill==='40'||savedTagDotFill==='25') tagDotFill=savedTagDotFill; } catch(e) {}
  document.documentElement.dataset.tagDotFill=tagDotFill;
+ var sizeDefaults={bubbleFont:15,bubblePadY:6,bubblePadRight:6,chipPadY:3};
+ var sizeRanges={bubbleFont:[14,20],bubblePadY:[0,12],bubblePadRight:[1,10],chipPadY:[1,5]};
+ var savedSizes=null;
+ try { var rawSizes=localStorage.getItem('sizuku-sizes'); if(rawSizes) savedSizes=JSON.parse(rawSizes); } catch(e) {}
+ var pickSize=function(key){ var v=savedSizes?Number(savedSizes[key]):NaN; var r=sizeRanges[key]; return isFinite(v)?Math.min(r[1],Math.max(r[0],v)):sizeDefaults[key]; };
+ try { var rootStyle=document.documentElement.style; if(rootStyle&&rootStyle.setProperty){ rootStyle.setProperty('--bubble-font-size',pickSize('bubbleFont')+'px'); rootStyle.setProperty('--bubble-pad-y',pickSize('bubblePadY')+'px'); rootStyle.setProperty('--bubble-pad-x',pickSize('bubblePadRight')+'px'); rootStyle.setProperty('--chip-pad-y',pickSize('chipPadY')+'px'); } } catch(e) {}
 })();`;
