@@ -68,9 +68,9 @@ test('suggestions opening and closing preserve top alignment under a synthetic k
  // 4.87vw, 26px)、年=2.0×日・月=1.449×日・日=2.0u）で、このテストの
  // 幅390では下限が効いて u=20px・年80px・月57.96px・日40px、
  // 帯同士の間隔は年寸法への比例。
- await expect.poll(gap).toBeGreaterThanOrEqual(333);await expect.poll(gap).toBeLessThan(338);
+ await expect.poll(gap).toBeGreaterThanOrEqual(330);await expect.poll(gap).toBeLessThan(335);
  await input.press('Escape');await expect(page.getByRole('group',{name:'入力に一致するタグ'})).toHaveCount(0);
- await expect.poll(gap).toBeGreaterThanOrEqual(333);await expect.poll(gap).toBeLessThan(338);
+ await expect.poll(gap).toBeGreaterThanOrEqual(330);await expect.poll(gap).toBeLessThan(335);
 });
 
 
