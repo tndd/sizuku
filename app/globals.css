@@ -1081,11 +1081,14 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
      ends 5px right of the section, so a right-aligned bubble's right
      edge is 11.5 + 5 = 16.5px from the card's right edge — the same
      number as the left, as the owner required;
-   - card face to heading block 20px (the wrap's padding-top —
-     one fixed value, the same as the bottom inset; the heading
-     itself carries no top padding), last
-     element to card bottom 20px (the entry's own 8px bottom padding
-     plus the wrap's 12px), card to card 14px (section margin-top).
+   - the vertical insets pair with the horizontal inner clearance
+     (16.5px below 600px, 39.5px above; Issue #161, the owner's PC
+     report that the card's top and bottom read uneven against its
+     sides): card face to heading block = the clearance (the wrap's
+     padding-top; the heading itself carries no top padding), last
+     element to card bottom = the same clearance, reached as the
+     entry's own 8px bottom padding plus the wrap's padding-bottom
+     (clearance − 8px), card to card 14px (section margin-top).
    The wrap re-expands to the section's full width with negative
    margins and carries the content insets as its own padding, so
    the face keeps the geometry above. The year/month bands sit
@@ -1100,7 +1103,7 @@ html:not([data-tag-style=dot]) .chat .journal-entry .entry-tags .tag-mark>b{colo
    from mock sizuku-31 plan 1. */
 .chat{background:radial-gradient(130% 80% at 50% -6%,var(--surface) 0%,var(--bg) 52%,color-mix(in srgb,var(--bg) 93%,#7d8a83) 100%);background-attachment:fixed}
 .chat>.day-section{position:relative;flex:none;margin-top:14px;padding:0 11.5px 0 31px}
-.chat .day-card-wrap{position:relative;margin-right:-11.5px;margin-left:-31px;padding:20px 11.5px 12px 31px}
+.chat .day-card-wrap{position:relative;margin-right:-11.5px;margin-left:-31px;padding:16.5px 11.5px 8.5px 31px}
 .chat .day-section.has-bands .day-card-wrap{margin-top:14px}
 .chat .day-card{position:absolute;top:0;bottom:0;left:-8px;right:-5px;z-index:-1;border-radius:22px;background:var(--surface);border:1px solid color-mix(in srgb,#7d8a83 24%,transparent);box-shadow:0 2px 4px rgba(23,28,25,.05),0 18px 36px rgba(23,28,25,.10)}
 html[data-theme=dark] .chat .day-card{border-color:color-mix(in srgb,#7d8a83 30%,transparent);box-shadow:0 2px 5px rgba(0,0,0,.40),0 18px 38px rgba(0,0,0,.32)}
@@ -1125,8 +1128,12 @@ html[data-theme=dark] .chat .day-card{border-color:color-mix(in srgb,#7d8a83 30%
    time column — keeps its exact position, so the timeline's left
    position is unchanged at every width. Below 600px nothing
    changes: the phone already pairs 14px outside with 16.5px inside
-   on both sides. */
-@media(min-width:600px){.chat .day-card{left:-31px}.chat .day-card-wrap{padding-right:34.5px}}
+   on both sides. Issue #161 extends the pairing to the vertical
+   insets at both widths: above 600px the wrap's padding-top and
+   padding-bottom grow with the same 23px (16.5 -> 39.5px at the
+   heading, 8.5 -> 31.5px below the last entry's own 8px), so the
+   card's inside clearance is the paired value on all four sides. */
+@media(min-width:600px){.chat .day-card{left:-31px}.chat .day-card-wrap{padding-top:39.5px;padding-right:34.5px;padding-bottom:31.5px}}
 .chat .day-section .entry-wrap{align-items:stretch}
 .chat .journal-entry .entry-head>.timeline-dot{box-shadow:0 0 0 2px var(--surface),0 1px 3px rgba(23,28,25,.25)}
 .chat .journal-entry .bubble{box-shadow:0 1px 2px rgba(23,28,25,.07),0 3px 6px rgba(23,28,25,.06),0 12px 26px rgba(23,28,25,.13)}
