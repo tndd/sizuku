@@ -6,9 +6,10 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 import * as chartsApi from '../lib/tag-charts.ts';
+import * as tagsApi from '../lib/tags.ts';
 const require=createRequire(import.meta.url),module={exports:{}};
 const compiled=ts.transpileModule(readFileSync(new URL('../components/TagCharts.tsx',import.meta.url),'utf8'),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-new Function('require','module','exports',compiled)(name=>name==='../lib/tag-charts'?chartsApi:require(name),module,module.exports);
+new Function('require','module','exports',compiled)(name=>name==='../lib/tag-charts'?chartsApi:name==='../lib/tags'?tagsApi:require(name),module,module.exports);
 const render=(charts,ready=true)=>renderToStaticMarkup(React.createElement(module.exports.default,{charts,ready,onChange:()=>{},error:'',tags:['散歩','睡眠','仕事'],catalog:{tags:[]},days:['2026-10-21'],rowsFor:()=>[]}));
 test('actual chart markup keeps add selection but removes each card selector and puts move before remove',()=>{
  const html=render([{tag:'散歩',metric:'entries'},{tag:'睡眠',metric:'quantity'}]);

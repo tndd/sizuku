@@ -1,9 +1,9 @@
 'use client';
 import {useEffect,useState,useRef,useId,type CSSProperties} from 'react';
 import {Plus,X,ArrowUp,ArrowDown,ChevronDown} from 'lucide-react';
-import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,compactTagChartValue,tagColorForTag,type TagChart} from '../lib/tag-charts';
+import {readTagCharts,renameChartTag,moveTagChart,tagChartDays,formatTagChartValue,compactTagChartValue,tagColorForTag,NEUTRALIZED_ACCENT,type TagChart} from '../lib/tag-charts';
 import type {RecordItem} from '../lib/model';
-import type {Catalog} from '../lib/tags';
+import {tagColorless,type Catalog} from '../lib/tags';
 
 export function useTagCharts(demo:boolean){
  const key=demo?'sizuku-demo-tag-charts':'sizuku-tag-charts';
@@ -55,7 +55,7 @@ function TagChartCard({chart,catalog,index,total,ready,days,rowsFor,onMove,onRem
  const hasLongLabels=laneDays.length>0;
  const close=()=>{setEditing(false);editRef.current?.focus();};
  const selected=values.find(value=>value.day===selectedDay);
- return <article ref={cardRef} className="chart-card tag-chart-card compact-tag-chart" aria-label={`${chart.tag}のグラフ`} style={{'--tag-chart-color':tagColorForTag(catalog,chart.tag)} as CSSProperties} onKeyDown={event=>{if(event.key==='Escape'){setSelectedDay(null);if(editing){event.stopPropagation();close();}}}}>
+ return <article ref={cardRef} className="chart-card tag-chart-card compact-tag-chart" aria-label={`${chart.tag}のグラフ`} style={{'--tag-chart-color':tagColorless(catalog,chart.tag)?NEUTRALIZED_ACCENT:tagColorForTag(catalog,chart.tag)} as CSSProperties} onKeyDown={event=>{if(event.key==='Escape'){setSelectedDay(null);if(editing){event.stopPropagation();close();}}}}>
   <div className="tag-chart-heading"><h3><button ref={editRef} type="button" className="tag-chart-name" aria-label={`${chart.tag}のグラフを編集`} aria-expanded={editing} aria-controls={id} disabled={!ready} onClick={()=>setEditing(!editing)}><i className="tag-chart-color-dot" aria-hidden="true"/>{chart.tag}<ChevronDown size={14} className="tag-chart-chevron" aria-hidden="true"/></button></h3></div>
   <div className="tag-chart-scroll"><div className="tag-counts fourteen-columns">{values.map(({day,value,hasRecords},dayIndex)=>{
    const label=hasRecords?compactTagChartValue(value):'—',exact=hasRecords?formatTagChartValue(value):'記録なし';

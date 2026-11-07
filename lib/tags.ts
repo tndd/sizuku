@@ -28,7 +28,7 @@ export const catalogSchema = z.object({
     groupStyles: z.record(name, appearanceSchema).optional(),
     deletedNames: z.array(name).max(5000).optional(),
     groups: z.array(name.refine(n => n !== FREQUENT, 'よく使うタグは自動集計用の名前です')).max(50),
-    tags: z.array(z.object({ name, group: name, quantified: z.boolean(), unit: z.string().trim().max(10), archived: z.boolean(), color: z.enum(['#cc473d', '#dd7f24', '#e0a80c', '#2e9e77', '#3d7bd0', '#8a54c2', '#de5f92', '#7d8a83', '#74b72e', '#63aed6', '#78a99a', '#8da7cb', '#b49ac3', '#d0a174', '#b59c6b', '#bf8f99', '#87908b', '#b5b5b5']).optional() }).strict()).max(1000)
+    tags: z.array(z.object({ name, group: name, quantified: z.boolean(), unit: z.string().trim().max(10), archived: z.boolean(), color: z.enum(['#cc473d', '#dd7f24', '#e0a80c', '#2e9e77', '#3d7bd0', '#8a54c2', '#de5f92', '#7d8a83', '#74b72e', '#63aed6', '#78a99a', '#8da7cb', '#b49ac3', '#d0a174', '#b59c6b', '#bf8f99', '#87908b', '#b5b5b5']).optional(), colorless: z.boolean().optional() }).strict()).max(1000)
 }).strict().refine(c => c.groups.includes(UNGROUPED) && new Set(c.groups).size === c.groups.length, 'グループ名の重複、または未分類の削除はできません').refine(c => new Set(c.tags.map(t => t.name)).size === c.tags.length, '同じ名前のタグは一つまでです').refine(c => c.tags.every(t => c.groups.includes(t.group)), 'タグの所属先を確認してください').transform(c => ({ ...c, groups: orderedGroups(c.groups) }));
 export type Catalog = z.infer<typeof catalogSchema>;
 export type TagDefinition = Catalog['tags'][number];
@@ -68,7 +68,7 @@ export const GROUP_TONE_COLORS: Record<GroupAppearance['color'], TagAccentColor>
     amber: '#e0a80c', rose: '#de5f92', violet: '#8a54c2',
 };
 export function defaultCatalog(): Catalog { return { revision: 0, groups: ['生活', '症状', '薬・運動', UNGROUPED], tags: DEFAULT_TAGS.map((name, i) => ({ name, group: name === '服薬' ? '薬・運動' : '生活', quantified: true, unit: '', archived: false })) }; }
-export function mergeCatalog(c: Catalog, names: string[]): Catalog { const known = new Set([...c.tags.map(t => t.name), ...(c.deletedNames ?? [])]); return { ...c, groups: orderedGroups(c.groups), tags: [...c.tags, ...[...new Set(names)].filter(n => !known.has(n)).map(name => ({ name, group: UNGROUPED, quantified: true, unit: '', archived: false }))] }; }
+export function mergeCatalog(c: Catalog, names: string[]): Catalog { const known = new Set([...c.tags.map(t => t.name), ...(c.deletedNames ?? [])]); return { ...c, groups: orderedGroups(c.groups), tags: [...c.tags, ...[...new Set(names)].filter(n => !known.has(n)).map(name => ({ name, group: UNGROUPED, quantified: true, unit: '', archived: false, colorless: true }))] }; }
 export function frequentTags(c: Catalog, usage: Record<string, number>) { return c.tags.filter(t => !t.archived && (usage[t.name] ?? 0) > 0).sort((a, b) => (usage[b.name] ?? 0) - (usage[a.name] ?? 0) || a.name.localeCompare(b.name, 'ja')).slice(0, 6); }
 
 // Remove the definition, not historical observations. A tombstone prevents history scans from recreating it.
@@ -101,6 +101,20 @@ export function tagAppearance(catalog: Catalog | undefined, tag: string) {
 // source of truth is tagChartColorForTag in lib/tag-charts.ts; the effective
 // color resolves through tagColorForTag there, so record accents and
 // calendar tag charts always carry the same color for a tag.
+// A definition with `colorless: true` is a third state, distinct from both:
+// the reader explicitly chose no accent color (Issue #164). New tags are
+// created colorless in the 未分類 group — every creation path (the tag
+// picker, the tag manager, mergeCatalog's registration of names seen in
+// records or imports) starts there, and the tag editor can move a tag
+// between 自動・無色・a picked color. The flag lives on the definition, so
+// it round-trips through the archive JSON that sync stores verbatim.
+// Display surfaces branch on tagColorless below: marks paint no accent at
+// all, and chart surfaces fall back to a neutral gray. A definition never
+// carries both `color` and `colorless` from the editor; if data ever has
+// both, colorless wins at display time.
+export function tagColorless(catalog: Catalog | undefined, tag: string): boolean {
+    return catalog?.tags.find(t => t.name === tag)?.colorless === true;
+}
 export function saveGroupAppearance(c: Catalog, oldName: string, name: string, appearance: GroupAppearance): Catalog {
     if (oldName === UNGROUPED) return c;
     const groupStyles = Object.fromEntries(Object.entries(c.groupStyles ?? {}).filter(([key]) => key !== oldName));
