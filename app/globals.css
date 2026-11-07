@@ -819,6 +819,7 @@ html[data-theme=dark] .fx-detail{box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .tag-accent-swatch{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);padding:0;cursor:pointer;flex:none}
 .tag-accent-auto{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 12px 5px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:400;cursor:pointer}
 .tag-accent-dot{width:12px;height:12px;border-radius:50%;flex:none}
+.tag-accent-none-dot{width:12px;height:12px;border-radius:50%;flex:none;border:1.5px solid var(--muted);background:linear-gradient(to top right,transparent calc(50% - 1px),var(--muted) calc(50% - 1px),var(--muted) calc(50% + 1px),transparent calc(50% + 1px))}
 .tag-accent-swatches .selected{outline:2px solid var(--ink);outline-offset:2px}
 .tag-edit-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tag-edit-cancel{font-size:13.5px;color:var(--muted);padding:10px 6px}
@@ -857,6 +858,18 @@ html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-
 html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark>b{border:0;padding-left:0;margin-left:0}
 :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark{max-width:100%}
 :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark .tag-label{min-width:0;overflow-wrap:anywhere}
+/* Colorless tags (Issue #164): the definition carries colorless:true and
+   the mark paints no accent of its own — no tail cap in the pill display,
+   no tint fill in the dot display (the plain surface, like the pill
+   frame), and a neutral gray underline in the underline display (the
+   app's neutral gray, #c0c0c0, the same tone chart surfaces use for a
+   colorless tag). The leading dot stays: it is the group's color, not
+   the tag's. */
+.tag-mark[data-colorless]::after{content:none!important}
+html[data-tag-style=dot] .journal-entry .entry-tags .tag-mark[data-colorless]{background:var(--surface)!important;color:var(--ink)}
+html[data-tag-style=dot] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark[data-colorless]{background:var(--surface)!important;color:var(--ink)}
+html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark[data-colorless] .tag-label,html[data-tag-style=underline] .journal-entry .entry-tags .tag-mark[data-colorless]>b,html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark[data-colorless] .tag-label,html[data-tag-style=underline] :is(.tag-picker-sheet,.journal-editor,.statistics,.tag-manager,.search-screen,.composer-wrap) .tag-mark[data-colorless]>b{text-decoration-color:#c0c0c0}
+.tag-manager .tag-options button[data-colorless]{background:var(--surface)}
 /* Hosts stop carrying a competing shape, so the mark itself is the
    chip in every display: the editor's tag browser joins the sheet and
    search forms (plain wrapper buttons), tag management drops its

@@ -8,7 +8,7 @@ import ts from 'typescript';
 import {analyzeTagAssociations} from '../lib/statistics/association.ts';
 import {describeRecords} from '../lib/statistics/descriptive.ts';
 import {analyzeFutureImpact} from '../lib/statistics/future-impact.ts';
-import {formatTagChartValue,tagChartColorForTag,tagColorForTag,tagAccentTone,nearestTagAccentColor} from '../lib/tag-charts.ts';
+import {formatTagChartValue,tagChartColorForTag,tagColorForTag,tagAccentTone,nearestTagAccentColor,NEUTRALIZED_ACCENT} from '../lib/tag-charts.ts';
 
 // Exercise the actual TSX component without a browser or user records.
 const require=createRequire(import.meta.url);
@@ -25,7 +25,7 @@ const compiled=ts.transpileModule(readFileSync(new URL('../components/Statistics
  compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText;
 const module={exports:{}};
-new Function('require','module','exports',compiled)(name=>name==='../lib/statistics/association'?{analyzeTagAssociations}:name==='../lib/statistics/descriptive'?{describeRecords}:name==='../lib/statistics/future-impact'?{analyzeFutureImpact}:name==='../lib/tag-charts'?{formatTagChartValue,tagChartColorForTag,tagColorForTag}:name==='../lib/model'?{catalogFor}:name==='../lib/appearance'?{lightRatingColors}:name==='./TagControls'?{TagMark}:require(name),module,module.exports);
+new Function('require','module','exports',compiled)(name=>name==='../lib/statistics/association'?{analyzeTagAssociations}:name==='../lib/statistics/descriptive'?{describeRecords}:name==='../lib/statistics/future-impact'?{analyzeFutureImpact}:name==='../lib/tag-charts'?{formatTagChartValue,tagChartColorForTag,tagColorForTag,NEUTRALIZED_ACCENT}:name==='../lib/tags'?require('../lib/tags.ts'):name==='../lib/model'?{catalogFor}:name==='../lib/appearance'?{lightRatingColors}:name==='./TagControls'?{TagMark}:require(name),module,module.exports);
 const Statistics=module.exports.default;
 const record={id:'00000000-0000-4000-8000-000000000001',at:'2026-10-21T00:00:00Z',rating:3,ratingExplicit:true,note:'synthetic',tags:[]};
 const render=(records,tags)=>renderToStaticMarkup(React.createElement(Statistics,{archive:{format:'sizuku-v1',records,tags},demo:false}));
