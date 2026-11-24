@@ -12,7 +12,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(manifest.id).toBe('/');
  expect(manifest.start_url).toBe('/');
  expect(manifest.icons.map((i:{src:string})=>i.src)).toEqual([
-  '/icons/icon-192-v13.png','/icons/icon-512-v13.png','/icons/icon-1024-v13.png','/icons/maskable-512-v13.png'
+  '/icons/icon-192-v14.png','/icons/icon-512-v14.png','/icons/icon-1024-v14.png','/icons/maskable-512-v14.png'
  ]);
  for(const icon of manifest.icons){
   const dims=await page.evaluate(async(src)=>{
@@ -40,7 +40,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(pixels.corner).toEqual([255,255,255,255]);
  expect(pixels.maxRadius).toBeLessThan(512*.4);
  await expect(page.locator('link[rel="apple-touch-icon"]'))
-  .toHaveAttribute('href','/icons/apple-touch-icon-v13.png');
+  .toHaveAttribute('href','/icons/apple-touch-icon-v14.png');
 });
 
 test('PWAマニフェストは認証付きで認識される',async({page,context,baseURL})=>{
@@ -65,10 +65,10 @@ test('PWAマニフェストは認証付きで認識される',async({page,contex
 test('採用透過ロゴを54.15%に調整しfaviconとサイドバーを即時表示する',async({page})=>{
  await page.goto('/');
  const srcs=[
-  '/icons/icon-512-v13.png',
-  '/icons/icon-192-v13.png',
-  '/icons/apple-touch-icon-v13.png',
-  '/icons/favicon-32-v11.png'
+  '/icons/icon-512-v14.png',
+  '/icons/icon-192-v14.png',
+  '/icons/apple-touch-icon-v14.png',
+  '/icons/favicon-32-v14.png'
  ];
  const metrics=await page.evaluate(async urls=>Promise.all(urls.map(async url=>{
   const image=new Image();image.src=url;await image.decode();
