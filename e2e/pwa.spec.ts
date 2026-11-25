@@ -12,7 +12,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(manifest.id).toBe('/');
  expect(manifest.start_url).toBe('/');
  expect(manifest.icons.map((i:{src:string})=>i.src)).toEqual([
-  '/icons/icon-192-v14.png','/icons/icon-512-v14.png','/icons/icon-1024-v14.png','/icons/maskable-512-v14.png'
+  '/icons/icon-192-v15.png','/icons/icon-512-v15.png','/icons/icon-1024-v15.png','/icons/maskable-512-v15.png'
  ]);
  for(const icon of manifest.icons){
   const dims=await page.evaluate(async(src)=>{
@@ -40,7 +40,7 @@ test('PWAマニフェストのアイコンは独立した新しいURLを持つ',
  expect(pixels.corner).toEqual([255,255,255,255]);
  expect(pixels.maxRadius).toBeLessThan(512*.4);
  await expect(page.locator('link[rel="apple-touch-icon"]'))
-  .toHaveAttribute('href','/icons/apple-touch-icon-v14.png');
+  .toHaveAttribute('href','/icons/apple-touch-icon-v15.png');
 });
 
 test('PWAマニフェストは認証付きで認識される',async({page,context,baseURL})=>{
@@ -65,10 +65,10 @@ test('PWAマニフェストは認証付きで認識される',async({page,contex
 test('採用透過ロゴを54.15%に調整しfaviconとサイドバーを即時表示する',async({page})=>{
  await page.goto('/');
  const srcs=[
-  '/icons/icon-512-v14.png',
-  '/icons/icon-192-v14.png',
-  '/icons/apple-touch-icon-v14.png',
-  '/icons/favicon-32-v14.png'
+  '/icons/icon-512-v15.png',
+  '/icons/icon-192-v15.png',
+  '/icons/apple-touch-icon-v15.png',
+  '/icons/favicon-32-v15.png'
  ];
  const metrics=await page.evaluate(async urls=>Promise.all(urls.map(async url=>{
   const image=new Image();image.src=url;await image.decode();
@@ -77,9 +77,14 @@ test('採用透過ロゴを54.15%に調整しfaviconとサイドバーを即時�
   const context=canvas.getContext('2d')!;context.drawImage(image,0,0);
   const data=context.getImageData(0,0,width,width).data;
   let min=width,max=-1,minY=width,maxY=-1;
-  for(let y=0;y<width;y++)for(let x=0;x<width;x++)
-   if(data[(y*width+x)*4+3]>128){min=Math.min(min,x);max=Math.max(max,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
-  return {width,contentWidth:max-min+1,corner:data[3],offsetX:(min+max+1-width)/2,offsetY:(minY+maxY+1-width)/2};
+  let mass=0,sumX=0,sumY=0;
+  for(let y=0;y<width;y++)for(let x=0;x<width;x++){
+   const a=data[(y*width+x)*4+3];
+   if(a>128){min=Math.min(min,x);max=Math.max(max,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+   if(a){mass+=a;sumX+=a*(x+.5);sumY+=a*(y+.5);}
+  }
+  // 配置は外形中心ではなくインク重心をキャンバス中心に合わせる（Issue #168）。
+  return {width,contentWidth:max-min+1,corner:data[3],offsetX:sumX/mass-width/2,offsetY:sumY/mass-width/2};
  })),srcs);
  expect(metrics.map(x=>x.corner)).toEqual([0,0,0,0]);
  for(const metric of metrics){
