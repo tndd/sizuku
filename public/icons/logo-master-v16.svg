@@ -1,0 +1,28 @@
+<!-- v16: 03-C "Deep Embrace"（重厚・高密度ボールドの一筆の渦しずく）。
+     透明背景のベクター正本（viewBox 1024x1024）。
+     PNG一式は scripts/render-v16-master.mjs（または Chrome headless）で 2048px に書き出し、
+     scripts/generate-v16-icons.py でインク重心基準に配置・生成する。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="v16a" x1="22%" y1="5%" x2="72%" y2="95%">
+      <stop offset="0%" stop-color="#1E66F5"/>
+      <stop offset="56%" stop-color="#3C96FF"/>
+      <stop offset="100%" stop-color="#88D2FF"/>
+    </linearGradient>
+    <linearGradient id="v16b" x1="10%" y1="78%" x2="90%" y2="20%">
+      <stop offset="0%" stop-color="#226AF2"/>
+      <stop offset="52%" stop-color="#0E46C8"/>
+      <stop offset="100%" stop-color="#07298A"/>
+    </linearGradient>
+    <clipPath id="v16clip">
+      <path d="M 516 154 C 464 256, 330 330, 244 456 C 168 568, 190 736, 326 816 C 422 872, 548 870, 640 816 C 542 806, 456 742, 438 656 C 420 572, 478 498, 560 456 C 636 416, 674 344, 642 260 C 618 196, 554 172, 516 154 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(-8, -2) scale(0.93)" transform-origin="512 512">
+    <path d="M 516 154 C 464 256, 330 330, 244 456 C 168 568, 190 736, 326 816 C 422 872, 548 870, 640 816 C 542 806, 456 742, 438 656 C 420 572, 478 498, 560 456 C 636 416, 674 344, 642 260 C 618 196, 554 172, 516 154 Z" fill="url(#v16a)"/>
+    <path d="M 412 598 C 402 742, 510 864, 650 834 C 776 806, 848 684, 838 544 C 830 442, 780 352, 712 300 C 724 384, 706 470, 656 538 C 606 604, 522 642, 448 622 C 430 616, 418 608, 412 598 Z" fill="url(#v16b)"/>
+    <g clip-path="url(#v16clip)">
+      <path d="M 412 598 C 402 742, 510 864, 650 834 C 776 806, 848 684, 838 544 C 830 442, 780 352, 712 300 C 724 384, 706 470, 656 538 C 606 604, 522 642, 448 622 C 430 616, 418 608, 412 598 Z" fill="#07298A" fill-opacity="0.42"/>
+    </g>
+  </g>
+</svg>
