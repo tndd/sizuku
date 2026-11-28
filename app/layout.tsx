@@ -8,8 +8,8 @@ export const metadata: Metadata = {
  title:'しずく',
  description:'日々の体調を、ひとことずつ。',
  icons:{
-  icon:[{url:faviconDataUrl,sizes:'32x32',type:'image/svg+xml'}],
-  apple:[{url:'/icons/apple-touch-icon-v16.png',sizes:'180x180',type:'image/png'}],
+  icon:[{url:faviconDataUrl,sizes:'32x32',type:'image/png'}],
+  apple:[{url:'/icons/apple-touch-icon-v17.png',sizes:'180x180',type:'image/png'}],
  }
 };
 export const viewport:Viewport={width:'device-width',initialScale:1,interactiveWidget:'resizes-content',viewportFit:'cover'};
