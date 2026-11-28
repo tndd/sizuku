@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {writeFile} from 'node:fs/promises';
 
 for(const colorScheme of ['light','dark'] as const){
- test(`startup is transparent and sidebar/favicon keep the silhouette in ${colorScheme}`,async({page},testInfo)=>{
+ test(`startup, sidebar and favicon render transparent full-color artwork in ${colorScheme}`,async({page},testInfo)=>{
   await page.emulateMedia({colorScheme,reducedMotion:'reduce'});
   await page.goto('/');
   const startup=page.locator('.welcome .drop');
@@ -24,60 +24,40 @@ for(const colorScheme of ['light','dark'] as const){
   const sidebarSrc=await sidebar.getAttribute('src');
   const faviconSrc=await page.locator('link[rel="icon"]').getAttribute('href');
   const measurements=await page.evaluate(async({startupSrc,sidebarSrc,faviconSrc})=>{
-   async function pixels(src:string){
+   async function inspect(src:string){
     const img=new Image();img.src=src;await img.decode();
     const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
     const ctx=canvas.getContext('2d')!;ctx.drawImage(img,0,0);
-    return {width:canvas.width,data:ctx.getImageData(0,0,canvas.width,canvas.height).data};
-   }
-   const startup=await pixels(startupSrc!);
-   const results=[];
-   for(const src of [sidebarSrc!,faviconSrc!]){
-    const svg=new DOMParser().parseFromString(decodeURIComponent(src.split(',').slice(1).join(',')),'image/svg+xml');
-    const original=await pixels(svg.querySelector('image')!.getAttribute('href')!);
-    const solid=await pixels(src);let alphaMismatch=0,colorMismatch=0,opaque=0;const opaqueColors:Record<string,number>={};let maxColorDelta=0;
-    for(let i=0;i<solid.data.length;i+=4){
-     if(solid.data[i+3]!==original.data[i+3])alphaMismatch++;
-     if(solid.data[i+3]===255){opaque++;const color=Array.from(solid.data.slice(i,i+3)).join(',');opaqueColors[color]=(opaqueColors[color]??0)+1;maxColorDelta=Math.max(maxColorDelta,Math.abs(solid.data[i]-77),Math.abs(solid.data[i+1]-137),Math.abs(solid.data[i+2]-234));if(solid.data[i]!==77||solid.data[i+1]!==137||solid.data[i+2]!==234)colorMismatch++;}
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let opaque=0;const colors=new Set<string>();
+    for(let i=0;i<data.length;i+=4){
+     if(data[i+3]===255){opaque++;colors.add(`${data[i]},${data[i+1]},${data[i+2]}`);}
     }
-    results.push({width:solid.width,alphaMismatch,colorMismatch,opaque,opaqueColors,maxColorDelta});
+    return {width:canvas.width,cornerAlpha:data[3],opaque,uniqueColors:colors.size,data};
    }
+   const startup=await inspect(startupSrc!);
    let outerAlpha=0;
    for(let y=0;y<startup.width;y++)for(let x=0;x<startup.width;x++)
     if(x<20||y<20||x>=startup.width-20||y>=startup.width-20)outerAlpha=Math.max(outerAlpha,startup.data[(y*startup.width+x)*4+3]);
-   const controls=[];
-   for(const content of [
-    '<rect width="32" height="32" fill="#4d89ea"/>',
-    '<defs><filter id="c" color-interpolation-filters="sRGB"><feFlood flood-color="#4d89ea"/></filter></defs><rect width="32" height="32" filter="url(#c)"/>',
-    '<defs><filter id="c" color-interpolation-filters="sRGB"><feFlood flood-color="#4d89ea"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs><rect width="32" height="32" fill="white" filter="url(#c)"/>'
-   ]){
-    const control=await pixels('data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">${content}</svg>`));
-    let alphaMismatch=0,maxColorDelta=0;const colors:Record<string,number>={};
-    for(let i=0;i<control.data.length;i+=4){
-     if(control.data[i+3]!==255)alphaMismatch++;
-     maxColorDelta=Math.max(maxColorDelta,Math.abs(control.data[i]-77),Math.abs(control.data[i+1]-137),Math.abs(control.data[i+2]-234));
-     const color=Array.from(control.data.slice(i,i+4)).join(',');colors[color]=(colors[color]??0)+1;
-    }
-    controls.push({alphaMismatch,maxColorDelta,colors,pixels:Array.from(control.data)});
-   }
-   return {outerAlpha,results,controls};
+   const sidebar=await inspect(sidebarSrc!);
+   const favicon=await inspect(faviconSrc!);
+   return {
+    outerAlpha,
+    results:[
+     {width:sidebar.width,cornerAlpha:sidebar.cornerAlpha,opaque:sidebar.opaque,uniqueColors:sidebar.uniqueColors},
+     {width:favicon.width,cornerAlpha:favicon.cornerAlpha,opaque:favicon.opaque,uniqueColors:favicon.uniqueColors},
+    ],
+   };
   },{startupSrc,sidebarSrc,faviconSrc});
   await writeFile(testInfo.outputPath('pixel-measurements.json'),JSON.stringify(measurements,null,2));
   await testInfo.attach('pixel-measurements',{body:JSON.stringify(measurements,null,2),contentType:'application/json'});
   expect(measurements.outerAlpha).toBe(0);
   expect(measurements.results.map(r=>r.width)).toEqual([128,32]);
-  for(const control of measurements.controls){
-   expect(control.alphaMismatch).toBe(0);
-   expect(control.maxColorDelta).toBeLessThanOrEqual(1);
-   expect(control.pixels).toEqual(measurements.controls[0].pixels);
-  }
   for(const result of measurements.results){
-   expect(result.alphaMismatch).toBe(0);
-   // Canvas readback varies by at most one RGB level, including flat-color controls.
-   // Preserve exact alpha and require all independent controls to agree pixel-for-pixel.
-   expect(result.maxColorDelta).toBeLessThanOrEqual(1);
+   expect(result.cornerAlpha).toBe(0);
    expect(result.opaque).toBeGreaterThan(100);
-   expect(Object.values(result.opaqueColors).reduce((sum,count)=>sum+count,0)).toBe(result.opaque);
+   // Full-color gradient artwork (not a flat monochrome flood).
+   expect(result.uniqueColors).toBeGreaterThan(20);
   }
  });
 }
