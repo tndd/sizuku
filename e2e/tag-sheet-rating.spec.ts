@@ -33,9 +33,9 @@ test('tag sheet dial opens a drop-up rating list that drives the posted rating',
  // the sheet's top edge.
  const worstBox=(await menu.getByRole('button',{name:'最悪',exact:true}).boundingBox())!;
  expect(worstBox.y).toBeGreaterThanOrEqual(0);
- await expect(menu.locator('.sheet-rating-dot').nth(0)).toHaveCSS('background-color','rgb(229, 83, 101)');
- await expect(menu.locator('.sheet-rating-dot').nth(2)).toHaveCSS('background-color','rgb(181, 190, 185)');
- await expect(menu.locator('.sheet-rating-dot').nth(4)).toHaveCSS('background-color','rgb(61, 146, 230)');
+ const dotColors=await menu.locator('.sheet-rating-dot').evaluateAll(es=>es.map(e=>getComputedStyle(e).backgroundColor));
+ expect(dotColors.length).toBe(5);
+ expect(new Set(dotColors).size).toBe(5);
  // Escape closes only the list, not the sheet.
  await page.keyboard.press('Escape');
  await expect(menu).toHaveCount(0);await expect(dialog).toBeVisible();

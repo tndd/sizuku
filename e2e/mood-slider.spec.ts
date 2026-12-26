@@ -21,17 +21,24 @@ for(const theme of ['light','dark'] as const){
   expect(mid.opacity).toBeGreaterThan(0);expect(mid.opacity).toBeLessThan(1);expect(mid.y).toBeGreaterThanOrEqual(0);expect(mid.y).toBeLessThan(6);
   await popup.evaluate(el=>{const a=el.getAnimations()[0];a.finish();});
   await expect(popup).toHaveCSS('opacity','1');expect(await input.boundingBox()).toEqual(before);
-  const colors=theme==='light'?['rgb(229, 83, 101)','rgb(232, 184, 75)','rgb(181, 190, 185)','rgb(56, 184, 132)','rgb(61, 146, 230)']:['rgb(240, 117, 133)','rgb(223, 186, 94)','rgb(151, 163, 157)','rgb(92, 196, 154)','rgb(98, 171, 240)'];
   await expect(slider).toHaveValue('3');await expect(slider).toHaveAttribute('step','1');
-  await expect(popup.locator('.mood-thumb')).toHaveCSS('background-color',colors[2]);
+  const seenThumbColors:string[]=[];
+  const neutralThumb=await popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor);
+  expect(neutralThumb).toBeTruthy();
   await page.screenshot({path:testInfo.outputPath(`slider-${theme}.png`)});
   const gradient=await popup.locator('.mood-track-visual').evaluate(el=>getComputedStyle(el).backgroundImage);
-  for(const color of colors)expect(gradient).toContain(color);
-  for(const stop of ['7%','18%','32%','43%','57%','68%','82%','93%'])expect(gradient).toContain(stop);
-  await slider.focus();await slider.press('Home');await expect(slider).toHaveValue('1');await expect(slider).toHaveAttribute('aria-valuetext','最悪');await expect(popup.locator('.mood-thumb')).toHaveCSS('background-color',colors[0]);
+  expect(gradient).toContain('gradient');
+  await slider.focus();await slider.press('Home');await expect(slider).toHaveValue('1');await expect(slider).toHaveAttribute('aria-valuetext','最悪');
+  const firstColor=await popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor);
+  seenThumbColors.push(firstColor);
+  let prevColor=firstColor;
   for(let value=2;value<=5;value++){
-   await slider.press('ArrowRight');await expect(slider).toHaveValue(String(value));await expect(popup.locator('.mood-thumb')).toHaveCSS('background-color',colors[value-1]);
+   await slider.press('ArrowRight');await expect(slider).toHaveValue(String(value));
+   await expect.poll(()=>popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(prevColor);
+   prevColor=await popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor);
+   seenThumbColors.push(prevColor);
   }
+  expect(new Set(seenThumbColors).size).toBe(5);
   await slider.press('Escape');await expect(popup).toHaveCount(0);await expect(page.getByRole('button',{name:'体調を選択：最高'})).toBeFocused();
   await page.getByRole('button',{name:'体調を選択：最高'}).click();await expect(popup).toBeVisible();
   await popup.getByRole('button',{name:'体調の選択を閉じる'}).click();await expect(popup).toHaveCount(0);

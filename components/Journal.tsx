@@ -411,6 +411,8 @@ export default function Journal() {
       setPickerAt(draft.pickerAt);
     }
     setPicker(false);
+    setReturnToSearch(false);
+    setFocusedRecord('');
     setDemo(!demo);
     setDeviceToday(localTodayKey());
     setMonth((!demo ? localTodayKey() : todayKey()).slice(0, 7));
@@ -574,13 +576,14 @@ export default function Journal() {
                   setArchive(next);
                   setSyncRevision((n) => n + 1);
                   if (rename) {
-                    setChosen(chosen.map((t) => (t === rename.from ? rename.to : t)));
+                    setChosen((prev) => prev.map((t) => (t === rename.from ? rename.to : t)));
                     setQuantities((q) =>
                       Object.fromEntries(
                         Object.entries(q).map(([t, v]) => [t === rename.from ? rename.to : t, v]),
                       ),
                     );
                     if (filter === rename.from) setFilter(rename.to);
+                    setSearchTag((s) => (s === rename.from ? rename.to : s));
                     tagCharts.rename(rename.from, rename.to);
                   }
                   setNotice('タグ設定を保存しました');

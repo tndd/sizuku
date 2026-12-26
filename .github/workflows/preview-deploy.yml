@@ -23,8 +23,9 @@ jobs:
   preview:
     # Fork PRs cannot read repository secrets, so there is no token to
     # deploy with; previews are for branches inside this repository only.
+    # Public repository uses ubuntu-latest instead of a self-hosted runner.
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, ARM64, raspi5]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       # Routing only, not secrets.

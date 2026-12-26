@@ -362,27 +362,39 @@ export function createSyncServer(config:SyncConfig, verify:SessionVerifier=uncon
     // Garbage sweep: keep every chunk/alias/manifest reachable from the kept
     // generations or from any device's current head; delete the rest from
     // the tree in this same commit (git history still retains them).
+    // If any read fails transiently (timeout, 5xx, rate limit), skip the
+    // deletion sweep for this commit so live objects are never dropped.
+    let gcSafe=true;
     const protectedManifests=new Set<string>([manifestKey]);
     for(const list of Object.values(devices))for(const d of list)protectedManifests.add(d);
     for(const p of tree.entries.keys()){
       if(!p.startsWith('sync-v1/heads/')||!p.endsWith('.json'))continue;
-      const h=await read(p).catch(()=>null);
+      let h:Awaited<ReturnType<typeof read>>;
+      try{h=await read(p);}catch{gcSafe=false;break;}
       if(h){try{protectedManifests.add(parse(Head,decode(h.bytes)).manifest);}catch{/* an unreadable foreign head protects nothing extra */}}
     }
     const protectedPaths=new Set<string>();
-    for(const d of protectedManifests){
-      protectedPaths.add(`sync-v1/manifests/${d}.json`);
-      const m=await read(`sync-v1/manifests/${d}.json`).catch(()=>null);if(!m)continue;
-      let man:SnapshotManifest;try{man=parse(Manifest,decode(m.bytes));}catch{continue;}
-      for(const c of man.chunks){
-        protectedPaths.add(`sync-v1/chunks/${c.digest}.bin`);
-        protectedPaths.add(`sync-v1/aliases/${c.digest}.json`);
-        const a=await read(`sync-v1/aliases/${c.digest}.json`).catch(()=>null);
-        if(a){try{protectedPaths.add(`sync-v1/chunks/${parse(ChunkAlias,decode(a.bytes)).digest}.bin`);}catch{/* not an encrypted chunk */}}
+    if(gcSafe){
+      for(const d of protectedManifests){
+        protectedPaths.add(`sync-v1/manifests/${d}.json`);
+        let m:Awaited<ReturnType<typeof read>>;
+        try{m=await read(`sync-v1/manifests/${d}.json`);}catch{gcSafe=false;break;}
+        if(!m)continue;
+        let man:SnapshotManifest;try{man=parse(Manifest,decode(m.bytes));}catch{continue;}
+        for(const c of man.chunks){
+          protectedPaths.add(`sync-v1/chunks/${c.digest}.bin`);
+          protectedPaths.add(`sync-v1/aliases/${c.digest}.json`);
+          let a:Awaited<ReturnType<typeof read>>;
+          try{a=await read(`sync-v1/aliases/${c.digest}.json`);}catch{gcSafe=false;break;}
+          if(a){try{protectedPaths.add(`sync-v1/chunks/${parse(ChunkAlias,decode(a.bytes)).digest}.bin`);}catch{/* not an encrypted chunk */}}
+        }
+        if(!gcSafe)break;
       }
     }
-    for(const p of tree.entries.keys()){
-      if((p.startsWith('sync-v1/chunks/')||p.startsWith('sync-v1/aliases/')||p.startsWith('sync-v1/manifests/'))&&!protectedPaths.has(p)&&!writePaths.has(p))entries.push({path:p,sha:null});
+    if(gcSafe){
+      for(const p of tree.entries.keys()){
+        if((p.startsWith('sync-v1/chunks/')||p.startsWith('sync-v1/aliases/')||p.startsWith('sync-v1/manifests/'))&&!protectedPaths.has(p)&&!writePaths.has(p))entries.push({path:p,sha:null});
+      }
     }
     const headBytes=encode({version:1,device,manifest:manifestKey,generation});
     put(headP,await createBlob(headBytes));

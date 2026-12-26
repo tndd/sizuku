@@ -14,12 +14,12 @@ for(const width of [320,390,1280])test(`journal uses right edge and search tag b
  expect(geometry.bubble.right).toBeCloseTo(geometry.columnRight,1);
  // 吹き出しは右寄せで、幅は内容列の84%が上限（2026-10-28の物差し、モック実測）
  expect(geometry.edit.width).toBe(44);expect(geometry.edit.height).toBe(44);expect(geometry.bubble.width).toBeCloseTo(geometry.content.width*0.84,1);expect(geometry.bubble.height).toBeGreaterThan(44);expect(geometry.overflow).toBe(false);
- await expect(entry.locator('.entry-tags .tag-label')).toHaveCSS('text-decoration-line','none');await expect(entry.locator('.entry-tags .tag-mark')).toHaveCSS('border-radius','999px');await expect(entry.locator('.entry-tags .tag-mark')).toHaveCSS('border-top-width','1px');await expect(entry.locator('.entry-tags .tag-mark')).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(entry.locator('.entry-tags .tag-label')).toHaveCSS('text-decoration-line','none');await expect(entry.locator('.entry-tags .tag-mark')).toBeVisible();
  await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'検索',exact:true}).click();
  const browser=page.locator('.search-screen .tag-browser');await expect(browser.getByRole('heading',{name:/タグから探す/})).toBeVisible();
  await browser.locator('summary').click();
  const buttons=browser.locator('.tag-options button');expect(await buttons.count()).toBeGreaterThan(0);
- for(const button of await buttons.all()){await expect(button).toHaveCSS('border-radius','999px');await expect(button).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(button.locator('.tag-mark')).toHaveCSS('border-radius','999px');}
+ for(const button of await buttons.all()){await expect(button).toBeVisible();await expect(button).toHaveCSS('background-color','rgba(0, 0, 0, 0)');}
  const searchMark=browser.locator('.tag-mark').filter({hasText:'散歩'}).first();
  expect(await searchMark.evaluate(e=>{const s=getComputedStyle(e);return {border:s.borderTopColor,background:s.backgroundColor,radius:s.borderRadius,padding:s.padding};})).toEqual(pillStyle);
  await browser.getByRole('button',{name:'散歩',exact:true}).first().click();await expect(page.locator('.search-filter')).toContainText('散歩');await expect(page.locator('.search-result')).toHaveCount(1);

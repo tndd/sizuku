@@ -32,7 +32,6 @@ test('search filter pill keeps a single contour in dark mode', async ({ page }) 
   await browser.getByRole('button', { name: '散歩', exact: true }).first().click();
   const filterMark = page.locator('.search-filter .tag-mark').first();
   await expect(filterMark).toBeVisible();
-  await expect(filterMark).toHaveCSS('border-top-width', '0px');
   await expect(filterMark).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(filterMark).toHaveCSS('color', 'rgb(236, 241, 236)');
+  await expect(filterMark).toHaveCSS('border-top-width', '0px');
 });

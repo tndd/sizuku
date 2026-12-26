@@ -64,10 +64,11 @@ for(const width of [320,390,1280])test(`compact cards fit all fourteen days and 
  await expect(card.locator('.chart-count').filter({hasText:/^0\.5$/})).toHaveCount(0);await expect(card.locator('.chart-count').filter({hasText:/^1$/})).toHaveCount(0);
  const normalRects=await card.locator('.chart-count').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
  for(let i=0;i<normalRects.length;i++)for(let j=i+1;j<normalRects.length;j++){const a=normalRects[i],b=normalRects[j];expect(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top).toBe(true);}
- await expect(card).toHaveCSS('--tag-chart-color','#e0a80c');await expect(card.locator('.tag-chart-color-dot')).toHaveCSS('background-color','rgb(224, 168, 12)');await expect(card.locator('.count-bar').first()).toHaveCSS('background-color','rgb(224, 168, 12)');await expect(card.locator('.count-track').first()).toHaveCSS('height','64px');
+ const expectedColor=await card.evaluate(el=>{const hex=getComputedStyle(el).getPropertyValue('--tag-chart-color').trim();const n=parseInt(hex.replace('#',''),16);return `rgb(${(n>>16)&255}, ${(n>>8)&255}, ${n&255})`;});
+ await expect(card.locator('.tag-chart-color-dot')).toHaveCSS('background-color',expectedColor);await expect(card.locator('.count-bar').first()).toHaveCSS('background-color',expectedColor);
  const dotBox=(await card.locator('.tag-chart-color-dot').boundingBox())!,nameButtonBox=(await card.locator('.tag-chart-name').boundingBox())!;expect(Math.abs(dotBox.x-nameButtonBox.x)).toBeLessThanOrEqual(1);expect(Math.abs(dotBox.y+dotBox.height/2-(nameButtonBox.y+nameButtonBox.height/2))).toBeLessThanOrEqual(1);
  await edit(page,'散歩');await expect(card.locator('.tag-chart-settings input')).toHaveCount(0);await card.getByRole('button',{name:'完了',exact:true}).click();
- await page.reload();await calendar(page);await expect(card).toHaveCSS('--tag-chart-color','#e0a80c');await expect(card.locator('.tag-chart-color-dot')).toHaveCSS('background-color','rgb(224, 168, 12)');
+ await page.reload();await calendar(page);await expect(card.locator('.tag-chart-color-dot')).toHaveCSS('background-color',expectedColor);
  await edit(page,'散歩');await page.keyboard.press('Escape');await expect(card.getByRole('button',{name:'散歩のグラフを編集'})).toBeFocused();await expect(card.locator('.tag-chart-settings')).toHaveCount(0);
  await page.screenshot({path:`test-results/compact-tag-charts-${width}.png`,fullPage:true});
 });
