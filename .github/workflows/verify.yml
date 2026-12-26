@@ -8,24 +8,21 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
-# Every job runs on the self-hosted Pi directly. GitHub-hosted minutes are
-# blocked by billing on this account, and the old runner-choice.yml selector
-# only echoed a constant in "pi" mode while occupying the single runner for
-# ~15s before the real job could start. One job per event keeps the queue
-# short; the browser suite runs on pull_request only, because a merge to main
-# carries the tree the PR already verified (main still gets install, unit
-# tests, typecheck and build here).
+# Public repository runs Verify on GitHub-hosted ubuntu-latest runners so
+# fork pull requests never execute untrusted code on a self-hosted machine.
+# One job per event keeps feedback quick; the browser suite runs on
+# pull_request only, because a merge to main carries the tree the PR already
+# verified (main still gets install, unit tests, typecheck and build here).
 jobs:
   verify:
-    runs-on: [self-hosted, linux, ARM64, raspi5]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          # No `cache: npm`: the Actions cache service cost ~50s per job, while
-          # npm's own cache lives in the runner's home and survives between jobs.
+          cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
