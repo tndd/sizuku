@@ -17,7 +17,7 @@ test('range caps stay on the score positions and collapse to an 11px circle',()=
  }
  const mark=rangeMark(1,5,lightRatingColors);
  assert.equal(mark.top+5.5,35);assert.equal(mark.top+mark.height-5.5,115);
- assert.match(mark.background,/#C0C0C0 35.5px 55.5px/);
+ assert.match(mark.background,new RegExp(`${lightRatingColors[2]} 35\\.5px 55\\.5px`));
 });
 test('flat sidebar groups the Monday week once and excludes it from this month',()=>{
  const days=['2026-10-18','2026-10-20','2026-10-19','2026-10-01','2026-09-30','2025-12-31'];

@@ -93,7 +93,7 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
   useEffect(() => {
     callbacks.current.onStatus(busy ? '同期中…' : error || authRequired ? '同期を確認してください（設定）' : '');
   }, [busy, error, authRequired]);
-  return <section className="repository-sync" hidden={!visible} aria-label="非公開リポジトリとの同期">
+  return <section className="surface-card repository-sync" hidden={!visible} aria-label="非公開リポジトリとの同期">
     <h3>保存と同期</h3>
     <p className="footnote">記録はまずこの端末に保存し、非公開リポジトリへ自動同期します。アプリを開いたときや通信が戻ったときにも確認します。</p>
     {authRequired ? <><p>Vercelの認証が必要です。端末内の記録は残っています。</p><button className="pill" onClick={() => location.reload()}>Vercelで認証し直す</button></>

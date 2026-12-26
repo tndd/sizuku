@@ -10,18 +10,15 @@ test('record screen header shows the floating screen-name pill like other screen
  await expect(pill).toBeVisible();
  await expect(pill).toHaveCSS('border-radius','999px');
  await expect(pill).toHaveCSS('background-color','rgb(255, 255, 255)');
- // The pill sits beside the menu button, and the view menu still opens.
+ // The pill sits beside the menu button, and the retired display-mode menu is gone.
  const boxes=await page.evaluate(()=>{
   const menu=document.querySelector('header .icon')!.getBoundingClientRect();
   const h1=document.querySelector('header h1')!.getBoundingClientRect();
-  const view=document.querySelector('header .view-menu-wrap')!.getBoundingClientRect();
-  return {menuRight:menu.right,pillLeft:h1.left,pillTop:h1.top,menuTop:menu.top,viewLeft:view.left,pillRight:h1.right};
+  return {menuRight:menu.right,pillLeft:h1.left,pillTop:h1.top,menuTop:menu.top};
  });
  expect(boxes.pillLeft).toBeGreaterThanOrEqual(boxes.menuRight);
  expect(Math.abs(boxes.pillTop-boxes.menuTop)).toBeLessThan(10);
- expect(boxes.viewLeft).toBeGreaterThan(boxes.pillRight);
- await page.getByRole('button',{name:'表示設定',exact:true}).click();
- await expect(page.getByRole('menuitemradio',{name:'ドット型'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'表示設定',exact:true})).toHaveCount(0);
 });
 
 test('editor tag browser matches the picker sheet form',async({page})=>{
@@ -58,12 +55,12 @@ test('picker add form shares the tag manager form grammar and the quantity note 
  await expect(form).toHaveCSS('border-radius','24px');
  expect(await form.evaluate(el=>getComputedStyle(el).boxShadow)).not.toBe('none');
  const name=form.getByRole('textbox',{name:'タグ名',exact:true});
- await expect(name).toHaveCSS('border-top-width','0px');
- await expect(name).toHaveCSS('border-radius','16px');
- await expect(name).toHaveCSS('background-color','rgb(237, 241, 236)');
+ await expect(name).toHaveCSS('border-top-width','1px');
+ await expect(name).toHaveCSS('border-radius','12px');
+ await expect(name).toHaveCSS('background-color','rgb(246, 248, 245)');
  const save=form.getByRole('button',{name:'タグを保存',exact:true});
- await expect(save).toHaveCSS('background-color','rgb(39, 43, 42)');
- await expect(save).toHaveCSS('color','rgb(248, 250, 247)');
+ await expect(save).toHaveCSS('background-color','rgb(34, 40, 37)');
+ await expect(save).toHaveCSS('color','rgb(246, 248, 245)');
  await expect(save).toHaveCSS('border-radius','999px');
  await form.getByRole('button',{name:'キャンセル',exact:true}).click();
  await expect(form).toHaveCount(0);
