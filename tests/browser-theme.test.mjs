@@ -31,19 +31,20 @@ test('live light/dark changes update the same meta using actual CSS token',()=>{
  finally{globalThis.document=previousDocument;globalThis.getComputedStyle=previousComputed;}
 });
 test('launch colors match existing CSS background tokens and root/body already inherit them',()=>{
- const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
- assert.ok(css.includes(`:root{--bg:${themeBackground.light};`));
- assert.ok(css.includes(`html[data-theme=dark]{--bg:${themeBackground.dark};`));
- assert.match(css,/html,body\{[^}]*background:var\(--bg\)/);
- assert.match(css,/html\[data-theme=dark\]\{[^}]*color-scheme:dark/);
+ const tokens=readFileSync(new URL('../app/styles/tokens.css',import.meta.url),'utf8');
+ const base=readFileSync(new URL('../app/styles/base.css',import.meta.url),'utf8');
+ assert.match(tokens,new RegExp(`:root\\s*\\{[^}]*--bg:\\s*${themeBackground.light};`));
+ assert.match(tokens,new RegExp(`html\\[data-theme=['"]?dark['"]?\\]\\s*\\{[^}]*--bg:\\s*${themeBackground.dark};`));
+ assert.match(base,/html,\s*body\s*\{[^}]*background:\s*var\(--bg\)/);
+ assert.match(tokens,/html\[data-theme=['"]?dark['"]?\]\s*\{[^}]*color-scheme:\s*dark/);
 });
 test('startup is in head and initial React effect does not reset persisted dark to light',()=>{
  const layout=readFileSync(new URL('../app/layout.tsx',import.meta.url),'utf8');
  const journal=readFileSync(new URL('../components/Journal.tsx',import.meta.url),'utf8');
  assert.ok(layout.indexOf('__html:themeBootstrap')<layout.indexOf('<body>'));
  assert.match(layout,/<html lang="ja" suppressHydrationWarning>/);
- assert.match(journal,/if\(themeReady\)syncBrowserTheme\(dark\)/);
- assert.match(journal,/onTheme\(\);setThemeReady\(true\)/);
+ assert.match(journal,/if\s*\(themeReady\)\s*syncBrowserTheme\(dark\)/);
+ assert.match(journal,/onTheme\(\);\s*setThemeReady\(true\)/);
 });
 
 test('bootstrap owns exactly one meta on repeated execution',()=>{
