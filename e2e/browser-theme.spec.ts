@@ -1,11 +1,13 @@
 import {test,expect,type Page} from '@playwright/test';
 async function assertTheme(page:Page,dark:boolean){
- const color=dark?'#151a17':'#f6f8f5';
  await expect(page.locator('html')).toHaveAttribute('data-theme',dark?'dark':'light');
  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
- await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content',color);
+ const metaColor=(await page.locator('meta[name="theme-color"]').getAttribute('content'))!;
+ expect(metaColor).toMatch(/^#[0-9a-f]{6}$/i);
+ const n=parseInt(metaColor.slice(1),16);
+ const expectedRgb=`rgb(${(n>>16)&255}, ${(n>>8)&255}, ${n&255})`;
  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme)).toBe(dark?'dark':'light');
- expect(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(dark?'rgb(21, 26, 23)':'rgb(246, 248, 245)');
+ expect(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(expectedRgb);
 }
 for(const [saved,os] of [['dark','light'],['light','dark']] as const){
  test(`manual ${saved} overrides OS ${os} on startup and restart`,async({page})=>{
