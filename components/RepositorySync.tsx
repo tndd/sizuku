@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { synchronize, SyncClientError } from '../lib/sync-client';
-import { readSyncState, writeSyncState } from '../lib/storage';
+import { readSyncState } from '../lib/storage';
 import { ArchiveConflict, type ConflictChoice } from '../lib/sync-merge';
 import { validateArchive, type Archive } from '../lib/model';
 type Status = { configured: boolean; repository?: string };
@@ -69,12 +69,7 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
     };
     const execute = async () => {
       const info = await post({ action: 'snapshot' });
-      const result = await post({ action: 'publish', archive: restore.archive, expectedHeadSha: info?.headSha ?? null });
-      const lastSynced = new Date().toISOString();
-      if (result?.headSha) {
-        await writeSyncState({ version: 2, headSha: result.headSha, base: restore.archive, lastSynced });
-        setLastSynced(lastSynced);
-      }
+      await post({ action: 'publish', archive: restore.archive, expectedHeadSha: info?.headSha ?? null });
       setConflict(false);
     };
     active.current = true; setRestoring(true); setError(''); setMessage('');

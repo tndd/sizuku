@@ -29,10 +29,14 @@ for(const theme of ['light','dark'] as const){
   const gradient=await popup.locator('.mood-track-visual').evaluate(el=>getComputedStyle(el).backgroundImage);
   expect(gradient).toContain('gradient');
   await slider.focus();await slider.press('Home');await expect(slider).toHaveValue('1');await expect(slider).toHaveAttribute('aria-valuetext','最悪');
-  seenThumbColors.push(await popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor));
+  const firstColor=await popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor);
+  seenThumbColors.push(firstColor);
+  let prevColor=firstColor;
   for(let value=2;value<=5;value++){
    await slider.press('ArrowRight');await expect(slider).toHaveValue(String(value));
-   seenThumbColors.push(await popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor));
+   await expect.poll(()=>popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(prevColor);
+   prevColor=await popup.locator('.mood-thumb').evaluate(el=>getComputedStyle(el).backgroundColor);
+   seenThumbColors.push(prevColor);
   }
   expect(new Set(seenThumbColors).size).toBe(5);
   await slider.press('Escape');await expect(popup).toHaveCount(0);await expect(page.getByRole('button',{name:'体調を選択：最高'})).toBeFocused();
