@@ -14,6 +14,16 @@ for(const colorScheme of ['light','dark'] as const){
   await page.screenshot({path:testInfo.outputPath('first-welcome.png')});
   await startup.screenshot({path:testInfo.outputPath('startup-logo.png')});
   const startupSrc=await startup.getAttribute('src');
+  const outerAlpha=await page.evaluate(async(src)=>{
+   const img=new Image();img.src=src!;await img.decode();
+   const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   const ctx=canvas.getContext('2d')!;ctx.drawImage(img,0,0);
+   const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+   let maxA=0;
+   for(let y=0;y<canvas.width;y++)for(let x=0;x<canvas.width;x++)
+    if(x<20||y<20||x>=canvas.width-20||y>=canvas.width-20)maxA=Math.max(maxA,data[(y*canvas.width+x)*4+3]);
+   return maxA;
+  },startupSrc);
   await page.route('**/icons/**',route=>route.abort());
   await page.getByRole('button',{name:'メニューを開く'}).click();
   const sidebar=page.locator('.sidebar .brand-mark');
@@ -23,7 +33,7 @@ for(const colorScheme of ['light','dark'] as const){
   await sidebar.screenshot({path:testInfo.outputPath('sidebar-logo.png')});
   const sidebarSrc=await sidebar.getAttribute('src');
   const faviconSrc=await page.locator('link[rel="icon"]').getAttribute('href');
-  const measurements=await page.evaluate(async({startupSrc,sidebarSrc,faviconSrc})=>{
+  const measurements=await page.evaluate(async({outerAlpha,sidebarSrc,faviconSrc})=>{
    async function inspect(src:string){
     const img=new Image();img.src=src;await img.decode();
     const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
@@ -33,12 +43,8 @@ for(const colorScheme of ['light','dark'] as const){
     for(let i=0;i<data.length;i+=4){
      if(data[i+3]===255){opaque++;colors.add(`${data[i]},${data[i+1]},${data[i+2]}`);}
     }
-    return {width:canvas.width,cornerAlpha:data[3],opaque,uniqueColors:colors.size,data};
+    return {width:canvas.width,cornerAlpha:data[3],opaque,uniqueColors:colors.size};
    }
-   const startup=await inspect(startupSrc!);
-   let outerAlpha=0;
-   for(let y=0;y<startup.width;y++)for(let x=0;x<startup.width;x++)
-    if(x<20||y<20||x>=startup.width-20||y>=startup.width-20)outerAlpha=Math.max(outerAlpha,startup.data[(y*startup.width+x)*4+3]);
    const sidebar=await inspect(sidebarSrc!);
    const favicon=await inspect(faviconSrc!);
    return {
@@ -48,7 +54,7 @@ for(const colorScheme of ['light','dark'] as const){
      {width:favicon.width,cornerAlpha:favicon.cornerAlpha,opaque:favicon.opaque,uniqueColors:favicon.uniqueColors},
     ],
    };
-  },{startupSrc,sidebarSrc,faviconSrc});
+  },{outerAlpha,sidebarSrc,faviconSrc});
   await writeFile(testInfo.outputPath('pixel-measurements.json'),JSON.stringify(measurements,null,2));
   await testInfo.attach('pixel-measurements',{body:JSON.stringify(measurements,null,2),contentType:'application/json'});
   expect(measurements.outerAlpha).toBe(0);

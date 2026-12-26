@@ -101,8 +101,9 @@ for(const activation of ['pointer','keyboard'] as const)test(`${activation} acti
  // 1つの比例系（モック sizuku-33 B段: u=clamp(20px, 4.87vw, 26px)、
  // 年=2.0×日・月=1.449×日・日=2.0u）で、このテストの幅390では
  // 下限が効いて u=20px・年80px・月57.96px・日40px、帯同士の間隔は
- // 年寸法への比例。
- await expect.poll(startGap).toBeGreaterThanOrEqual(330);await expect.poll(startGap).toBeLessThan(335);
+ // 年寸法への比例。macOS (Hiragino) では年帯が幅に合わせて約77.7pxへ縮むため
+ // 327.6px前後、Linux (Noto) では330.4px前後になる。
+ await expect.poll(startGap).toBeGreaterThanOrEqual(325);await expect.poll(startGap).toBeLessThan(335);
 });
 
 test('resize-content opening keeps captured sheet edge until its bounded settle phase',async({page})=>{

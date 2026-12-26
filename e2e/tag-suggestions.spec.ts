@@ -67,10 +67,10 @@ test('suggestions opening and closing preserve top alignment under a synthetic k
  // 見出しの寸法は1つの比例系（モック sizuku-33 B段: u=clamp(20px,
  // 4.87vw, 26px)、年=2.0×日・月=1.449×日・日=2.0u）で、このテストの
  // 幅390では下限が効いて u=20px・年80px・月57.96px・日40px、
- // 帯同士の間隔は年寸法への比例。
- await expect.poll(gap).toBeGreaterThanOrEqual(330);await expect.poll(gap).toBeLessThan(335);
+ // 帯同士の間隔は年寸法への比例。macOS (Hiragino) では年帯が約77.7pxへ縮む。
+ await expect.poll(gap).toBeGreaterThanOrEqual(325);await expect.poll(gap).toBeLessThan(335);
  await input.press('Escape');await expect(page.getByRole('group',{name:'入力に一致するタグ'})).toHaveCount(0);
- await expect.poll(gap).toBeGreaterThanOrEqual(330);await expect.poll(gap).toBeLessThan(335);
+ await expect.poll(gap).toBeGreaterThanOrEqual(325);await expect.poll(gap).toBeLessThan(335);
 });
 
 
@@ -119,7 +119,7 @@ test('fullwidth query consumes raw input and preserves earlier body text',async(
  const form=page.getByRole('form',{name:'タグの編集'});
  await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('Coffee');
  await form.getByRole('button',{name:'タグを保存'}).click();await expect(form).toHaveCount(0);
- await page.reload();
+ await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.fill('😀 Coffeeを飲んだ。 ＣＯＦ');
  await input.dispatchEvent('compositionstart');await expect(page.getByRole('button',{name:'Coffeeを追加',exact:true})).toHaveCount(0);
  await input.dispatchEvent('compositionend');await page.getByRole('button',{name:'Coffeeを追加',exact:true}).click();
@@ -197,14 +197,14 @@ test.describe('touch candidate quantity',()=>{
 
 test('suggestion count is always enabled for a saved tag and stored with the tag',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'タグ',exact:true}).click();await page.getByRole('button',{name:'タグを追加',exact:true}).click();
- const form=page.getByRole('form',{name:'タグの編集'});await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('Coffee');await form.getByRole('button',{name:'タグを保存'}).click();await expect(form).toHaveCount(0);await page.reload();
+ const form=page.getByRole('form',{name:'タグの編集'});await form.getByRole('textbox',{name:'タグ名',exact:true}).fill('Coffee');await form.getByRole('button',{name:'タグを保存'}).click();await expect(form).toHaveCount(0);await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.fill('ＣＯＦ');await page.getByRole('button',{name:'Coffeeの候補数量を1増やす',exact:true}).click();await expect(page.getByLabel('Coffeeの候補数量',{exact:true})).toHaveText('2');await expect(input).toHaveValue('ＣＯＦ');
  await page.getByRole('button',{name:'Coffeeを追加',exact:true}).click();await expect(input).toHaveValue('');await expect(page.locator('.chosen-tags')).toContainText('×2');await page.getByRole('button',{name:'記録を送信',exact:true}).click();await expect(page.locator('.journal-entry .tag-mark')).toContainText('×2');await page.reload();await expect(page.locator('.journal-entry .tag-mark')).toContainText('×2');
 });
 
 test('long suggestion labels wrap without clipping quantity controls at 320px',async({page})=>{
  await page.setViewportSize({width:320,height:740});await page.goto('/');await page.getByRole('button',{name:'メニューを開く'}).click();await page.getByRole('navigation').getByRole('button',{name:'タグ',exact:true}).click();await page.getByRole('button',{name:'タグを追加',exact:true}).click();
- const name='ABCDEFGHIJKLMNOPQRSTUVWXYZ1234',form=page.getByRole('form',{name:'タグの編集'});await form.getByRole('textbox',{name:'タグ名',exact:true}).fill(name);await form.getByRole('button',{name:'タグを保存'}).click();await expect(form).toHaveCount(0);await page.reload();
+ const name='ABCDEFGHIJKLMNOPQRSTUVWXYZ1234',form=page.getByRole('form',{name:'タグの編集'});await form.getByRole('textbox',{name:'タグ名',exact:true}).fill(name);await form.getByRole('button',{name:'タグを保存'}).click();await expect(form).toHaveCount(0);await page.goto('/');
  const input=page.getByRole('textbox',{name:'記録するひとこと'});await input.fill('ABC');const option=page.locator('.suggestion-option');await expect(option).toHaveCount(1);
  const geometry=await option.evaluate(el=>{const row=el.getBoundingClientRect();return {row:{left:row.left,right:row.right},width:el.clientWidth,scrollWidth:el.scrollWidth,items:[...el.querySelectorAll('button,output,.tag-label')].map(x=>{const r=x.getBoundingClientRect();return {tag:x.tagName,left:r.left,right:r.right,height:r.height,width:x.clientWidth,scrollWidth:x.scrollWidth};})};});
  expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width);for(const item of geometry.items){expect(item.left).toBeGreaterThanOrEqual(0);expect(item.right).toBeLessThanOrEqual(320);expect(item.scrollWidth).toBeLessThanOrEqual(item.width);if(item.tag==='BUTTON')expect(item.height).toBeGreaterThanOrEqual(44);}

@@ -21,7 +21,7 @@ for(const theme of ['light','dark'] as const){
   expect(mid.opacity).toBeGreaterThan(0);expect(mid.opacity).toBeLessThan(1);expect(mid.y).toBeGreaterThanOrEqual(0);expect(mid.y).toBeLessThan(6);
   await popup.evaluate(el=>{const a=el.getAnimations()[0];a.finish();});
   await expect(popup).toHaveCSS('opacity','1');expect(await input.boundingBox()).toEqual(before);
-  const colors=theme==='light'?['rgb(238, 83, 107)','rgb(237, 203, 102)','rgb(215, 218, 220)','rgb(120, 214, 166)','rgb(66, 153, 239)']:['rgb(246, 117, 136)','rgb(222, 191, 101)','rgb(168, 176, 173)','rgb(114, 204, 166)','rgb(98, 174, 245)'];
+  const colors=theme==='light'?['rgb(229, 83, 101)','rgb(232, 184, 75)','rgb(181, 190, 185)','rgb(56, 184, 132)','rgb(61, 146, 230)']:['rgb(240, 117, 133)','rgb(223, 186, 94)','rgb(151, 163, 157)','rgb(92, 196, 154)','rgb(98, 171, 240)'];
   await expect(slider).toHaveValue('3');await expect(slider).toHaveAttribute('step','1');
   await expect(popup.locator('.mood-thumb')).toHaveCSS('background-color',colors[2]);
   await page.screenshot({path:testInfo.outputPath(`slider-${theme}.png`)});
