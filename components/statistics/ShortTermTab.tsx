@@ -43,13 +43,7 @@ function toneClass(value: number | null): string {
   return 'is-neutral';
 }
 
-function EffectBar({
-  value,
-  interval,
-}: {
-  value: number;
-  interval: [number, number] | null;
-}) {
+function EffectBar({ value, interval }: { value: number; interval: [number, number] | null }) {
   const maxAbs = 2;
   const clampPct = (v: number) => Math.max(0, Math.min(100, 50 + (v / maxAbs) * 50));
   const zero = 50;
@@ -110,9 +104,7 @@ function TagReactionCard({
           </div>
         </div>
 
-        {row.netEffect !== null && (
-          <EffectBar value={row.netEffect} interval={row.netInterval} />
-        )}
+        {row.netEffect !== null && <EffectBar value={row.netEffect} interval={row.netInterval} />}
 
         <div className="stat-reaction-meta">
           <span>
@@ -136,7 +128,7 @@ function TagReactionCard({
       <div className="stat-reaction-body">
         <div className="stat-compare-trio">
           <div>
-            <span>タグありの変化</span>
+            <span>タグ後の変化</span>
             <strong>{signed(row.tagMeanDelta)}</strong>
           </div>
           <div>
@@ -144,11 +136,11 @@ function TagReactionCard({
             <strong>{signed(row.baselineMeanDelta)}</strong>
           </div>
           <div>
-            <span>上乗せ差（目安）</span>
+            <span>上乗せ差</span>
             <strong className={toneClass(row.netEffect)}>{signed(row.netEffect)}</strong>
             {row.netInterval && (
               <small>
-                幅 {signed(row.netInterval[0], 1)} 〜 {signed(row.netInterval[1], 1)}
+                {signed(row.netInterval[0], 1)} 〜 {signed(row.netInterval[1], 1)}
               </small>
             )}
           </div>
@@ -157,18 +149,9 @@ function TagReactionCard({
         {row.pairedCount > 0 && (
           <div className="stat-outcome-bar-wrap">
             <div className="stat-outcome-bar" aria-hidden="true">
-              <span
-                className="is-good"
-                style={{ width: `${(row.improvedShare ?? 0) * 100}%` }}
-              />
-              <span
-                className="is-flat"
-                style={{ width: `${(row.unchangedShare ?? 0) * 100}%` }}
-              />
-              <span
-                className="is-bad"
-                style={{ width: `${(row.worsenedShare ?? 0) * 100}%` }}
-              />
+              <span className="is-good" style={{ width: `${(row.improvedShare ?? 0) * 100}%` }} />
+              <span className="is-flat" style={{ width: `${(row.unchangedShare ?? 0) * 100}%` }} />
+              <span className="is-bad" style={{ width: `${(row.worsenedShare ?? 0) * 100}%` }} />
             </div>
             <div className="stat-outcome-labels">
               <span>改善（+0.5以上） {pct(row.improvedShare)}</span>

@@ -373,6 +373,8 @@ export default function Journal() {
       window.history.pushState({ screen: next }, '', url.toString());
     }
     setScreen(next);
+    setError('');
+    setNotice('');
     setSidebar(false);
     setPicker(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -456,9 +458,7 @@ export default function Journal() {
 
       {demo && (
         <div className="demo-banner">
-          <span>
-            デモ · 架空データ · 730日間・{data.records.length}件
-          </span>
+          <span>デモ · 架空データ · 730日間・{data.records.length}件</span>
           <button type="button" onClick={toggleDemo} disabled={busy}>
             自分の記録へ
           </button>

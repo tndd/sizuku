@@ -98,8 +98,8 @@ p {
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--bg) 92%, transparent) 0%,
-    color-mix(in srgb, var(--bg) 65%, transparent) 68%,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 82%, transparent) 68%,
     transparent 100%
   );
 }
@@ -239,6 +239,8 @@ select:hover {
   border-radius: var(--radius-panel);
   font-size: 13.5px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
+  max-width: calc(100% - 36px);
 }
 
 .demo-banner {

@@ -50,10 +50,11 @@
 
 .stat-period-bar button {
   flex: 1 1 0;
-  min-width: 64px;
-  padding: 8px 10px;
-  font-size: 12.5px;
+  min-width: 60px;
+  padding: 8px 6px;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--muted);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -216,6 +217,10 @@
   fill: var(--muted);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
+}
+
+html[data-theme='dark'] .chart-axis-text {
+  fill: color-mix(in srgb, var(--ink) 68%, transparent);
 }
 
 .chart-area-fill {
@@ -604,14 +609,17 @@
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  padding: 10px 10px;
+  padding: 10px 8px;
   display: grid;
+  align-content: start;
   gap: 3px;
 }
 
 .stat-compare-trio span {
   font-size: 10.5px;
+  line-height: 1.35;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .stat-compare-trio strong {
@@ -768,6 +776,12 @@
   border-radius: var(--radius-control);
   padding: 7px 12px;
   color: var(--ink);
+}
+
+.stat-date-field input {
+  width: auto;
+  min-width: 148px;
+  max-width: 176px;
 }
 
 .stat-split-controls {
