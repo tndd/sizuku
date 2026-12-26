@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:e2e": "playwright test",
-    "dev:sync": "node scripts/local-sync.mjs"
+    "dev:sync": "node scripts/local-sync.mjs",
+    "format": "prettier --write ."
   },
   "dependencies": {
     "lucide-react": "^1.59.0",
@@ -25,6 +26,7 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "fake-indexeddb": "6.2.4",
+    "prettier": "^3.10.3",
     "typescript": "5.9.3"
   }
 }

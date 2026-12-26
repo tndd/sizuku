@@ -8,7 +8,7 @@ test('sidebar and favicon use full-color inline v17 PNG data URLs',async()=>{
  const layout=await readFile(new URL('../app/layout.tsx',import.meta.url),'utf8');
  const variants=await readFile(new URL('../lib/brand-variants.ts',import.meta.url),'utf8');
  const brandIcon=await readFile(new URL('../lib/brand-icon.ts',import.meta.url),'utf8');
- assert.match(journal,/className="drop" src=\{brandIconLargeDataUrl\}/);
+ assert.match(journal,/className="drop" src=\{brandIconLargeUrl\}/);
  assert.match(journal,/className="brand-mark" src=\{sidebarIconDataUrl\}/);
  assert.match(layout,/url:faviconDataUrl,sizes:'32x32',type:'image\/png'/);
  assert.match(variants,/export const sidebarIconDataUrl = brandIconDataUrl;/);

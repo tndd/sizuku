@@ -26,7 +26,7 @@ import JournalTimeline from './JournalTimeline';
 import JournalEditor from './JournalEditor';
 import JournalSearch from './JournalSearch';
 import JournalComposer from './JournalComposer';
-import {brandIconLargeDataUrl} from '../lib/brand-icon';
+import {brandIconLargeUrl} from '../lib/brand-icon';
 import {sidebarIconDataUrl} from '../lib/brand-variants';
 import {Menu,Search,BookOpen,CalendarDays,ChartNoAxesCombined,Tags,Settings,MoreVertical,Check} from 'lucide-react';
 type Screen='検索'|'記録'|'カレンダー'|'統計'|'タグ'|'設定';
@@ -317,7 +317,7 @@ export default function Journal(){
  {screen==='記録'&&<section className="chat" ref={timelineRef}><JournalTimeline records={displayVisible} container={timelineRef} dayOf={recordDay} fx={sendFx?{toId:sendFx.id,nonce:sendFx.nonce}:null}/>
  {returnToSearch&&<button className="search-back" onClick={()=>{setReturnToSearch(false);navigate('検索');}}>‹ 検索結果に戻る</button>}
  {selectedDay&&<button className="pill" onClick={()=>{setSelectedDay('');setFocusedRecord('');}}>{selectedDay} ×</button>}
- {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconLargeDataUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p></div>}
+ {ready&&!visible.length&&<div className="welcome"><img className="drop" src={brandIconLargeUrl} alt="" aria-hidden="true"/><h2>今日のあなたを、ひとしずく。</h2><p>ひとことでも、タグだけでも。</p></div>}
  {allVisible.length>visibleLimit&&<button className="pill" onClick={()=>setVisibleLimit(n=>n+100)}>{focusedRecord?'前後の記録':'以前の記録'}を100件表示（残り{allVisible.length-visibleLimit}件）</button>}
  {dayGroups.map((group,gi)=>{const bands=dayBands(group.day,gi===0,gi?dayGroups[gi-1].day:undefined);return <section className={`day-section${bands.showYear||bands.showMonth?' has-bands':''}`} key={group.day} data-day={group.day}>{bands.node}<div className="day-card-wrap"><div className="day-card" aria-hidden="true"/>{dayHeading(group.day,rowsFor(group.day).length)}{group.items.map(({record:r,gapStyle})=><div className="entry-wrap" key={r.id} style={gapStyle}><JournalEntry record={r} catalog={catalog} local={demo} dark={dark} bubbleColors={bubbleColors} colors={colors} fx={sendFxKind&&sendFx?.id===r.id?sendFxKind:undefined} onEdit={!demo&&!busy?()=>setEditingRecord(r):undefined}/></div>)}</div></section>;})}
  <div ref={tail} className="journal-tail"/>
