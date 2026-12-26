@@ -74,7 +74,8 @@ export default function CalendarScreen({
 
   const recent = useMemo(() => Array.from({ length: 14 }, (_, i) => shiftDay(today, i - 13)), [today]);
   const first = new Date(`${month}-01T12:00:00+09:00`).getUTCDay();
-  const length = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+  const length = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+  const calendarNow = new Date();
 
   const calendarView = useMemo(() => {
     const now = new Date();
@@ -234,7 +235,7 @@ export default function CalendarScreen({
           {Array.from({ length }, (_, i) => {
             const day = `${month}-${String(i + 1).padStart(2, '0')}`;
             const rows = rowsFor(day);
-            const score = dailyRating(rows, day, new Date(), demo);
+            const score = dailyRating(rows, day, calendarNow, demo);
             const count = rows.filter((r) => r.tags.includes(filter)).length;
             const active = filter === '' ? rows.length > 0 : count > 0;
             const dayScore = calendarView.byDate.get(day);

@@ -1,9 +1,9 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { synchronize, SyncClientError } from '../lib/sync-client';
-import { readSyncState } from '../lib/storage';
+import { readSyncState, writeSyncState } from '../lib/storage';
 import { ArchiveConflict, type ConflictChoice } from '../lib/sync-merge';
-import type { Archive } from '../lib/model';
+import { validateArchive, type Archive } from '../lib/model';
 type Status = { configured: boolean; repository?: string };
 export default function RepositorySync({ visible, demo, ready, revision, onArchive, onStatus }: {
   visible: boolean; demo: boolean; ready: boolean; revision: number;
@@ -52,11 +52,11 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
       if (file.size > 16 * 1024 * 1024) throw Error('16MB以下のファイルを選んでください。');
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as Archive).records)) throw Error('sizukuの書き出しファイルではないようです。');
-      setError(''); setRestore({ name: file.name, archive: parsed as Archive });
+      setError(''); setRestore({ name: file.name, archive: validateArchive(parsed) });
     } catch (e) { setRestore(null); setError(e instanceof SyntaxError ? 'ファイルを読み込めませんでした。JSONファイルを選んでください。' : (e as Error).message); }
   };
   const runRestore = async () => {
-    if (!restore || restoring || demo || !ready) return;
+    if (!restore || restoring || active.current || demo || !ready) return;
     const post = async (action: Record<string, unknown>): Promise<{ headSha?: string } | null> => {
       let response: Response;
       try {
@@ -67,16 +67,26 @@ export default function RepositorySync({ visible, demo, ready, revision, onArchi
       if (!response.ok) throw new SyncClientError(data.status ?? 'sync_failed', data.status === 'conflict' ? '保存先が更新されていたため、作り直しを中止しました。もう一度ファイルを選んでください。' : '作り直しに失敗しました。端末内の記録は保持しています。');
       return data;
     };
-    setRestoring(true); setError(''); setMessage('');
-    try {
+    const execute = async () => {
       const info = await post({ action: 'snapshot' });
-      await post({ action: 'publish', archive: restore.archive, expectedHeadSha: info?.headSha ?? null });
+      const result = await post({ action: 'publish', archive: restore.archive, expectedHeadSha: info?.headSha ?? null });
+      const lastSynced = new Date().toISOString();
+      if (result?.headSha) {
+        await writeSyncState({ version: 2, headSha: result.headSha, base: restore.archive, lastSynced });
+        setLastSynced(lastSynced);
+      }
+      setConflict(false);
+    };
+    active.current = true; setRestoring(true); setError(''); setMessage('');
+    try {
+      if (navigator.locks) await navigator.locks.request('sizuku-sync', execute);
+      else await execute();
       setRestore(null); setMessage('保存先を書き出しファイルの内容で作り直しました。');
     } catch (e) {
       setError((e as Error).message);
       if (e instanceof SyncClientError && e.code === 'platform_auth') setAuthRequired(true);
       if (e instanceof SyncClientError && e.code === 'conflict') setRestore(null);
-    } finally { setRestoring(false); }
+    } finally { active.current = false; setRestoring(false); }
   };
   // -1 makes every fresh mount check pending/local changes, even after reload.
   // Failed unchanged revisions wait for an explicit retry or a reconnect event.
