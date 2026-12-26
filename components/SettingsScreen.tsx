@@ -41,6 +41,7 @@ export default function SettingsScreen({
 
   return (
     <section className="settings">
+      <h2 className="sr-only">あなたのしずく</h2>
       <div className="surface-card settings-card">
         <h3>外観テーマ</h3>
         <div className="theme-options" role="group" aria-label="明暗のテーマ">
@@ -55,9 +56,7 @@ export default function SettingsScreen({
             </button>
           ))}
         </div>
-        <p className="settings-hint">
-          体調の5段階は全画面で同じ色体系を使います。
-        </p>
+        <p className="settings-hint">体調の5段階は全画面で同じ色体系を使います。</p>
         <div className="appearance-swatches" aria-label="体調5段階の配色">
           {bubbleColors.map((c, i) => (
             <span key={i} style={{ background: c }}>
@@ -76,12 +75,7 @@ export default function SettingsScreen({
 
         <div className="settings-list">
           {demo && (
-            <button
-              type="button"
-              className="setting-row"
-              onClick={onToggleDemo}
-              disabled={busy}
-            >
+            <button type="button" className="setting-row" onClick={onToggleDemo} disabled={busy}>
               <span>自分の記録へ戻る</span>
               <ArrowLeft size={16} aria-hidden="true" />
             </button>

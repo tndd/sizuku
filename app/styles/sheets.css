@@ -12,7 +12,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: min(292px, 84vw);
+  width: min(280px, 82vw);
   z-index: 31;
   background: var(--bg);
   border-right: 1px solid var(--border);
@@ -233,8 +233,7 @@
 
 .sheet {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-bottom: 0;
+  border: 0;
   border-radius: 26px 26px 0 0;
   padding: 22px 20px max(24px, env(safe-area-inset-bottom));
   width: min(600px, 100%);
@@ -243,8 +242,10 @@
   box-shadow: var(--shadow-sheet);
 }
 
-.sheet:focus {
+.sheet:focus,
+.sheet:focus-visible {
   outline: none;
+  outline-width: 0;
 }
 
 .tag-picker-layer .tag-picker-sheet {
@@ -253,13 +254,15 @@
   bottom: var(--picker-bottom, 0px);
   transform: translateX(-50%);
   width: min(600px, var(--picker-width, 100vw));
-  max-height: min(60dvh, var(--picker-height, calc(100dvh - 16px)));
+  max-height: min(54dvh, var(--picker-height, calc(100dvh - 16px)));
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
 
 .tag-picker-layer .tag-picker-sheet.is-settling {
-  transition: bottom 180ms ease-out, max-height 180ms ease-out;
+  transition:
+    bottom 180ms ease-out,
+    max-height 180ms ease-out;
 }
 
 .tag-picker-layer.is-open {
@@ -382,6 +385,11 @@
   order: 1;
 }
 
+.tag-picker-sheet .all-tags-row:has(> .all-tag-groups[open]) {
+  align-items: flex-start;
+  row-gap: 0;
+}
+
 .tag-picker-sheet .all-tag-groups > summary,
 .journal-editor .all-tag-groups > summary {
   display: inline-flex;
@@ -389,7 +397,8 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
-  min-height: 42px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -410,7 +419,8 @@
 .tag-add-button {
   flex: 1 1 50px;
   min-width: 0;
-  min-height: 42px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
@@ -423,6 +433,52 @@
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.journal-editor .all-tags-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.journal-editor .all-tag-groups {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.journal-editor .tag-add-button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 380px) {
+  .journal-editor .all-tags-row {
+    flex-wrap: wrap;
+  }
+
+  .journal-editor .all-tag-groups {
+    flex: 1 1 100%;
+  }
+
+  .journal-editor .quantity-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .journal-editor .quantity-row > .tag-mark {
+    justify-self: start;
+    min-width: 0;
+  }
+
+  .journal-editor .quantity-row > .quantity-stepper {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .journal-editor .quantity-row > button {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: auto;
+  }
 }
 
 .tag-add-button:hover {
@@ -544,10 +600,16 @@
   white-space: nowrap;
 }
 
-.sheet-rating .dial-button,
-.editor-rating-meter .dial-button {
+.sheet-rating .dial-button {
   width: 40px;
   height: 40px;
+  display: grid;
+  place-items: center;
+}
+
+.editor-rating-meter .dial-button {
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
 }
@@ -759,8 +821,8 @@
 }
 
 .journal-editor .editor-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   font-size: 22px;

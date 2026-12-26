@@ -312,18 +312,17 @@
 }
 
 .tag-chart-add {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
 .tag-chart-add label {
   display: grid;
   gap: 6px;
-  min-width: 160px;
-  flex: 1 1 60%;
+  min-width: 0;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--muted);
@@ -332,19 +331,21 @@
 .tag-chart-add select {
   min-width: 0;
   width: 100%;
-  height: 42px;
+  height: 44px;
 }
 
 .tag-chart-add button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 42px;
-  flex: 1 1 30%;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
+  padding: 8px 4px;
   border-radius: var(--radius-control);
 }
 
@@ -433,7 +434,7 @@
 }
 
 .compact-tag-chart .count-track {
-  height: 60px;
+  height: 64px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -513,6 +514,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+}
+
+.tag-chart-actions button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.tag-chart-actions > .icon {
+  width: 44px;
+  height: 44px;
 }
 
 @media (min-width: 600px) {

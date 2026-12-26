@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Catalog } from '../lib/tags';
 import { TagMark, TagPicker } from './TagControls';
 import SheetRatingSelect from './SheetRatingSelect';
@@ -56,6 +56,8 @@ export default function TagPickerSheet({
 }) {
   const noteInput = useRef<HTMLTextAreaElement>(null);
   const canSend = ready && !busy && !demo;
+  const [sessionId, setSessionId] = useState(0);
+  const wasOpen = useRef(false);
 
   const sugg = useTagSuggestions({
     active: open,
@@ -71,7 +73,11 @@ export default function TagPickerSheet({
   });
 
   useEffect(() => {
-    if (open) sugg.resetComposing();
+    if (open && !wasOpen.current) {
+      setSessionId((n) => n + 1);
+      sugg.resetComposing();
+    }
+    wasOpen.current = open;
   }, [open]);
 
   if (!open && !present) return null;
@@ -101,6 +107,7 @@ export default function TagPickerSheet({
         onClick={(e) => e.stopPropagation()}
       >
         <TagPicker
+          key={sessionId}
           catalog={catalog}
           usage={usage}
           chosen={chosen}
@@ -117,9 +124,7 @@ export default function TagPickerSheet({
               disabled={busy}
             />
           }
-          headingAction={
-            <PanelDatetime value={pickerAt} onChange={onPickerAt} disabled={busy} />
-          }
+          headingAction={<PanelDatetime value={pickerAt} onChange={onPickerAt} disabled={busy} />}
         />
 
         <div className="tag-picker-note">
